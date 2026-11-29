@@ -1,5 +1,5 @@
-import {BOATS,STARTER} from './catalog.mjs?v=0.18.93';
-import {formatMoney} from './i18n.mjs?v=0.18.93';
+import {BOATS,STARTER} from './catalog.mjs?v=0.18.94';
+import {formatMoney} from './i18n.mjs?v=0.18.94';
 
 const boats=new Map([STARTER,...BOATS].map(b=>[b.id,b]));
 export const HERALD_PORTS={dutch:'Dutch Harbor',matthew:'St Matthew Harbor'};
@@ -8,11 +8,13 @@ const idPattern=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 export function readHerald(raw,now=Date.now()){
  if(!idPattern.test(raw?.id||'')||typeof raw.name!=='string'||!raw.name.trim()||raw.name.length>24||
     /[\x00-\x1f\x7f]/.test(raw.name)||!boats.has(raw.boat)||!Object.hasOwn(HERALD_PORTS,raw.port))return null;
- const {id,name,boat,port,crab,salmon,crabRate,gross,net,bonus,sentAt}=raw;
+ const {id,name,boat,port,crab,salmon,crabRate,gross,net,bonus,sentAt,capacity,fleet,crew}=raw;
  if(![crab,salmon,crabRate,gross,net,bonus].every(n=>Number.isFinite(n)&&n>=0&&n<=1e10)||
     crab+salmon>2e6||(!crab&&!salmon&&!bonus)||crabRate>1400||net>gross||bonus>gross||
+    (Object.hasOwn(raw,'capacity')&&(!Number.isFinite(capacity)||capacity<900||capacity>1e6||crab+salmon>capacity))||
+    (Object.hasOwn(raw,'fleet')&&fleet!==true)||(Object.hasOwn(raw,'crew')&&(!fleet||!Number.isFinite(crew)||crew<0||crew>gross-net+1e-6))||
     !Number.isFinite(sentAt)||sentAt<now-ageLimit||sentAt>now+30_000)return null;
- return {id,name,boat,port,crab,salmon,crabRate,gross,net,bonus,sentAt};
+ return {id,name,boat,port,crab,salmon,crabRate,gross,net,bonus,sentAt,...(capacity===undefined?{}:{capacity}),...(fleet?{fleet,...(crew===undefined?{}:{crew})}:{})};
 }
 export function createHeraldInbox(){
  let baseline=false,latest=new Map();
@@ -44,6 +46,14 @@ export function createHeraldInbox(){
 }
 
 const copy={
+ light:[
+  ['A Lot of Empty Hold for @','The Dock Crew Barely Broke a Sweat','A Long Run for a Short Unload','@ Comes Home Well Short of a Load','The Scales Had a Quiet Morning','More Room Than Catch for @'],
+  ['Not even half the hold made it across the scales.','There was more empty space than catch beneath the hatch.','The boat could have carried more than twice what it brought back.','The dock had the catch off almost as soon as it came alongside.','The wheelhouse will have a hard time making this look like a full day’s work.','This one left more room in the hold than it gave work to the dock.'],
+  ['The skipper has some chart work to do before the next tide.','The next set needs a better patch of bottom.','The deck did its part. The wheelhouse needs to find the catch.','Nobody on the dock is asking for the captain’s coordinates.','The skipper might want to bring back a better story next time.','The crew would rather fill the hold than listen to another excuse.']],
+ short:[
+  ['@ Leaves Room in the Hold','Not Quite Enough for the Wharf','A Short Load Comes Ashore','The Hold Had Room for More','The Dock Expected More from @','A Thin Landing for @'],
+  ['The catch was decent, but the boat left a noticeable share of its hold unused.','The dock had weight to tally, just not enough to call it a strong landing.','A short load leaves the skipper less room to brag.','The crew kept the dock busy, but the boat could have carried quite a bit more.','There was a respectable catch on the scales and too much room left under the hatch.','The boats that filled their holds won’t be looking over their shoulders.'],
+  ['The wheelhouse might try one more set before pointing for home next time.','The skipper will want a better load on the next trip.','There’s a difference between getting home and making the most of the run.','With that much space to spare, the return will draw a few questions.','The dock’s verdict: a working catch, not a good use of the hold.','The skipper needs more than a tidy receipt to win this round.']],
  rare:[
   ['Rare Catch Makes the Front Page','A Bonus Worth Coming Home For','The Dock Gets a Collector’s Item','One Unusual Catch Lifts the Receipt','Something Special in the Hold','A Find the Wharf Won’t Forget'],
   ['The tally clerk had to make room for a separate bonus.','The usual weigh-in came with a collector’s surprise.','This landing had a line item nobody budgets for.','The bonus stood apart from the ordinary catch.','The cargo report offered a surprise before the final tally.','A special specimen changed the shape of the receipt.'],
@@ -83,20 +93,30 @@ export const HERALD_VARIANTS=Object.values(copy).reduce((n,parts)=>n+parts.reduc
 const fmt=n=>formatMoney(n,'en');
 const kg=n=>new Intl.NumberFormat('en-US',{maximumFractionDigits:1}).format(n);
 export function buildHerald(issue){
- const design=boats.get(issue.boat);
- const tone=issue.bonus>0?'rare':issue.crab>issue.salmon&&issue.crabRate>=160?'prime':
-  issue.crab>issue.salmon&&issue.crabRate<75?'cheap':
-  issue.crab+issue.salmon>=design.capacity*.65?'heavy':issue.salmon>issue.crab?'salmon':'routine';
+ const design=boats.get(issue.boat),port=HERALD_PORTS[issue.port];
+ const weight=issue.crab+issue.salmon,capacity=issue.capacity??design.capacity,load=weight/capacity;
+ const loadPercent=Math.min(100,Math.floor(100*load+1e-9));
+ const mostlyCrab=issue.crab>issue.salmon;
+ const tone=weight&&load<.5?'light':weight&&load<.8?'short':issue.bonus>0?'rare':
+  mostlyCrab&&issue.crabRate>=160?'prime':mostlyCrab&&issue.crabRate<75?'cheap':
+  issue.salmon>issue.crab?'salmon':load>=.9?'heavy':'routine';
  let seed=2166136261;
  for(const ch of issue.id)seed=Math.imul(seed^ch.charCodeAt(0),16777619)>>>0;
  const pick=options=>{const value=options[seed%options.length];seed=Math.floor(seed/options.length);return value;};
  const [headline,lead,closer]=copy[tone].map(pick);
  const note=pick(footnotes);
  const catches=[issue.crab&&kg(issue.crab)+' kg crab',issue.salmon&&kg(issue.salmon)+' kg salmon'].filter(Boolean).join(' and ');
- const landed=catches?'landed '+catches:'landed a special catch';
- const price=issue.crab?' The crab averaged '+fmt(issue.crabRate)+' per kg before vessel bonuses.':'';
- const bonus=issue.bonus?' The sale included a '+fmt(issue.bonus)+' special-catch bonus.':'';
- const debt=issue.gross>issue.net?' after '+fmt(issue.gross-issue.net)+' in loan repayment':'';
- return {tone,headline:headline.replaceAll('@',()=>issue.name),lead,closer,note,design,port:HERALD_PORTS[issue.port],
-  receipt:`${issue.name}, aboard ${design.name}, ${landed} at ${HERALD_PORTS[issue.port]}. The sale totaled ${fmt(issue.gross)}; the boat took in ${fmt(issue.net)}${debt}.${price}${bonus}`};
+ const landed=catches?'landed '+catches+' at '+port:'brought a special catch to '+port;
+ const fill=catches?' That’s '+loadPercent+'% of the '+(issue.capacity?'':'standard ')+kg(capacity)+' kg hold.':'';
+ const owner=issue.name+(/[sS]$/.test(issue.name)?'’':'’s')+' fleet';
+ const subject=issue.fleet?design.name+', part of '+owner+',':issue.name+', aboard '+design.name+',';
+ const gross=fmt(issue.gross),net=fmt(issue.net),crew=issue.crew||0,loan=Math.max(0,issue.gross-issue.net-crew);
+ const deductions=[crew>1e-6?fmt(crew)+' in crew share':'',loan>1e-6?'a '+fmt(loan)+' loan repayment':''].filter(Boolean);
+ const sale=gross!==net&&deductions.length?'The sale came to '+gross+'; '+net+' was credited after '+deductions.join(' and ')+'.':'The sale brought in '+gross+'.';
+ const price=issue.crab?' Crab averaged '+fmt(issue.crabRate)+' per kg before vessel bonuses.':'';
+ const bonus=issue.bonus===issue.gross&&issue.bonus>0?' The entire payment was a special-catch bonus.':issue.bonus?' The total includes a '+fmt(issue.bonus)+' special-catch bonus.':'';
+ const angle=(tone==='light'||tone==='short')&&(issue.bonus||mostlyCrab&&issue.crabRate>=160)
+  ?issue.bonus?'The bonus helped the receipt, but it did not fill the hold.':'The good price softened the result, but it did not make up for the unused space.':'';
+ return {tone,headline:headline.replaceAll('@',()=>issue.fleet?owner:issue.name),lead,closer,note:angle||note,design,port,loadPercent,
+  receipt:`${subject} ${landed}.${fill} ${sale}${price}${bonus}`};
 }

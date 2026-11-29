@@ -13,3 +13,13 @@ test('cast-off position survives saving without snapping back to the quay',async
 test('cast off is gradual, pause-safe and stays clear of the quay while turning',()=>{const s=moored();undock(s);assert.equal(s.deckJob?.kind,'undock');let previous={x:s.x,y:s.y,heading:s.heading};for(let i=0;s.deckJob&&i<1000;i++){step(s,.1);assert(Math.hypot(s.x-previous.x,s.y-previous.y)<.3);assert(Math.abs(s.heading-previous.heading)<.03);assert(!vesselIntersectsHarbor(s));previous={x:s.x,y:s.y,heading:s.heading};}assert(!s.deckJob);s.paused=true;const raw=JSON.stringify(s);step(s,1);assert.equal(JSON.stringify(s),raw);});
 
 test('a saved cast off resumes continuously and pause freezes mid-maneuver',async()=>{const {restoreSeason,seasonJSON}=await import('../saves.mjs');let s=moored();undock(s);for(let i=0;i<10;i++)step(s,.5);s.paused=true;const saved=seasonJSON(s);step(s,1);assert.equal(seasonJSON(s),saved);s=restoreSeason(JSON.parse(saved));assert.equal(s.deckJob.kind,'undock');const p={x:s.x,y:s.y,heading:s.heading};s.paused=false;step(s,.1);assert(Math.hypot(s.x-p.x,s.y-p.y)<.3);assert(Math.abs(s.heading-p.heading)<.03);while(s.deckJob)step(s,.1);assert(!vesselIntersectsHarbor(s));});
+
+test('a slower cast-off save keeps its position when the faster timing is restored',async()=>{
+ const {restoreSeason,seasonJSON}=await import('../saves.mjs');
+ const s=moored();undock(s);for(let i=0;i<6;i++)step(s,.5);
+ const p={x:s.x,y:s.y,heading:s.heading};
+ const old=JSON.parse(seasonJSON(s));old.deckJob.duration*=1.55;old.deckJob.elapsed*=1.55;
+ const restored=restoreSeason(old);restored.paused=false;step(restored,0);
+ assert(Math.hypot(restored.x-p.x,restored.y-p.y)<.001);
+ assert(Math.abs(restored.heading-p.heading)<.001);
+});

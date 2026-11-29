@@ -1,6 +1,6 @@
-import {boatById} from './catalog.mjs?v=0.18.93';
-import {isLand,MATTHEW_QUAY,DUTCH_QUAY} from './world.mjs?v=0.18.93';
-import {planSeaRoute} from './navigation.mjs?v=0.18.93';
+import {boatById} from './catalog.mjs?v=0.18.94';
+import {isLand,MATTHEW_QUAY,DUTCH_QUAY} from './world.mjs?v=0.18.94';
+import {planSeaRoute} from './navigation.mjs?v=0.18.94';
 // Shared frame on the new geographic quay. Positive inland points onto its apron.
 export const QUAY=DUTCH_QUAY;
 export function quayPoint(along=0,inland=0,quay=QUAY){return{x:quay.x+quay.tx*along-quay.ty*inland,y:quay.y+quay.ty*along+quay.tx*inland};}
@@ -28,10 +28,11 @@ export function restoreBerth(saved){
 }
 export function nearestQuay(s){return Math.hypot(s.x-QUAY.x,s.y-QUAY.y)<Math.hypot(s.x-MATTHEW_QUAY.x,s.y-MATTHEW_QUAY.y)?QUAY:MATTHEW_QUAY;}
 export function chooseBerth(s,boats=[]){return berthsAt(nearestQuay(s)).find(b=>!vesselIntersectsHarbor({...s,...b})&&boats.every(o=>Math.hypot(o.x-b.x,o.y-b.y)>Math.max(45,(boatById(s.career?.boat).length+boatById(o.boat).length)*.6)&&(!o.berth||Math.hypot(o.berth.x-b.x,o.berth.y-b.y)>40)))||null;}
+const DOCK_PACE=1.65,CAST_OFF_PACE=1.55;
 const angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
 // Only real geographic land and piers obstruct navigation; the retired timber docks have no hitboxes.
 export function vesselIntersectsHarbor(s){const boat=boatById(s.career?.boat),c=Math.cos(s.heading),n=Math.sin(s.heading),hx=boat.length*.55,hz=boat.beam*.55;for(const u of [-hx,0,hx])for(const v of [-hz,0,hz])if(isLand(s.x+c*u-n*v,s.y+n*u+c*v))return true;return false;}
-export function buildDockRoute(s,berth=BERTH){const legs=[];let at={x:s.x,y:s.y,heading:s.heading};const add=(x,y,h,label)=>{const d=Math.hypot(x-at.x,y-at.y),turn=angle(h-at.heading);if(d<.01&&Math.abs(turn)<.01)return;const to={x,y,heading:at.heading+turn},duration=Math.max(1.5*d/1.7,Math.abs(turn)/.23,1);legs.push({from:{...at},to,duration,label});at=to;};
+export function buildDockRoute(s,berth=BERTH){const legs=[];let at={x:s.x,y:s.y,heading:s.heading};const add=(x,y,h,label)=>{const d=Math.hypot(x-at.x,y-at.y),turn=angle(h-at.heading);if(d<.01&&Math.abs(turn)<.01)return;const to={x,y,heading:at.heading+turn},duration=Math.max(1.5*d/1.7,Math.abs(turn)/.23,1)/DOCK_PACE;legs.push({from:{...at},to,duration,label});at=to;};
  const quay=nearestQuay(berth);
  const localU=(s.x-berth.x)*quay.tx+(s.y-berth.y)*quay.ty,localN=(s.x-quay.x)*quay.ty-(s.y-quay.y)*quay.tx;
  if(Math.abs(localU)<1&&localN>=11.9&&Math.abs(angle(s.heading-berth.heading))<.03){add(berth.x,berth.y,berth.heading,'Closing alongside the quay');return legs;}
@@ -59,4 +60,4 @@ export function castOffPosition(s){
  return null;
 }
 // Three pilot-assisted phases: let go, translate broadside, then turn in clear water.
-export function buildCastOffRoute(s,target=castOffPosition(s)){if(!target)return [];const start={x:s.x,y:s.y,heading:s.heading},sideways={x:target.x,y:target.y,heading:s.heading},end={...target,heading:s.heading+angle(target.heading-s.heading)};return [{from:start,to:{...start},duration:2,label:'Letting go mooring lines'},{from:{...start},to:sideways,duration:Math.max(8,Math.hypot(target.x-s.x,target.y-s.y)*1.5),label:'Moving clear of the quay'},{from:{...sideways},to:end,duration:Math.max(4,Math.abs(end.heading-start.heading)/.12),label:'Turning toward open water'}];}
+export function buildCastOffRoute(s,target=castOffPosition(s)){if(!target)return [];const start={x:s.x,y:s.y,heading:s.heading},sideways={x:target.x,y:target.y,heading:s.heading},end={...target,heading:s.heading+angle(target.heading-s.heading)};return [{from:start,to:{...start},duration:2/CAST_OFF_PACE,label:'Letting go mooring lines'},{from:{...start},to:sideways,duration:Math.max(8,Math.hypot(target.x-s.x,target.y-s.y)*1.5)/CAST_OFF_PACE,label:'Moving clear of the quay'},{from:{...sideways},to:end,duration:Math.max(4,Math.abs(end.heading-start.heading)/.12)/CAST_OFF_PACE,label:'Turning toward open water'}];}

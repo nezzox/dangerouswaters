@@ -191,3 +191,5 @@
 .harbor-herald .boat-preview[data-ready]+.herald-profile{display:none}
 .harbor-herald figcaption{padding:.35rem 0 .18rem;letter-spacing:.04em;color:#544538}
 .herald-comment{font-style:italic;border-top:1px solid #ae9878;padding-top:.48rem}
+.solar-readout{display:block;margin-top:.28rem;color:#b7d9a7;font:var(--type-10-12,.75rem)/1.2 monospace}
+.solar-readout[hidden]{display:none}

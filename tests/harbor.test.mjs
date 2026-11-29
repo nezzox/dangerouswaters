@@ -58,3 +58,13 @@ test('bent Dutch Harbor quay moves the outer berth clear and restores its old co
   for(let t=0;t<=end;t+=.5)assert(!vesselIntersectsHarbor({...dockingPose(route,t),career:s.career}),boat.id);
  }
 });
+
+test('pilot docking and cast-off use faster timing on the existing safe legs',async()=>{
+ const {buildDockRoute,buildCastOffRoute,dockRouteDuration}=await import('../harbor.mjs');
+ const s=createGame(),legs=buildDockRoute(s),out=buildCastOffRoute({...s,...BERTH,moored:{...BERTH}});
+ assert(legs.length>2&&out.length===3);
+ const before=legs.reduce((sum,{from,to})=>sum+Math.max(1.5*Math.hypot(to.x-from.x,to.y-from.y)/1.7,Math.abs(to.heading-from.heading)/.23,1),0);
+ const oldOut=2+Math.max(8,Math.hypot(out[1].to.x-out[1].from.x,out[1].to.y-out[1].from.y)*1.5)+Math.max(4,Math.abs(out[2].to.heading-out[2].from.heading)/.12);
+ assert(dockRouteDuration(legs)<before*.65);
+ assert(dockRouteDuration(out)<oldOut*.68);
+});

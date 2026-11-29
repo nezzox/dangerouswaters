@@ -1,4 +1,4 @@
-import {WORLD_BOUNDS} from './world.mjs?v=0.18.93';
+import {WORLD_BOUNDS} from './world.mjs?v=0.18.94';
 export function createChartView(x=0,y=0){return {x,y,scale:.064,follow:false};}
 export function chartPoint(view,x,y,width,height){return {x:width/2+(x-view.x)*view.scale,y:height/2+(y-view.y)*view.scale};}
 export function chartWorld(view,x,y,width,height){return {x:view.x+(x-width/2)/view.scale,y:view.y+(y-height/2)/view.scale};}
@@ -19,3 +19,13 @@ export function panChart(view,dx,dy){view.follow=false;view.x=Math.max(WORLD_BOU
 export function zoomChart(view,factor,x,y,width,height){const anchor=chartWorld(view,x,y,width,height);view.scale=Math.max(.000045,Math.min(1.2,view.scale*factor));view.x=anchor.x-(x-width/2)/view.scale;view.y=anchor.y-(y-height/2)/view.scale;}
 // Fixed screen-size arrow: legible on the planning chart without scaling into a giant marker.
 export function drawGroundMotion(ctx,point,direction){if(!direction)return;ctx.save();ctx.translate(point.x,point.y-15);ctx.rotate(Math.atan2(direction.y,direction.x));ctx.setLineDash([]);ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(-9,0);ctx.lineTo(9,0);ctx.moveTo(3,-5);ctx.lineTo(9,0);ctx.lineTo(3,5);ctx.strokeStyle='#10272e';ctx.lineWidth=4;ctx.stroke();ctx.strokeStyle='#b8dbc3';ctx.lineWidth=1.5;ctx.stroke();ctx.restore();}
+
+export function remainingWaypoints(nav){
+ if(!nav)return [];
+ if(!nav.route)return [nav];
+ const remaining=nav.route.slice(nav.index||0);
+ if(nav.route.some(p=>p.chartWaypoint||p.pickupId||p.surveyMark)){
+  return remaining.filter(p=>p.chartWaypoint||p.pickupId||p.surveyMark).map(p=>p.surveyMark||p);
+ }
+ return (nav.waypoints||[nav]).filter(w=>remaining.some(p=>Math.hypot(p.x-w.x,p.y-w.y)<.01));
+}

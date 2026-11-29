@@ -3,3 +3,15 @@ test('cursor anchored zoom preserves the world point beneath the mouse',()=>{con
 test('dragging pans map in screen direction and zoom stays bounded',()=>{const v=createChartView();panChart(v,64,-32);assert.equal(v.x,-1000);assert.equal(v.y,500);zoomChart(v,1e8,140,115,280,230);assert.equal(v.scale,1.2);zoomChart(v,1e-10,140,115,280,230);assert.equal(v.scale,.000045);});
 
 test('centering follows a moving vessel until the chart is manually panned',async()=>{const {followVessel,updateChartFollow}=await import('../chart.mjs'),v=createChartView(),boat={x:20,y:30};followVessel(v,boat);boat.x=150;boat.y=-70;updateChartFollow(v,boat);assert.equal(v.x,150);assert.equal(v.y,-70);panChart(v,10,0);const x=v.x;boat.x=200;updateChartFollow(v,boat);assert.equal(v.x,x);assert.equal(v.follow,false);});
+
+test('remaining chart markers drop reached stops but keep later stops and hide navigation bends',async()=>{
+ const {remainingWaypoints}=await import('../chart.mjs');
+ const a={x:100,y:10},b={x:300,y:10},route=[{x:60,y:40},{...a,chartWaypoint:true},{x:200,y:40},{...b,chartWaypoint:true}];
+ const ap={...b,route,waypoints:[a,b],index:0};
+ assert.deepEqual(remainingWaypoints(ap).map(p=>[p.x,p.y]),[[100,10],[300,10]]);
+ ap.index=2;
+ assert.deepEqual(remainingWaypoints(ap).map(p=>[p.x,p.y]),[[300,10]]);
+ const mark={x:300,y:22};ap.route=[{...a,surveyMark:a},{...b,surveyMark:mark}];ap.index=1;
+ assert.deepEqual(remainingWaypoints(ap),[mark]);
+ assert.deepEqual(remainingWaypoints(null),[]);
+});

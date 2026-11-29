@@ -156,3 +156,34 @@ test('survey drops honor the selected spacing at the real release point',()=>{
  assert(Math.hypot(dropped.x-existing.x,dropped.y-existing.y)>=220);
  assert(Math.hypot(dropped.x-marks[1].x,dropped.y-marks[1].y)<=20);
 });
+
+test('Drone Survey links aligned marks and takes advantage of the 13-knot skill',async()=>{
+ const {BOATS}=await import('../catalog.mjs');
+ const boat=BOATS.find(b=>b.id==='boat-3-10');
+ function run(maxSpeedHauling){
+  const s=setup(),marks=Array.from({length:6},(_,i)=>({x:80000+240*(i+1),y:-35000}));
+  Object.assign(s,{x:80000,y:-35000,hour:30,deck:6,money:1e6,fuel:boat.tank});
+  s.career.boat=boat.id;s.career.potSpacing=220;s.career.skills.maxSpeedHauling=maxSpeedHauling;
+  s.droneSurvey={origin:{x:s.x,y:s.y},hour:s.hour,points:marks};
+  assert(startDroneSet(s,marks));
+  assert.equal(s.autopilot.route.filter(p=>p.surveyEntry).length,1);
+  let ticks=0;const speeds=new Map();
+  while(s.skipperMission&&ticks++<3000){
+   step(s,.25,fixed);
+   const job=s.deckJob;
+   if(job?.released&&!speeds.has(job.released)){
+    speeds.set(job.released,s.speed*1.94384);
+    assert(Math.hypot(job.released.x-job.surveyTarget.x,job.released.y-job.surveyTarget.y)<=20);
+   }
+  }
+  assert.equal(s.pots.length,6,s.message);
+  assert.equal(s.droneSurvey.points.length,0);
+  for(const [i,p] of s.pots.entries())for(const q of s.pots.slice(0,i))assert(Math.hypot(p.x-q.x,p.y-q.y)>=220);
+  return {ticks,speeds:[...speeds.values()]};
+ }
+ const base=run(0),fast=run(1);
+ assert(base.speeds.every(v=>v<=9));
+ assert(fast.speeds.every(v=>v<=13));
+ assert(fast.speeds.filter(v=>v>11).length>=4,JSON.stringify(fast.speeds));
+ assert(fast.ticks<base.ticks*.8,`normal ${base.ticks}, skilled ${fast.ticks}`);
+});

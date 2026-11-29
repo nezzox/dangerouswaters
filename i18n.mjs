@@ -1,4 +1,4 @@
-import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.93';
+import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.94';
 // Saved money/prices remain in legacy SEK units. Fixed game conversion: 10 SEK = 1 USD.
 // Translation is applied at the presentation boundary; save data and simulation never change language.
 let language='en';
@@ -189,6 +189,8 @@ const sv={
  'RETURN & DOCK':'HEM & LÄGG TILL','Lashing pots to transport racks':'Säkrar tinor i transportställen','Emptying into the hold':'Tömmer i lastrummet','OLDEST POT':'ÄLDSTA TINA','Skipper navigation':'Skepparnavigation',
  'MAX LOAD':'MAXLAST','Latest haul':'Senaste upptag',
  'REPAIR & VESSEL ALERT':'REPARATION & FARTYGSLARM','FLEET RADIO':'FLOTTRADIO',
+ 'SOLAR INPUT':'SOLEFFEKT','Current power from the rooftop solar panels, before onboard consumption.':'Aktuell effekt från solpanelerna på taket, före båtens egen förbrukning.',
+ 'NET TOWING':'NÄTET SLÄPAS','SPACE TO HAUL EARLY':'MELLANSLAG FÖR TIDIG HALNING','Salmon net out. Keep moving to fill it.':'Laxnätet är ute. Kör vidare för att fylla det.','Haul in the salmon net before docking.':'Hala in laxnätet innan du lägger till.','Haul in the salmon net before changing vessels.':'Hala in laxnätet innan du byter båt.',
  'AUTO SET SPACING':'AVSTÅND VID AUTOSÄTTNING','Auto set spacing':'Avstånd vid autosättning','TIGHT · 80 M':'TÄTT · 80 M','STANDARD · 160 M':'STANDARD · 160 M','WIDE · 220 M':'GLEST · 220 M',
  '↓ DOWNLOAD SAVE':'↓ LADDA NER SAVE','↑ UPLOAD SAVE':'↑ LADDA UPP SAVE','Load saved season?':'Ladda sparad säsong?','LOAD SAVE':'LADDA SAVE','Reading save file…':'Läser sparfil…',
  'A dedicated graphics card provides a better gameplay experience.':'Ett dedikerat grafikkort ger en bättre spelupplevelse.','SKILLS & EQUIPMENT':'FÄRDIGHETER & UTRUSTNING','INSTALLED EQUIPMENT':'INSTALLERAD UTRUSTNING','None purchased yet':'Inga köp ännu',

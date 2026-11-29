@@ -1,33 +1,34 @@
-import {daylightAt} from './world.mjs?v=0.18.93';
-import {droneCameraFollow,dronePose} from './drone-survey.mjs?v=0.18.93';
-import {replacementProgress} from './man-overboard.mjs?v=0.18.93';
-import {createAntialias} from './antialias.mjs?v=0.18.93';
-import {LIGHTING_PROFILES} from './light-upgrades.mjs?v=0.18.93';
-import {deckFrame,deckSign,workX,HIGHWATER_SEARCHLIGHT} from './vessel-profile.mjs?v=0.18.93';
-import {createTerrainLoader} from './terrain-loader.mjs?v=0.18.93';
-import {craneColor} from './crane-style.mjs?v=0.18.93';
-import {rackScale} from './vessel-style.mjs?v=0.18.93';
-import {createRackInstances} from './rack-instances.mjs?v=0.18.93';
-import {lineHaulerMounts,haulerRunning} from './line-hauler.mjs?v=0.18.93';
-import {netWorkPose} from './deck-work.mjs?v=0.18.93';
-import {visibleFleet,fleetColor} from './fleet-visuals.mjs?v=0.18.93';
-import {fleetStats} from './fleet.mjs?v=0.18.93';
-import {buildPortScenery,buildPortBoom,MATTHEW_FLOODLIGHTS} from './port-scenery.mjs?v=0.18.93';
-import {buildGeography} from './geography-mesh.mjs?v=0.18.93';
-import {createDeckWater,stepDeckWater} from './deck-water.mjs?v=0.18.93';
-import {dockingStage,QUAY,BERTH,PORT_QUAYS,berthsAt,quayPoint} from './harbor.mjs?v=0.18.93';
-import {vesselStats} from './career.mjs?v=0.18.93';
-import {boatById} from './catalog.mjs?v=0.18.93';
-import {createBuoyancy,stepBuoyancy} from './buoyancy.mjs?v=0.18.93';
-import {buildFoam} from './foam.mjs?v=0.18.93';
-import {fenderPose,createFenderMotion,stepFenderMotion,ropePoints} from './fenders.mjs?v=0.18.93';
-import {inverseTransform,multiply,transform,perspective,lookAt,identity,project} from './math3d.mjs?v=0.18.93';
-import {geometry,buildRackPot,buildDeckWash,buildVessel,buildBuoy,buildOceanGrid,buildCrewParts,buildDeckEquipment,buildArticulatedCrane} from './geometry.mjs?v=0.18.93';
-import {deckWorkPose} from './deck-work.mjs?v=0.18.93';
-import {createCrew,commandCrew,stepCrew,crewPose} from './crew.mjs?v=0.18.93';
-import * as shaders from './scene-shaders.mjs?v=0.18.93';
-export {seaHeight as surfaceHeight} from './sea-spectrum.mjs?v=0.18.93';
-import {seaHeight,seaSettings,directionalSpectrum} from './sea-spectrum.mjs?v=0.18.93';
+import {isTowedNet,salmonTowPoint} from './salmon-market.mjs?v=0.18.94';
+import {daylightAt} from './world.mjs?v=0.18.94';
+import {droneCameraFollow,dronePose} from './drone-survey.mjs?v=0.18.94';
+import {replacementProgress} from './man-overboard.mjs?v=0.18.94';
+import {createAntialias} from './antialias.mjs?v=0.18.94';
+import {LIGHTING_PROFILES} from './light-upgrades.mjs?v=0.18.94';
+import {deckFrame,deckSign,workX,HIGHWATER_SEARCHLIGHT} from './vessel-profile.mjs?v=0.18.94';
+import {createTerrainLoader} from './terrain-loader.mjs?v=0.18.94';
+import {craneColor} from './crane-style.mjs?v=0.18.94';
+import {rackScale} from './vessel-style.mjs?v=0.18.94';
+import {createRackInstances} from './rack-instances.mjs?v=0.18.94';
+import {lineHaulerMounts,haulerRunning} from './line-hauler.mjs?v=0.18.94';
+import {netWorkPose,towedNetPose} from './deck-work.mjs?v=0.18.94';
+import {visibleFleet,fleetColor} from './fleet-visuals.mjs?v=0.18.94';
+import {fleetStats,fleetDroneFlying} from './fleet.mjs?v=0.18.94';
+import {buildPortScenery,buildPortBoom,MATTHEW_FLOODLIGHTS} from './port-scenery.mjs?v=0.18.94';
+import {buildGeography} from './geography-mesh.mjs?v=0.18.94';
+import {createDeckWater,stepDeckWater} from './deck-water.mjs?v=0.18.94';
+import {dockingStage,QUAY,BERTH,PORT_QUAYS,berthsAt,quayPoint} from './harbor.mjs?v=0.18.94';
+import {vesselStats} from './career.mjs?v=0.18.94';
+import {boatById} from './catalog.mjs?v=0.18.94';
+import {createBuoyancy,stepBuoyancy} from './buoyancy.mjs?v=0.18.94';
+import {buildFoam} from './foam.mjs?v=0.18.94';
+import {fenderPose,createFenderMotion,stepFenderMotion,ropePoints} from './fenders.mjs?v=0.18.94';
+import {inverseTransform,multiply,transform,perspective,lookAt,identity,project} from './math3d.mjs?v=0.18.94';
+import {geometry,buildRackPot,buildDeckWash,buildVessel,buildBuoy,buildOceanGrid,buildCrewParts,buildDeckEquipment,buildArticulatedCrane} from './geometry.mjs?v=0.18.94';
+import {deckWorkPose} from './deck-work.mjs?v=0.18.94';
+import {createCrew,commandCrew,stepCrew,crewPose} from './crew.mjs?v=0.18.94';
+import * as shaders from './scene-shaders.mjs?v=0.18.94';
+export {seaHeight as surfaceHeight} from './sea-spectrum.mjs?v=0.18.94';
+import {seaHeight,seaSettings,directionalSpectrum} from './sea-spectrum.mjs?v=0.18.94';
 function ortho(l,r,b,t,n,f){return new Float64Array([2/(r-l),0,0,0,0,2/(t-b),0,0,0,0,-2/(f-n),0,-(r+l)/(r-l),-(t+b)/(t-b),-(f+n)/(f-n),1]);}
 const MAX_CAMERA_ZOOM=8;
 export function zoomCamera(zoom,factor){return Math.max(.38,Math.min(MAX_CAMERA_ZOOM,zoom*factor));}
@@ -81,9 +82,9 @@ export function createScene(canvas,{preview=false}={}){
  droneBlades.box(0,0,0,.65,.016,.070,droneMetal,.45);
  const droneMesh=mesh(droneHull.array()),dronePropeller=mesh(droneBlades.array());
  let dronePosition=null;
- function drawDrone(p,flight){
-  if(!flight||!dronePosition)return;
-  const {x,y,height,heading,phase}=dronePosition;
+ function drawDrone(p,flight,pose=dronePosition){
+  if(!flight||!pose)return;
+  const {x,y,height,heading,phase}=pose;
   const model=transform(x,height,y,heading,0,phase==='scan'?.10:0);
   drawMesh(p,droneMesh,model);
   for(const [i,[x,y,z]] of droneMotors.entries())drawMesh(p,dronePropeller,multiply(model,transform(x,y,z,flight.elapsed*(i%2?49:-49)+i*.8)));
@@ -159,9 +160,13 @@ export function createScene(canvas,{preview=false}={}){
 
  const remoteLights=new Float32Array(32);
  const fleetMeshes=new Map();let nearbyFleet=[];
- function prepareFleet(s,w,t,dt){const active=new Set();nearbyFleet=visibleFleet(s).map(v=>{const b=v.boat,stats=fleetStats(s,b),deck=Math.max(0,stats.potCapacity-b.pots.length),key=stats.id+'/'+b.color;active.add(b.id);let entry=fleetMeshes.get(b.id);if(!entry||entry.key!==key){if(entry){destroyMesh(entry.vessel);destroyMesh(entry.buoy);}entry={key,vessel:mesh(buildVessel(0,stats),11,1),buoy:mesh(buildBuoy(fleetColor(b.color))),body:entry?.body||createBuoyancy(surfaceHeight(b.x,b.y,t,w.waves))};fleetMeshes.set(b.id,entry);}const bow=surfaceHeight(b.x+Math.cos(b.heading)*stats.length*.35,b.y+Math.sin(b.heading)*stats.length*.35,t,w.waves),stern=surfaceHeight(b.x-Math.cos(b.heading)*stats.length*.35,b.y-Math.sin(b.heading)*stats.length*.35,t,w.waves);stepBuoyancy(entry.body,{height:surfaceHeight(b.x,b.y,t,w.waves),pitch:Math.atan2(stern-bow,stats.length*.7),roll:Math.sin(t*.65+b.x*.01)*Math.min(.12,w.waves*.02)},s.paused?0:dt);const model=transform(b.x,entry.body.height-.25,b.y,b.heading,entry.body.pitch,entry.body.roll);for(let k=0;k<3;k++){model[k]*=stats.length/24;model[4+k]*=1+(stats.length-24)*.012;model[8+k]*=stats.beam/7.6;}return {...v,entry,model,stats,deck};});for(const [id,entry] of fleetMeshes)if(!active.has(id)){destroyMesh(entry.vessel);destroyMesh(entry.buoy);fleetMeshes.delete(id);}}
+ function prepareFleet(s,w,t,dt){const active=new Set();nearbyFleet=visibleFleet(s).map(v=>{const b=v.boat,stats=fleetStats(s,b),deck=Math.max(0,stats.potCapacity-b.pots.length),key=stats.id+'/'+b.color;active.add(b.id);let entry=fleetMeshes.get(b.id);if(!entry||entry.key!==key){if(entry){destroyMesh(entry.vessel);destroyMesh(entry.buoy);}entry={key,vessel:mesh(buildVessel(0,stats),11,1),buoy:mesh(buildBuoy(fleetColor(b.color))),body:entry?.body||createBuoyancy(surfaceHeight(b.x,b.y,t,w.waves))};fleetMeshes.set(b.id,entry);}const bow=surfaceHeight(b.x+Math.cos(b.heading)*stats.length*.35,b.y+Math.sin(b.heading)*stats.length*.35,t,w.waves),stern=surfaceHeight(b.x-Math.cos(b.heading)*stats.length*.35,b.y-Math.sin(b.heading)*stats.length*.35,t,w.waves);stepBuoyancy(entry.body,{height:surfaceHeight(b.x,b.y,t,w.waves),pitch:Math.atan2(stern-bow,stats.length*.7),roll:Math.sin(t*.65+b.x*.01)*Math.min(.12,w.waves*.02)},s.paused?0:dt);const model=transform(b.x,entry.body.height-.25,b.y,b.heading,entry.body.pitch,entry.body.roll);for(let k=0;k<3;k++){model[k]*=stats.length/24;model[4+k]*=1+(stats.length-24)*.012;model[8+k]*=stats.beam/7.6;}const flight=v.visible&&fleetDroneFlying(s,b)?{origin:b,heading:b.heading,elapsed:b.timer}:null;return {...v,entry,model,stats,deck,flight};});for(const [id,entry] of fleetMeshes)if(!active.has(id)){destroyMesh(entry.vessel);destroyMesh(entry.buoy);fleetMeshes.delete(id);}}
  function drawFleet(p,w,t){for(const v of nearbyFleet){if(v.visible){drawMesh(p,v.entry.vessel,v.model);const deck=deckFrame(v.model,v.stats);
  drawRack(p,deck,v.deck,v.stats);
+ if(v.flight){
+  const pad=multiply(deck,transform(-6*deckSign(v.stats),2,0));
+  drawDrone(p,v.flight,dronePose(v.flight,{x:pad[12],y:pad[14],height:pad[13]}));
+ }
  if(v.stats.id!=='nordvind'){
   gl.uniform3fv(p.u.uCraneColor,craneColor(v.stats));
   for(const side of v.stats.hauler==='both'?[-1,1]:[1])drawArticulatedCrane(p,deck,[workX(v.stats,-1.5),5.1,side*2.1],[workX(v.stats,-3.1),6.2,side*5.6]);
@@ -266,7 +271,7 @@ const parts=crewMeshes[m.role],pose=crewPose(m,crew.elapsed,w.waves,lastCrewStat
   drawMesh(p,crane.hinge,multiply(boat,transform(...elbow,angle)));
   drawMesh(p,crane.hinge,multiply(boat,transform(...tip,angle)));
  }
- function drawEquipment(p,boat){const controlSide=lastCrewState?.deckJob?.side<0&&currentDesign.hauler==='both'?-1:1,control=[workX(currentDesign,-1.7),2.85,controlSide*2.1],controlRoot=multiply(boat,transform(...control));drawMesh(p,equipment.craneControls,controlRoot);for(const z of [-.13,.13])drawMesh(p,equipment.controlLever,multiply(controlRoot,transform(0,.12,z,0,crew.members[0].working?Math.sin(crew.elapsed*1.5+z)*.12:0,0)));for(const at of lineHaulerMounts(currentDesign)){drawMesh(p,equipment.haulerRotor,multiply(boat,transform(...at,0,haulerAngle,0)));if(haulerRunning(lastCrewState?.deckJob)){const [x,y,z]=at,side=z<0?-1:1,points=[[x,y+.38,z+side*.7],[x,y+.38,z],[x-.38,y,z],[x,y-.38,z],[x-.3,1.86,z-side*.75]];for(let i=1;i<points.length;i++)cable(p,boat,points[i-1],points[i],equipment.softRope);}}const pose=deckVisual,stern=currentDesign.hauler==='stern',side=pose?.job?.side<0&&currentDesign.hauler==='both'?-1:1,position=(pose?.craneActive===false?null:pose?.position)||(stern?[-13.5,1.4,0]:[workX(currentDesign,-3.1),1.4,5.6]),pivot=[workX(currentDesign,-1.5),5.1,side*2.1],angle=Math.atan2(position[2]-pivot[2],position[0]-pivot[0]),length=Math.hypot(position[0]-pivot[0],position[2]-pivot[2]);const tipHeight=Math.max(6.2,position[1]+1.7*rackScale(currentDesign)[1]),boom=transform(...pivot,angle);for(const i of [0,1,2])boom[i]*=length/3;boom[1]=(tipHeight-6.2)/3;if(currentDesign.id==='nordvind')drawMesh(p,equipment.boom,multiply(boat,boom));else drawArticulatedCrane(p,boat,pivot,[position[0],tipHeight,position[2]]);
+ function drawEquipment(p,boat){const controlSide=lastCrewState?.deckJob?.side<0&&currentDesign.hauler==='both'?-1:1,control=[workX(currentDesign,-1.7),2.85,controlSide*2.1],controlRoot=multiply(boat,transform(...control));drawMesh(p,equipment.craneControls,controlRoot);for(const z of [-.13,.13])drawMesh(p,equipment.controlLever,multiply(controlRoot,transform(0,.12,z,0,crew.members[0].working?Math.sin(crew.elapsed*1.5+z)*.12:0,0)));for(const at of lineHaulerMounts(currentDesign)){drawMesh(p,equipment.haulerRotor,multiply(boat,transform(...at,0,haulerAngle,0)));if(haulerRunning(lastCrewState?.deckJob)){const [x,y,z]=at,side=z<0?-1:1,points=[[x,y+.38,z+side*.7],[x,y+.38,z],[x-.38,y,z],[x,y-.38,z],[x-.3,1.86,z-side*.75]];for(let i=1;i<points.length;i++)cable(p,boat,points[i-1],points[i],equipment.softRope);}}const pose=deckVisual||towedNetPose(lastCrewState,currentDesign),stern=currentDesign.hauler==='stern',side=pose?.job?.side<0&&currentDesign.hauler==='both'?-1:1,position=(pose?.craneActive===false?null:pose?.position)||(stern?[-13.5,1.4,0]:[workX(currentDesign,-3.1),1.4,5.6]),pivot=[workX(currentDesign,-1.5),5.1,side*2.1],angle=Math.atan2(position[2]-pivot[2],position[0]-pivot[0]),length=Math.hypot(position[0]-pivot[0],position[2]-pivot[2]);const tipHeight=Math.max(6.2,position[1]+1.7*rackScale(currentDesign)[1]),boom=transform(...pivot,angle);for(const i of [0,1,2])boom[i]*=length/3;boom[1]=(tipHeight-6.2)/3;if(currentDesign.id==='nordvind')drawMesh(p,equipment.boom,multiply(boat,boom));else drawArticulatedCrane(p,boat,pivot,[position[0],tipHeight,position[2]]);
   const tip=[position[0],tipHeight,position[2]],end=[position[0],pose?position[1]+1.1*rackScale(currentDesign)[1]:1.4,position[2]],rope=identity();rope[5]=Math.max(.01,tip[1]-end[1]);rope[12]=end[0];rope[13]=end[1];rope[14]=end[2];drawMesh(p,equipment.rope,multiply(boat,rope));
   if(currentDesign.hauler==='both'){const idleSide=-side,base=[-1.5,5.1,idleSide*2.1],target=[-3.1,6.2,idleSide*5.6];drawArticulatedCrane(p,boat,base,target);cable(p,boat,target,[target[0],1.4,target[2]]);}
   drawMesh(p,equipment.lid,multiply(boat,transform(workX(currentDesign,-1.9),2.025,-1.4,0,0,-(pose?.hatch||(lastCrewState?.deckJob?.kind==='unload'&&lastCrewState.deckJob.elapsed>lastCrewState.deckJob.approach?Math.min(1,(lastCrewState.deckJob.elapsed-lastCrewState.deckJob.approach)/2)*1.35:0)))));
@@ -278,7 +283,39 @@ const parts=crewMeshes[m.role],pose=crewPose(m,crew.elapsed,w.waves,lastCrewStat
  }
  function cable(p,boat,a,b,which=equipment.rope){const y=b.map((v,i)=>v-a[i]),len=Math.hypot(...y);if(len<.001)return;const axis=y.map(v=>v/len),ref=Math.abs(axis[1])>.9?[1,0,0]:[0,1,0],x=[ref[1]*axis[2]-ref[2]*axis[1],ref[2]*axis[0]-ref[0]*axis[2],ref[0]*axis[1]-ref[1]*axis[0]],xl=Math.hypot(...x);for(let i=0;i<3;i++)x[i]/=xl;const z=[x[1]*axis[2]-x[2]*axis[1],x[2]*axis[0]-x[0]*axis[2],x[0]*axis[1]-x[1]*axis[0]],m=new Float64Array([...x,0,...y,0,...z,0,...a,1]);drawMesh(p,which,multiply(boat,m));}
  function fittings(p,boat,s,w,t){drawMesh(p,equipment.door,multiply(currentBoat,transform(workX(currentDesign,.02),1.82,currentDesign.forwardWork?2.18:1.12,currentDesign.forwardWork?Math.PI*(1-crew.door/2):crew.door*Math.PI/2)));if(currentDesign.id!=='nordvind')return;for(const side of [-1,1])for(let i=0;i<5;i++){const pose=fenderPose(i,side,t,w.waves,crewPitch,crewRoll,s.speed,currentDesign),body=fenderMotion[i+(side>0?5:0)],m=transform(pose.x,pose.y,pose.z,0,body.fore,body.swing);drawMesh(p,equipment.fender,multiply(boat,m));const top=multiply(m,transform(0,.12,0)),end=[top[12],top[13],top[14]],points=ropePoints(pose.anchor,end,t,i+side*3);for(let j=1;j<points.length;j++)cable(p,boat,points[j-1],points[j],equipment.softRope);}}
- function drawNets(p,s,t,w){const job=s.deckJob,pose=netWorkPose(job),nets=[...(s.nets||[])];if(job?.kind==='netSet')nets.push({x:job.x,y:job.y});const outlet=multiply(currentBoat,transform(-11.2,2.6,-1.1)),end=[outlet[12],outlet[13],outlet[14]];for(const n of nets){const active=pose&&(job.kind==='netSet'||n.id===job.netId),fraction=active?pose.deployed:1,span=36*fraction,anchor=active&&job.kind==='netHaul'?{x:n.x+(end[0]-n.x)*pose.progress,y:n.y+(end[2]-n.y)*pose.progress}:n,point=(x,z)=>[x,surfaceHeight(x,z,t,w.waves)+.12+(active?pose.lift:0),z];if(fraction<.01)continue;for(const z of [-2.5,2.5]){let prior=point(anchor.x-span/2,anchor.y+z);for(let i=1;i<=12;i++){const next=point(anchor.x-span/2+span*i/12,anchor.y+z);cable(p,identity(),prior,next,equipment.softRope);prior=next;}}for(let i=0;i<=12;i++){const x=anchor.x-span/2+span*i/12;cable(p,identity(),point(x,anchor.y-2.5),point(x,anchor.y+2.5),equipment.softRope);if(i%3===0)drawMesh(p,buoy,transform(x,point(x,anchor.y)[1],anchor.y));}if(active){const near=point(anchor.x,anchor.y);for(const side of [-1,1])cable(p,identity(),[near[0],near[1],near[2]+side*2.5],[end[0],end[1],end[2]+side*.45],equipment.softRope);for(let i=0;i<8;i++){const u=i/8,a=[near[0]+(end[0]-near[0])*u,near[1]+(end[1]-near[1])*u,near[2]+(end[2]-near[2])*u];cable(p,identity(),[a[0],a[1],a[2]-(2.5-u*2)],[a[0],a[1],a[2]+(2.5-u*2)],equipment.softRope);}const marker=multiply(currentBoat,transform(-7.75+Math.cos(pose.drumAngle)*.74,2.8+Math.sin(pose.drumAngle)*.74,-1));cable(p,identity(),[marker[12],marker[13],marker[14]-.5],[marker[12],marker[13],marker[14]+.5]);}}}
+ function drawTowedNet(p,s,t,w,pose){
+  const hull=currentDesign,near=multiply(currentBoat,transform(...pose.position)),crane=[near[12],near[13]+.7,near[14]];
+  const meshLine=(a,b)=>cable(p,identity(),a,b,equipment.netLine);
+  const trail=salmonTowPoint(s,hull),direction=[Math.cos(s.heading),Math.sin(s.heading)];
+  if(pose.spread>.015){
+   const sample=(u,v)=>{
+    const across=v*(4.4*(1-u)+.9*u)*pose.spread,back=(8+u*15)*pose.spread;
+    const x=crane[0]+(trail.x-crane[0])*pose.spread-direction[0]*back-direction[1]*across;
+    const z=crane[2]+(trail.y-crane[2])*pose.spread-direction[1]*back+direction[0]*across;
+    return [x,surfaceHeight(x,z,t,w.waves)+.4-.95*Math.sin(Math.PI*u)*(1-v*v),z];
+   };
+   for(const side of [-1,1])meshLine(crane,sample(0,side));
+   for(let i=0;i<=8;i++){
+    const u=i/8;
+    for(let j=0;j<6;j++)meshLine(sample(u,j/3-1),sample(u,(j+1)/3-1));
+    if(i===0||i===4)for(const side of [-1,1])drawMesh(p,buoy,transform(...sample(u,side)));
+   }
+   for(let j=0;j<=6;j++)for(let i=0;i<8;i++)meshLine(sample(i/8,j/3-1),sample((i+1)/8,j/3-1));
+  }
+  if(!pose.bag)return;
+  const bag=[crane[0],crane[1]-.9,crane[2]],width=1.2*(1-.55*pose.spill),height=1.8*(1-.46*pose.spill);
+  const ring=(i,j)=>{const phase=j*Math.PI/5,r=width*Math.sin(i*Math.PI/6);return [bag[0]+r*Math.cos(phase),bag[1]-height*i/6,bag[2]+r*Math.sin(phase)];};
+  meshLine(crane,ring(0,0));
+  for(let i=0;i<6;i++)for(let j=0;j<10;j++){meshLine(ring(i,j),ring(i+1,j));if(i)meshLine(ring(i,j),ring(i,j+1));}
+  const fishCount=Math.min(25,Math.ceil(pose.fishKg/10));
+  for(let i=0;i<fishCount;i++){
+   const drip=pose.spill*1.65-i/Math.max(1,fishCount)*.65;
+   if(drip>=1)continue;
+   const spilling=drip>0,x=bag[0]+Math.sin(i*2.7)*width*.61,z=bag[2]+Math.cos(i*2.7)*width*.61,y=spilling?bag[1]-height*.7-drip*1.7:bag[1]-height*(.3+(i%5)*.105);
+   drawMesh(p,equipment.fish,transform(x,y,z,s.heading+i*.78+(spilling?drip*2:0),spilling?drip*1.5:0));
+  }
+ }
+ function drawNets(p,s,t,w){const towed=towedNetPose(s,currentDesign);if(towed)drawTowedNet(p,s,t,w,towed);const job=s.deckJob,pose=netWorkPose(job),nets=(s.nets||[]).filter(n=>!isTowedNet(n));if(job?.kind==='netSet'&&!job.towed)nets.push({x:job.x,y:job.y});const outlet=multiply(currentBoat,transform(-11.2,2.6,-1.1)),end=[outlet[12],outlet[13],outlet[14]];for(const n of nets){const active=pose&&(job.kind==='netSet'||n.id===job.netId),fraction=active?pose.deployed:1,span=36*fraction,anchor=active&&job.kind==='netHaul'?{x:n.x+(end[0]-n.x)*pose.progress,y:n.y+(end[2]-n.y)*pose.progress}:n,point=(x,z)=>[x,surfaceHeight(x,z,t,w.waves)+.12+(active?pose.lift:0),z];if(fraction<.01)continue;for(const z of [-2.5,2.5]){let prior=point(anchor.x-span/2,anchor.y+z);for(let i=1;i<=12;i++){const next=point(anchor.x-span/2+span*i/12,anchor.y+z);cable(p,identity(),prior,next,equipment.softRope);prior=next;}}for(let i=0;i<=12;i++){const x=anchor.x-span/2+span*i/12;cable(p,identity(),point(x,anchor.y-2.5),point(x,anchor.y+2.5),equipment.softRope);if(i%3===0)drawMesh(p,buoy,transform(x,point(x,anchor.y)[1],anchor.y));}if(active){const near=point(anchor.x,anchor.y);for(const side of [-1,1])cable(p,identity(),[near[0],near[1],near[2]+side*2.5],[end[0],end[1],end[2]+side*.45],equipment.softRope);for(let i=0;i<8;i++){const u=i/8,a=[near[0]+(end[0]-near[0])*u,near[1]+(end[1]-near[1])*u,near[2]+(end[2]-near[2])*u];cable(p,identity(),[a[0],a[1],a[2]-(2.5-u*2)],[a[0],a[1],a[2]+(2.5-u*2)],equipment.softRope);}const marker=multiply(currentBoat,transform(-7.75+Math.cos(pose.drumAngle)*.74,2.8+Math.sin(pose.drumAngle)*.74,-1));cable(p,identity(),[marker[12],marker[13],marker[14]-.5],[marker[12],marker[13],marker[14]+.5]);}}}
 
  function harborPeople(p,s,t){const quay=Math.hypot(s.x-matthew.x,s.y-matthew.y)<650?matthew:QUAY;
  if(Math.hypot(s.x-quay.x,s.y-quay.y)>650)return;

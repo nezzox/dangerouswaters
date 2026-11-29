@@ -1,7 +1,7 @@
-import {createHeraldInbox} from './herald.mjs?v=0.18.93';
-import {createPlayerRadio} from './player-radio.mjs?v=0.18.93';
+import {createHeraldInbox} from './herald.mjs?v=0.18.94';
+import {createPlayerRadio} from './player-radio.mjs?v=0.18.94';
 import {firebaseConfig} from './multiplayer-firebase-config.mjs';
-import {positionInterval,vesselPosition,potChanges} from './multiplayer-pacing.mjs?v=0.18.93';
+import {positionInterval,vesselPosition,potChanges} from './multiplayer-pacing.mjs?v=0.18.94';
 
 let firebase;
 function connectFirebase(){
@@ -166,7 +166,7 @@ export function createFirebaseMultiplayer(presence,connect=connectFirebase){
    }
    if(epoch!==generation)return false;
    const mine=ref('members/'+sdk.uid),position=ref('positions/'+sdk.uid);
-   const r={sdk,path,mine,position,members:{},positions:{},links:new Map(),stops:[],lastFallback:0,lastMeta:0,previous:null,herald:createHeraldInbox(),lastLanding:null};
+   const r={sdk,path,mine,position,members:{},positions:{},links:new Map(),stops:[],lastFallback:0,lastMeta:0,previous:null,herald:createHeraldInbox(),lastLanding:null,heraldOut:[],lastHerald:-Infinity,heraldBusy:false};
    await Promise.all([sdk.onDisconnect(mine).remove(),sdk.onDisconnect(position).remove()]);
    if(epoch!==generation)return false;
    room=r;
@@ -221,13 +221,21 @@ export function createFirebaseMultiplayer(presence,connect=connectFirebase){
   }
   if(!r.booking&&(p.berth||r.berth))void bookBerth(r,state,p.berth);
   const landing=state.lastLanding;
-  if(landing&&landing!==r.lastLanding){
-   r.lastLanding=landing;
-   if(peers.length&&landing.worldId===state.worldId){
-    const {worldId,...facts}=landing,issue={...facts,id:crypto.randomUUID(),sentAt:Date.now()};
-    // A rules mismatch must not break regular movement or leaderboard writes.
+  const landings=state.fleetLandings?.splice(0)||[];
+  if(landing&&landing!==r.lastLanding){r.lastLanding=landing;landings.unshift(landing);}
+  if(!peers.length)r.heraldOut.length=0;
+  else {
+   for(const {worldId,...facts} of landings){
+    if(worldId!==state.worldId)continue;
+    r.heraldOut.push({...facts,id:crypto.randomUUID()});
+    if(r.heraldOut.length>16)r.heraldOut.shift();
+   }
+   if(r.heraldOut.length&&!r.heraldBusy&&now-r.lastHerald>=1700){
+    const issue={...r.heraldOut.shift(),name:p.name,sentAt:Date.now()};
+    r.heraldBusy=true;r.lastHerald=now;
+    // Keep writes independent from presence. Space receipts so observers can see each one.
     void r.sdk.update(r.mine,{herald:{...issue,sentAt:r.sdk.serverTimestamp()}})
-     .then(()=>{if(room===r)r.herald.offer(issue);}).catch(()=>{});
+     .then(()=>{if(room===r)r.herald.offer(issue);}).catch(()=>{}).finally(()=>{r.heraldBusy=false;});
    }
   }
   const changes={},fields=['name','boat','lights','isHost','landed','earned'];
