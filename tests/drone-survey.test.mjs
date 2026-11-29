@@ -7,7 +7,7 @@ import {createGame} from '../simulation.mjs';
 import {restoreSeason,seasonJSON} from '../saves.mjs';
 import {clearWater,inWorld} from '../world.mjs';
 import {crabAbundance,crabHotspot,groundsAt} from '../fishing-grounds.mjs';
-import {DRONE_RADIUS,DRONE_DURATION,scanCrab,droneCameraFollow,dronePose,readSurvey} from '../drone-survey.mjs';
+import {DRONE_RADIUS,DRONE_DURATION,scanSounderTargets,droneCameraFollow,dronePose,readSounderPlan} from '../drone-survey.mjs';
 
 test('Drone Survey is a single Electronics upgrade that costs $500,000 and survives save/restore',()=>{
  const items=PARTS.filter(p=>p.key==='droneSurvey');
@@ -27,14 +27,14 @@ test('Drone Survey is a single Electronics upgrade that costs $500,000 and survi
  assert.equal(s.money,0);
  assert.equal(restoreSeason(JSON.parse(seasonJSON(s))).career.parts.droneSurvey,1);
 });
-test('the survey ranks separated open-water points by real crab abundance within a ten kilometre circuit',()=>{
+test('the fleet sounder can rank separated open-water targets by real crab abundance within a ten kilometre circuit',()=>{
  const hour=44,core=crabHotspot(groundsAt(hour)[0],5,hour),center={x:core.x+900,y:core.y};
- const points=scanCrab(center,hour,8);
+ const points=scanSounderTargets(center,hour,8);
  assert.equal(points.length,8);
- assert.deepEqual(points,scanCrab(center,hour,8));
- assert.deepEqual(scanCrab(center,hour,2),points.slice(0,2));
- assert.deepEqual(scanCrab(center,hour,0),[]);
- assert.deepEqual(scanCrab(center,hour,8,()=>false),[]);
+ assert.deepEqual(points,scanSounderTargets(center,hour,8));
+ assert.deepEqual(scanSounderTargets(center,hour,2),points.slice(0,2));
+ assert.deepEqual(scanSounderTargets(center,hour,0),[]);
+ assert.deepEqual(scanSounderTargets(center,hour,8,()=>false),[]);
  assert(points.some(p=>Math.hypot(p.x-center.x,p.y-center.y)>318));
  assert(Math.abs(2*Math.PI*DRONE_RADIUS-10000)<25);
  for(const [i,p] of points.entries()){
@@ -44,16 +44,15 @@ test('the survey ranks separated open-water points by real crab abundance within
   if(i)assert(p.score<=points[i-1].score);
   for(const other of points.slice(0,i))assert(Math.hypot(p.x-other.x,p.y-other.y)>=80);
  }
- assert.deepEqual(scanCrab({x:Infinity,y:0},hour,8),[]);
+ assert.deepEqual(scanSounderTargets({x:Infinity,y:0},hour,8),[]);
 });
-test('crab markers survive reload but invalid or implausible entries do not',()=>{
- const hour=44,core=crabHotspot(groundsAt(hour)[0],5,hour),origin={x:core.x+200,y:core.y},points=scanCrab(origin,hour,8);
+test('invalid or implausible sounder targets do not restore',()=>{
+ const hour=44,core=crabHotspot(groundsAt(hour)[0],5,hour),origin={x:core.x+200,y:core.y},points=scanSounderTargets(origin,hour,8);
  assert.equal(points.length,8);
- const report={origin,points,hour},s=createGame();
- s.droneSurvey=report;
- assert.deepEqual(restoreSeason(JSON.parse(seasonJSON(s))).droneSurvey,report);
- assert.deepEqual(readSurvey({...report,points:[{x:core.x+1e6,y:core.y,score:1},...points]}),report);
- assert.equal(readSurvey({...report,hour:NaN}),null);
+ const report={origin,points,hour};
+ assert.deepEqual(readSounderPlan(report),report);
+ assert.deepEqual(readSounderPlan({...report,points:[{x:core.x+1e6,y:core.y,score:1},...points]}),report);
+ assert.equal(readSounderPlan({...report,hour:NaN}),null);
 });
 test('one quick flight lifts from the deck, circles the launch site and lands at the moving deck',()=>{
  const flight={origin:{x:0,y:0},heading:0,elapsed:0},dock={x:-6,y:2,height:3};
@@ -72,12 +71,12 @@ test('the survey camera stays with the deck at takeoff and follows the drone out
  assert.equal(droneCameraFollow(DRONE_RADIUS),1);
 });
 
-test('Auto Set Spacing limits the survey to as many promising points as fit',()=>{
+test('Auto Set Spacing limits the AI sounder plan to promising targets that fit',()=>{
  const hour=44,core=crabHotspot(groundsAt(hour)[0],5,hour);
  const origin={x:core.x+180,y:core.y+120};
  const withinArea=p=>Math.hypot(p.x-origin.x,p.y-origin.y)<=210;
  const surveys=[80,160,220].map(spacing=>{
-  const points=scanCrab(origin,hour,52,withinArea,spacing);
+  const points=scanSounderTargets(origin,hour,52,withinArea,spacing);
   for(const [i,p] of points.entries()){
    assert(withinArea(p));
    assert(p.score>=.16&&p.score>=points[0].score*.72);
@@ -88,5 +87,5 @@ test('Auto Set Spacing limits the survey to as many promising points as fit',()=
  assert(surveys[0].length>surveys[1].length);
  assert(surveys[1].length>surveys[2].length);
  assert(surveys[2].length>0&&surveys[2].length<52);
- assert.deepEqual(readSurvey({origin,hour,points:surveys[0]}).points,surveys[0]);
+ assert.deepEqual(readSounderPlan({origin,hour,points:surveys[0]}).points,surveys[0]);
 });

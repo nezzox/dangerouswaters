@@ -1,5 +1,5 @@
-import {crabAbundance} from './fishing-grounds.mjs?v=0.18.94';
-import {isLand} from './world.mjs?v=0.18.94';
+import {crabAbundance} from './fishing-grounds.mjs?v=0.18.95';
+import {isLand} from './world.mjs?v=0.18.95';
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 // Best habitat fills at 3.6 kg per effective hour; poor habitat is much slower.
 export const POT_CAPACITY=90;
@@ -11,4 +11,4 @@ export function potCatchAt(p,hour,yieldMultiplier=1){if(!Number.isFinite(hour)||
  const baitRank=Number.isFinite(p.baitRank)?clamp(p.baitRank,0,5):0;
  return Math.min(POT_CAPACITY,Math.round(kg*yieldMultiplier*(1+baitRank*.05)));
 }
-export const potSoakStage=hours=>hours<6?'FILLING 100%':hours<24?'FILLING 75%':hours<36?'FILLING 50%':'SOAK COMPLETE';
+export const potSoakStage=hours=>hours<6?'Bait left: 100%':hours<24?'Bait left: 75%':hours<36?'Bait left: 50%':'No bait left in pot';

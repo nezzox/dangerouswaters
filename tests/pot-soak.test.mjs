@@ -17,3 +17,13 @@ test('bait quality follows the pot through a save and preserves the capacity lim
  assert.equal(catchAt({...saved,baitRank:0},24),34);
  assert.equal(catchAt({...saved,legacyAbundance:1},36),90);
 });
+
+test('buoy bait labels change at the existing 6, 24 and 36 hour boundaries',async()=>{
+ const {potSoakStage}=await import('../pot-soak.mjs');
+ const {translateText}=await import('../i18n.mjs');
+ assert.deepEqual([0,5.99,6,23.99,24,35.99,36,96].map(potSoakStage),
+  ['Bait left: 100%','Bait left: 100%','Bait left: 75%','Bait left: 75%',
+   'Bait left: 50%','Bait left: 50%','No bait left in pot','No bait left in pot']);
+ assert.equal(translateText(potSoakStage(12),'sv'),'Bete kvar: 75 %');
+ assert.equal(translateText(potSoakStage(36),'sv'),'Inget bete kvar i tinan');
+});

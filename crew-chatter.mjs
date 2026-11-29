@@ -1,4 +1,4 @@
-import {POT_CAPACITY} from './pot-soak.mjs?v=0.18.94';
+import {POT_CAPACITY} from './pot-soak.mjs?v=0.18.95';
 
 // Each pair is two independently authored lines in the same situation and voice.
 // A short optional lead-in adds cadence. No general-purpose random sentence mashups.
@@ -48,11 +48,8 @@ const bank={
  'The deck’s icing up.|We’ve got real ice to knock off.|The ice is taking hold of the rail.|That’s ice, not just frost.|The deck needs clearing before we carry on.|We’re stopping to get this ice off.|I can see why they brought out the ice tools.|We don’t need to be carrying that extra ice.',
  'Watch your footing until it’s clear.|I’m making room for the crew with the tools.|It’s worth stopping for a clean deck.|We can fish again once we’ve cleared it.|Give the icy side a little space.|I’ll check my footing before I move.|Better to do it now than let it build.|Don’t expect the rail to be easy to grip.'],
  survey:['bright',
- 'The survey drone’s out looking over the grounds.|That drone is doing our scouting today.|There’s our little set of eyes in the air.|The drone’s got a better view than either of us.|At least the drone doesn’t ask for a share.|Let’s see what the survey finds out there.|That little machine is earning its deck space.|We’re looking for the next set of spots now.',
- 'I hope it turns up something worth baiting.|We’ll see how clever it is when the pots come up.|I’m curious what it finds away from this patch.|Better than guessing where to drop the next one.|Maybe it can save us a little wandering.|Finding a spot is only half the job.|I’d rather check the ground before we set.|Let’s see where it sends us next.'],
- surveySet:['dry',
- 'We’re running the marks the drone picked.|The survey’s turned into real work.|The next set is on that survey track.|We’re putting the drone’s guesses to the test.|This is the route the survey gave us.|Time to see if those marks earn their keep.|The drone found them. We get to set them.|Now it’s pots, not dots.',
- 'I’ll watch for the next waypoint.|Let’s hope it picked a good bottom.|The haul will tell us if it was right.|I like having the next spot already lined up.|Keep that next pot ready.|I’ll try to remember which marks look promising.|I’m interested to see how that string fishes.|See if we can make those marks count.'],
+ 'The survey drone’s out looking over the grounds.|That drone is doing our scouting today.|There’s our little set of eyes in the air.|The drone’s got a better view than either of us.|At least the drone doesn’t ask for a share.|Let’s see what the survey finds out there.|That little machine is earning its deck space.|We’re looking for the best patch now.',
+ 'I hope it turns up something worth baiting.|We’ll see how clever it is when the pots come up.|I’m curious what it finds away from this patch.|Better than guessing where to drop the next one.|Maybe it can save us a little wandering.|Finding a spot is only half the job.|I’d rather check the ground before we set.|Let’s see what shows up on the chart.'],
  harbor:['bright',
  'We’re making for harbor.|Nice to be pointed back toward the docks.|The wheelhouse has us heading for port.|We’re on the homeward leg now.|That’s a welcome turn back toward land.|Looks like we’re done heading farther out.|We’ll get back alongside before too long.|It feels good to be headed in.',
  'I’m looking forward to solid ground.|Let me know when you want the lines ready.|A hot meal sounds pretty good after this.|I’ll get the deck ready before we come alongside.|I’ll take a dock over a rolling deck tonight.|Doesn’t hurt to think about the next trip already.|I’m ready to see a roof that doesn’t move.|Let’s get in without any drama.'],
@@ -150,7 +147,7 @@ export function createCrewChatter(random=Math.random){
    job==='unload'&&s.deckJob.elapsed>=s.deckJob.approach&&(s.cargo>0||s.salmon>0)?'landing':
    job==='unload'||s.skipperMission?.kind==='home'?'harbor':s.moored?(rivalTopic||'docked'):
    w.wind>=35||w.waves>=4?'storm':!electric&&s.fuel>0&&s.fuel/tank<=.16?'lowFuel':
-   flight?'survey':s.skipperMission?.kind==='droneSet'?'surveySet':
+   flight?'survey':
    event?.topic||(job==='deploy'?'setting':job==='haul'?'hauling':
     job==='netSet'||job==='netHaul'?'nets':rivalTopic||(
     w.snow>=.35?'snow':w.temperature<=0?'cold':w.fog>=.65?'fog':w.rain>=.55?'rain':

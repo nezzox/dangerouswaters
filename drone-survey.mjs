@@ -1,5 +1,6 @@
-import {crabAbundance} from './fishing-grounds.mjs?v=0.18.94';
-import {clearWater,inWorld} from './world.mjs?v=0.18.94';
+import {crabAbundance} from './fishing-grounds.mjs?v=0.18.95';
+import {inHarbor} from './career.mjs?v=0.18.95';
+import {clearWater,inWorld} from './world.mjs?v=0.18.95';
 
 export const DRONE_RADIUS=Math.round(10000/(2*Math.PI)),DRONE_DURATION=10;
 const GRID=100,MIN_SPACING=80,MIN_SIGNAL=.16;
@@ -10,7 +11,7 @@ const safe=p=>valid(p)&&clearWater(p.x,p.y,45);
 
 // Rank samples of the same migrating abundance field that feeds the pot yield.
 // A signal is a relative habitat estimate, not a guaranteed catch percentage.
-export function scanCrab(origin,hour,pots,allow=()=>true,spacing=MIN_SPACING){
+export function scanSounderTargets(origin,hour,pots,allow=()=>true,spacing=MIN_SPACING){
  if(!valid(origin)||!Number.isFinite(hour)||!Number.isInteger(pots)||pots<1)return [];
  const samples=[];
  const extent=GRID_STEPS*GRID;
@@ -29,7 +30,7 @@ export function scanCrab(origin,hour,pots,allow=()=>true,spacing=MIN_SPACING){
  }
  return points;
 }
-export function readSurvey(raw){
+export function readSounderPlan(raw){
  if(!valid(raw?.origin)||!Number.isFinite(raw.hour)||raw.hour<0||!Array.isArray(raw.points))return null;
  const {x,y}=raw.origin,points=[];
  for(const p of raw.points.slice(0,MAX_SAMPLES)){
@@ -37,6 +38,34 @@ export function readSurvey(raw){
  }
  return {origin:{x,y},hour:raw.hour,points};
 }
+
+// Flood the strongest connected patch, not every local peak in the flight radius.
+export const SURVEY_CELL=64;
+const neighbors=[[1,0],[-1,0],[0,1],[0,-1]];
+export function scanCrabArea(origin,hour,allow=()=>true){
+ if(!valid(origin)||!Number.isFinite(hour)||hour<0)return null;
+ const cells=[],scores=new Map(),steps=Math.floor(DRONE_RADIUS/SURVEY_CELL);
+ let best=null,peak=null,max=.20;
+ for(let iy=-steps;iy<=steps;iy++)for(let ix=-steps;ix<=steps;ix++){
+  if(Math.hypot(ix,iy)*SURVEY_CELL>DRONE_RADIUS)continue;
+  const p={x:origin.x+ix*SURVEY_CELL,y:origin.y+iy*SURVEY_CELL};
+  const score=crabAbundance(p.x,p.y,hour);
+  if(score<.20||!safe(p)||!allow(p))continue;
+  scores.set([ix,iy].join(),score);
+  if(!best||score>max){best=[ix,iy];peak=p;max=score;}
+ }
+ if(best){
+  cells.push(best);scores.delete(best.join());
+  for(let i=0;i<cells.length;i++)for(const [dx,dy] of neighbors){
+   const next=[cells[i][0]+dx,cells[i][1]+dy],key=next.join();
+   if((scores.get(key)||0)<Math.max(.20,max*.86))continue;
+   scores.delete(key);cells.push(next);
+  }
+ }
+ return {origin:{x:origin.x,y:origin.y},hour,cells,peak};
+}
+export const completeDroneSurvey=(state,origin,hour)=>state.droneSurvey=scanCrabArea(origin,hour,p=>!inHarbor(p));
+export const readSurveyArea=raw=>scanCrabArea(raw?.origin,raw?.hour,p=>!inHarbor(p));
 
 const LIFT=1.25,SCAN_START=2.4,SCAN_END=7.6,DESCEND=8.75,HEIGHT=29;
 const smooth=t=>t*t*(3-2*t);

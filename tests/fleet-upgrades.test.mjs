@@ -20,14 +20,14 @@ const good=crabHotspot(groundsAt(12)[0],5,12);
 const run=(s,until,max=1600)=>{for(let i=0;i<max&&!until();i++)step(s,1);assert(until());};
 const d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 
-test('eligible AI flies its own drone, follows survey marks across reload and respects the selected spacing',()=>{
+test('eligible AI scouts one area and still fishes normally across reload',()=>{
  let {s,b}=boatAt(good,{crab:5,maxSpeedHauling:1},{sonar:1,droneSurvey:1});
- run(s,()=>b.fleetSurvey?.points.length===3);
- const marks=[...b.fleetSurvey.points];assert.equal(b.pots.length,0);
+ run(s,()=>b.fleetScan?.cells.length>0);
+ const peak=b.fleetScan.peak;assert.equal(b.pots.length,0);assert(!b.fleetSurvey);
  s=restoreSeason(JSON.parse(seasonJSON(s)));s.paused=false;s.weatherOverride='calm';b=s.career.fleet[0];
  run(s,()=>b.phase==='soak');
- assert.equal(b.pots.length,3);assert.equal(b.deck,0);assert.equal(b.fleetSurvey.points.length,0);
- assert(b.pots.every(p=>marks.some(m=>d(p,m)<=20)));
+ assert.equal(b.pots.length,3);assert.equal(b.deck,0);assert.deepEqual(b.fleetScan.peak,peak);
+ assert(b.pots.some(p=>d(p,peak)<1));
  assert(b.pots.every((p,i)=>b.pots.slice(0,i).every(q=>d(p,q)>=220)));
  assert(!s.droneSurvey);
 });

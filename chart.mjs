@@ -1,4 +1,4 @@
-import {WORLD_BOUNDS} from './world.mjs?v=0.18.94';
+import {WORLD_BOUNDS} from './world.mjs?v=0.18.95';
 export function createChartView(x=0,y=0){return {x,y,scale:.064,follow:false};}
 export function chartPoint(view,x,y,width,height){return {x:width/2+(x-view.x)*view.scale,y:height/2+(y-view.y)*view.scale};}
 export function chartWorld(view,x,y,width,height){return {x:view.x+(x-width/2)/view.scale,y:view.y+(y-height/2)/view.scale};}
@@ -24,8 +24,8 @@ export function remainingWaypoints(nav){
  if(!nav)return [];
  if(!nav.route)return [nav];
  const remaining=nav.route.slice(nav.index||0);
- if(nav.route.some(p=>p.chartWaypoint||p.pickupId||p.surveyMark)){
-  return remaining.filter(p=>p.chartWaypoint||p.pickupId||p.surveyMark).map(p=>p.surveyMark||p);
+ if(nav.route.some(p=>p.chartWaypoint||p.pickupId)){
+  return remaining.filter(p=>p.chartWaypoint||p.pickupId);
  }
  return (nav.waypoints||[nav]).filter(w=>remaining.some(p=>Math.hypot(p.x-w.x,p.y-w.y)<.01));
 }

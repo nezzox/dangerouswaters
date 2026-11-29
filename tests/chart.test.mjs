@@ -11,7 +11,7 @@ test('remaining chart markers drop reached stops but keep later stops and hide n
  assert.deepEqual(remainingWaypoints(ap).map(p=>[p.x,p.y]),[[100,10],[300,10]]);
  ap.index=2;
  assert.deepEqual(remainingWaypoints(ap).map(p=>[p.x,p.y]),[[300,10]]);
- const mark={x:300,y:22};ap.route=[{...a,surveyMark:a},{...b,surveyMark:mark}];ap.index=1;
- assert.deepEqual(remainingWaypoints(ap),[mark]);
+ ap.route=[{...a,pickupId:1},{...b,pickupId:2}];ap.index=1;
+ assert.deepEqual(remainingWaypoints(ap),[{...b,pickupId:2}]);
  assert.deepEqual(remainingWaypoints(null),[]);
 });

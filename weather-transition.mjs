@@ -1,4 +1,4 @@
-import {directionalSpectrum,SWELL} from './sea-spectrum.mjs?v=0.18.94';
+import {directionalSpectrum,SWELL} from './sea-spectrum.mjs?v=0.18.95';
 const BASE_DIRECTION=(Math.atan2(SWELL[0].kz,SWELL[0].kx)*180/Math.PI-90+360)%360;
 const BASE_PERIOD=2*Math.PI/SWELL[0].omega;
 const wrap=n=>Math.atan2(Math.sin(n),Math.cos(n));
@@ -13,3 +13,6 @@ export function transitionWeather(previous,target,dt,time,x,z){
  out.wavePhases=next.map((n,i)=>wrap(old[i].phase-n.phase+x*(old[i].kx-n.kx)+z*(old[i].kz-n.kz)-time*(old[i].omega-n.omega)));
  return out;
 }
+
+// Rendering only: the ocean, buoyancy and its effects get the same stylized swell.
+export const renderSeaWeather=weather=>({...weather,waves:weather.waves*1.25});

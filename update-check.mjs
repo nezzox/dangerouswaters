@@ -5,3 +5,25 @@ export function watchUpdates(options){const checker=createUpdateChecker(options)
 
 export function sanitizeReleaseNotes(raw){return Object.fromEntries(['en','sv'].map(lang=>[lang,Array.isArray(raw?.[lang])?raw[lang].filter(line=>typeof line==='string').slice(0,5).map(line=>line.replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,180)).filter(Boolean):[]]));}
 export function formatUpdateNotice(version,notes={},language='en'){const sv=language==='sv',lines=notes[language]?.length?notes[language]:notes.en||[],summary=lines.length?'\n\n'+(sv?'Nytt i versionen:':'What’s new:')+'\n'+lines.map(line=>'• '+line).join('\n'):'';return (sv?`En ny spelversion (${version}) har publicerats.`:`A new game version (${version}) has been published.`)+summary+'\n\n'+(sv?'Tryck Ctrl+F5 för att ladda uppdateringen. Din säsong sparas innan detta meddelande visas.':'Press Ctrl+F5 to load the update. Your current season is saved before this message.');}
+
+// Count only an uninterrupted safe window. A failed save never triggers navigation.
+export function createAutoReload({attempted,safe,save,announce,reload,delay=2000}){
+ let pending=null,since=null,retryAt=0;
+ return {
+  offer(version){if(version!==attempted&&(!pending||newerVersion(version,pending))){pending=version;since=null;retryAt=0;}},
+  tick(now){
+   if(!pending||now<retryAt)return;
+   if(!safe()){since=null;return;}
+   if(since===null){since=now;announce(pending);return;}
+   if(now-since<delay)return;
+   if(!save()||reload(pending)===false){retryAt=now+10000;since=null;return;}
+   attempted=pending;pending=null;since=null;
+  }
+ };
+}
+
+export function takeUpdateResume(record,current,now=Date.now()){
+ if(typeof record?.paused!=='boolean'||!Number.isFinite(record.at)||now<record.at||now-record.at>180000||
+    !(record.version===current||newerVersion(current,record.version)))return null;
+ return {paused:record.paused};
+}
