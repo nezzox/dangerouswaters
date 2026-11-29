@@ -1,6 +1,6 @@
-import {crabAbundance} from './fishing-grounds.mjs?v=0.18.96';
-import {inHarbor} from './career.mjs?v=0.18.96';
-import {clearWater,inWorld} from './world.mjs?v=0.18.96';
+import {crabAbundance} from './fishing-grounds.mjs?v=0.18.97';
+import {inHarbor} from './career.mjs?v=0.18.97';
+import {clearWater,inWorld} from './world.mjs?v=0.18.97';
 
 export const DRONE_RADIUS=Math.round(10000/(2*Math.PI)),DRONE_DURATION=10;
 const GRID=100,MIN_SPACING=80,MIN_SIGNAL=.16;

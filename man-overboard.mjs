@@ -1,5 +1,9 @@
 export const OVERBOARD_NOTICE="The Dangerous Waters has claimed one of your crew. You're obligated to pay for the funeral and a severance to his family.";
 const funeralShare=.10;
+const approachSeconds=12,run=2200;
+export const REPLACEMENT_HOVER=12,REPLACEMENT_DEPARTURE=14;
+const unit=n=>Math.max(0,Math.min(1,n));
+
 
 export function rollOverboard(state,side,random=Math.random,{wind=0,waves=0}={}){
  // Game balance: keep the calm baseline and cap each weather contribution.
@@ -32,32 +36,27 @@ export function stepOverboard(state,dt){
  state.speed=state.throttle=state.desiredKnots=state.rudder=0;
  if(event.phase==='fall'||event.phase==='flight')event.elapsed+=dt;
  if(event.phase==='fall'&&event.elapsed>=5)event.phase='film';
- if(event.phase==='flight'&&event.elapsed>=event.flightSeconds+12)state.overboard=null;
+ if(event.phase==='flight'&&event.elapsed>=event.flightSeconds+REPLACEMENT_HOVER+REPLACEMENT_DEPARTURE)state.overboard=null;
  return true;
 }
 
 
-// Compress the open-sea leg while leaving time for a readable approach on camera.
-export function replacementProgress(event,target){
- const distance=Math.hypot(target.x-event.x,target.y-event.y);
- const close=Math.min(1,150/Math.max(1,distance));
- const approachStart=Math.max(1,event.flightSeconds-9);
- if(event.elapsed<approachStart)return (1-close)*event.elapsed/approachStart;
- const approach=Math.min(1,(event.elapsed-approachStart)/(event.flightSeconds-approachStart));
- return 1-close*(1-approach)**2;
-}
-
-
-// Keep the visible approach and the crew winch readable even at high game speed.
-export const replacementSpeed=(event,multiplier)=>event?.phase==='flight'&&event.elapsed>=event.flightSeconds-9?Math.min(multiplier,2):multiplier;
+// Keep the near-vessel sequence readable even at high game speed.
+export const replacementSpeed=(event,multiplier)=>event?.phase==='flight'&&event.elapsed>=event.flightSeconds-approachSeconds?Math.min(multiplier,2):multiplier;
 
 export function replacementPose(event,boat,deck){
  if(event?.phase!=='flight')return null;
- const u=replacementProgress(event,boat),lowering=Math.max(0,event.elapsed-event.flightSeconds);
- const x=event.x+(deck.x-event.x)*u,y=event.y+(deck.y-event.y)*u;
- const height=deck.height+19+Math.min(25,(1-u)*140);
- return {x,y,height,heading:Math.atan2(boat.y-event.y,boat.x-event.x),
-  crewHeight:u<1?null:height-1.5+(deck.height-height+1.5)*Math.min(1,lowering/10)};
+ const sinceArrival=event.elapsed-event.flightSeconds;
+ const stage=sinceArrival<0?'approach':sinceArrival<REPLACEMENT_HOVER?'lower':'depart';
+ const u=unit(1+sinceArrival/approachSeconds),out=unit((sinceArrival-REPLACEMENT_HOVER)/REPLACEMENT_DEPARTURE);
+ // Cross the side of the view, not the horizon: both ends clear even the widest zoom.
+ const length=Math.hypot(62,36),side=62*(event.x-boat.x)-36*(event.y-boat.y)<0?-1:1;
+ const dx=62/length*side,dy=-36/length*side;
+ const pastApproach=Math.max(0,-sinceArrival-approachSeconds)/Math.max(1,event.flightSeconds-approachSeconds);
+ const distance=stage==='approach'?run*((1-u)**2+pastApproach):stage==='depart'?-run*out**2:0;
+ const height=deck.height+19+Math.min(28,Math.abs(distance)*.12);
+ const crewHeight=stage==='lower'?height-1.5+(deck.height-height+1.5)*unit(sinceArrival/10):null;
+ return {x:deck.x+dx*distance,y:deck.y+dy*distance,height,heading:Math.atan2(-dy,-dx),crewHeight,stage};
 }
 
 export function replacementCamera(boat,pose,zoom,aspect){

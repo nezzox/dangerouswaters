@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame,step} from '../simulation.mjs';
-import {rollOverboard,settleOverboard,dispatchReplacement,stepOverboard} from '../man-overboard.mjs';
+import {rollOverboard,settleOverboard,dispatchReplacement,stepOverboard,REPLACEMENT_HOVER,REPLACEMENT_DEPARTURE} from '../man-overboard.mjs';
 test('rare casualty stops the ship, pays ten percent of the balance once and releases the helm after replacement',()=>{
  const state={x:1000,y:500,money:50000,speed:3,career:{borrowed:0,debt:0}};
  assert.equal(rollOverboard(state,1,()=>1/2500),false);
@@ -18,7 +18,9 @@ test('rare casualty stops the ship, pays ten percent of the balance once and rel
  dispatchReplacement(state,{x:0,y:0});
  assert(stepOverboard(state,state.overboard.flightSeconds));
  assert.equal(state.overboard.phase,'flight');
- stepOverboard(state,12);
+ stepOverboard(state,REPLACEMENT_HOVER);
+ assert.equal(state.overboard.phase,'flight');
+ stepOverboard(state,REPLACEMENT_DEPARTURE);
  assert.equal(state.overboard,null);
 });
 
@@ -81,7 +83,7 @@ test('high game speed cannot skip or rush the nearby approach and crew lowering'
  advanceVoyage(s,w,.1,15);
  assert(Math.abs(s.overboard.elapsed-16.2)<1e-9);
  let frames=1;while(s.overboard&&frames++<200)advanceVoyage(s,w,.1,15);
- assert(frames>=98&&frames<=103);
+ assert(frames>=168&&frames<=173);
 });
 
 test('funeral and family payment uses positive cash only and does not change loan balances',()=>{
@@ -90,5 +92,29 @@ test('funeral and family payment uses positive cash only and does not change loa
   settleOverboard(s);settleOverboard(s);
   assert.equal(s.overboard.cost,Math.max(0,money)*.10);
   assert.equal(s.money,money-s.overboard.cost);assert.deepEqual(s.career,{borrowed:234,debt:345});
+ }
+});
+
+test('at maximum zoom the helicopter crosses both frame edges and departs without the lowered crew',async()=>{
+ const {replacementPose,replacementCamera,REPLACEMENT_HOVER,REPLACEMENT_DEPARTURE}=await import('../man-overboard.mjs');
+ const {lookAt,multiply,perspective,project}=await import('../math3d.mjs');
+ const boat={x:5000,y:5000,heading:0},deck={x:4996,y:5000,height:2},arrival=24;
+ for(const [width,height] of [[390,860],[1920,1080],[3840,1080]])for(const tilt of [1,1.9])for(const portSide of [-1,1]){
+  const event={phase:'flight',x:boat.x+portSide*1400,y:5600,flightSeconds:arrival,elapsed:0};
+  const samples=[];
+  for(let elapsed=0;elapsed<=arrival+REPLACEMENT_HOVER+REPLACEMENT_DEPARTURE;elapsed+=.125){
+   event.elapsed=elapsed;
+   const pose=replacementPose(event,boat,deck),fitView=replacementCamera(boat,pose,8,width/height);
+   const {target,fit}=fitView??{target:[boat.x,1.8,boat.y],fit:8},mobile=width<760?1.2:1;
+   const eye=[target[0]+36*fit*mobile,62*fit*tilt+target[1]-1.8,target[2]+62*fit*mobile];
+   const m=multiply(perspective(Math.PI/4,width/height,.3,2400),lookAt(eye,target));
+   const p=project(m,[pose.x,pose.height,pose.y],width,height);
+   samples.push({elapsed,pose,p,onScreen:p.visible&&p.x>=0&&p.x<=width&&p.y>=0&&p.y<=height});
+  }
+  assert(!samples[0].onScreen);assert(!samples.at(-1).onScreen);
+  assert(samples.filter(s=>s.elapsed<arrival&&s.onScreen).length>=12);
+  assert(samples.some(s=>s.elapsed===arrival+5&&s.onScreen&&s.pose.crewHeight!==null));
+  assert(samples.filter(s=>s.pose.stage==='depart'&&s.onScreen&&s.pose.crewHeight===null).length>=12);
+  assert((samples[0].p.x-width/2)*(samples.at(-1).p.x-width/2)<0);
  }
 });

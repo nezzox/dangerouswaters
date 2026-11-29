@@ -1,5 +1,5 @@
-import {createWeatherMusic} from './weather-music.mjs?v=0.18.96';
-import {replacementProgress} from './man-overboard.mjs?v=0.18.96';
+import {createWeatherMusic} from './weather-music.mjs?v=0.18.97';
+import {replacementPose} from './man-overboard.mjs?v=0.18.97';
 // Procedural Web Audio: music and effects have independent gain before the limiter.
 export function ambientMix(state,weather,enabled=true){const near=Math.max(0,1-Math.hypot(state.x-160,state.y-80)/1800),drive=Math.min(1,Math.abs(state.throttle||0)),on=enabled&&!state.paused?1:0;return{engine:on*(.065+drive*.075)*(state.electricDrive?.18:1),wind:on*Math.min(.20,.035+weather.wind*.0035),sea:on*Math.min(.19,.045+weather.waves*.025),rain:on*Math.min(.12,Math.max(0,weather.rain||0)*.10),harbor:on*near*.035,creak:on*Math.min(.045,weather.waves*.007),near};}
 export function createSoundscape(Context=globalThis.AudioContext){const ac=new Context(),master=ac.createGain(),limiter=ac.createDynamicsCompressor();let volume=1,musicVolume=1,music=null;master.gain.value=.8;limiter.threshold.value=-14;limiter.knee.value=18;limiter.ratio.value=5;master.connect(limiter).connect(ac.destination);
@@ -22,7 +22,8 @@ export function createSoundscape(Context=globalThis.AudioContext){const ac=new C
  return{ac,updateMusic(weather,enabled){if(enabled)music??=createWeatherMusic(ac,limiter);music?.update(weather,enabled,musicVolume);},greet(){tone(104,100,.10,1.6,'triangle');tone(156,151,.04,1.55);},setVolume(value){volume=Math.max(0,Math.min(1,Number.isFinite(value)?value:1));master.gain.setTargetAtTime(muted?0:.8*volume,ac.currentTime,.08);},setMusicVolume(value){musicVolume=Math.max(0,Math.min(1,Number.isFinite(value)?value:1));},resume:()=>ac.resume(),update(state,weather,enabled){const mix=ambientMix(state,weather,enabled),now=ac.currentTime;master.gain.setTargetAtTime(enabled&&!state.paused?.8*volume:0,now,.18);muted=!enabled||state.paused;const set=(param,v)=>param.setTargetAtTime(v,now,.45);
  set(motor.gain.gain,mix.engine);set(diesel.gain.gain,mix.engine*.55);set(motor.osc.frequency,state.electricDrive?90+Math.abs(state.throttle||0)*180:28+Math.abs(state.throttle||0)*30);set(diesel.osc.frequency,14+Math.abs(state.throttle||0)*15);set(wind.gain.gain,mix.wind);set(wind.filter.frequency,550+weather.wind*15);set(sea.gain.gain,mix.sea);set(rain.gain.gain,mix.rain);set(machine.gain.gain,mix.harbor);
  const event=state.overboard,flight=!muted&&event?.phase==='flight';
- const remaining=flight?(1-replacementProgress(event,state))*Math.hypot(state.x-event.x,state.y-event.y):Infinity;
+ const aircraft=flight?replacementPose(event,state,{x:state.x,y:state.y,height:0}):null;
+ const remaining=aircraft?Math.hypot(aircraft.x-state.x,aircraft.y-state.y):Infinity;
  const rotorLevel=flight?.31/(1+(remaining/52)**2):0;
  set(rotor.gain.gain,rotorLevel);
  set(rotor.filter.frequency,240+rotorLevel*1500);

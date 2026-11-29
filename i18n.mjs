@@ -1,4 +1,4 @@
-import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.96';
+import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.97';
 // Saved money/prices remain in legacy SEK units. Fixed game conversion: 10 SEK = 1 USD.
 // Translation is applied at the presentation boundary; save data and simulation never change language.
 let language='en';
@@ -316,6 +316,7 @@ const sv={
  'no hired vessels':'inga anställda kaptener','own pots':'egna tinor','fleet pots':'flottans tinor',
  'Drone Survey':'Drönarsökning','Drone Survey · Locked':'Drönarsökning · Låst','Drone Survey · In Flight':'Drönarsökning · I luften',
  'Funeral and family payment:':'Begravning och ersättning till familjen:',
+ 'HELICOPTER DEPARTING':'HELIKOPTERN FLYGER IVÄG',
  'REPLACEMENT HELICOPTER':'ERSÄTTNINGSHELIKOPTER',
  'LOWERING REPLACEMENT CREW':'VINSCHAR NER ERSÄTTAREN',
  'Survey the strongest nearby crab area without setting pots.':'Visa det bästa krabbområdet i närheten utan att sätta tinor.',
