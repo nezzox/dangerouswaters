@@ -96,7 +96,8 @@ test('a 52-pot survey cruises between drops without sacrificing placement or dec
  const s=setup(),hour=44,c=crabHotspot(groundsAt(hour)[0],5,hour),boat=BOATS.find(b=>b.id==='boat-3-10');
  Object.assign(s,{x:c.x+180,y:c.y+120,hour,deck:52,money:8e6,fuel:boat.tank});
  s.career.boat=boat.id;
- const points=scanCrab(s,hour,s.deck);
+ // Preserve the established long-route benchmark independently of the selected spacing.
+ const points=scanCrab(s,hour,s.deck,undefined,140);
  assert.equal(points.length,52);
  s.droneSurvey={origin:{x:s.x,y:s.y},hour,points};
  assert(startDroneSet(s,points));
@@ -113,6 +114,7 @@ test('a 52-pot survey cruises between drops without sacrificing placement or dec
  }
  assert(!s.skipperMission,'52-pot time budget exceeded');
  assert.equal(s.pots.length,52);
+ for(const [i,p] of s.pots.entries())for(const q of s.pots.slice(0,i))assert(Math.hypot(p.x-q.x,p.y-q.y)>=80);
  assert.equal(s.droneSurvey.points.length,0);
  assert(cruising>1200,'expected at least five simulated minutes above eight knots');
  assert(fastDrops.size>=45,'most drops should take place near the new speed limit');
@@ -135,4 +137,22 @@ test('the crane gets the first pot ready before arrival, and manual takeover or 
  setRudder(s,4);
  assert.equal(s.deck,deck);assert.equal(s.money,money);assert.equal(s.deckJob,null);
  assert.equal(s.pots.length,0);
+});
+
+test('survey drops honor the selected spacing at the real release point',()=>{
+ const s=setup(),marks=[{x:1480,y:500},{x:1810,y:550}];
+ s.career.potSpacing=220;
+ const existing={id:1,x:marks[0].x,y:marks[0].y,setAt:0};
+ s.pots=[existing];
+ const deck=s.deck,money=s.money;
+ s.droneSurvey={origin:{x:s.x,y:s.y},hour:s.hour,points:marks};
+ assert(startDroneSet(s,marks));
+ for(let i=0;i<5000&&s.skipperMission;i++)step(s,.25,fixed);
+ assert.equal(s.skipperMission,null);
+ assert.equal(s.pots.length,2);
+ assert.equal(s.deck,deck-1);
+ assert(s.money<money);
+ const dropped=s.pots.at(-1);
+ assert(Math.hypot(dropped.x-existing.x,dropped.y-existing.y)>=220);
+ assert(Math.hypot(dropped.x-marks[1].x,dropped.y-marks[1].y)<=20);
 });

@@ -1,21 +1,28 @@
-import {RARE_CATCHES,rareValue,rareCount} from './rare-catch.mjs?v=0.18.92';
-import {boatPreview} from './boat-preview.mjs?v=0.18.92';
-import {translateText,localizeTree,toInternalMoney} from './i18n.mjs?v=0.18.92';
-import {SKILLS,PARTS,BOATS,boatById} from './catalog.mjs?v=0.18.92';
-import {buyItem,droneRequirement,buyBoat,switchOwnedBoat,vesselStats,tradeValue,inHarbor,shopReady,takeLoan,creditLimit} from './career.mjs?v=0.18.92';
-import {answerCaptain,answerFleetUpgrade,toggleFleetService,sellFleetVessel,fleetSaleValue,fleetStats,readFleetMessages,takeFleetCommand,fleetCommandBlock} from './fleet.mjs?v=0.18.92';
+import {RARE_CATCHES,rareValue,rareCount} from './rare-catch.mjs?v=0.18.93';
+import {boatPreview} from './boat-preview.mjs?v=0.18.93';
+import {translateText,localizeTree,toInternalMoney} from './i18n.mjs?v=0.18.93';
+import {SKILLS,PARTS,BOATS,boatById} from './catalog.mjs?v=0.18.93';
+import {buyItem,droneRequirement,buyBoat,switchOwnedBoat,vesselStats,tradeValue,inHarbor,shopReady,takeLoan,creditLimit} from './career.mjs?v=0.18.93';
+import {answerCaptain,answerFleetUpgrade,toggleFleetService,sellFleetVessel,fleetSaleValue,fleetStats,readFleetMessages,takeFleetCommand,fleetCommandBlock} from './fleet.mjs?v=0.18.93';
 const kr=n=>`${Math.round(n).toLocaleString('en-US')} kr`;
 const node=(tag,text,className)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(className)el.className=className;return el;};
 export function createShop(getState,onChange,commandBlock=()=>''){
- const dialog=document.getElementById('career'),content=document.getElementById('career-content'),status=document.getElementById('career-status'),search=document.getElementById('shop-search'),group=document.getElementById('shop-group'),filters=document.getElementById('shop-filters');let category='skills',selected=null,saleConfirm=null,priorPause=true;
+ const dialog=document.getElementById('career'),content=document.getElementById('career-content'),status=document.getElementById('career-status'),search=document.getElementById('shop-search'),group=document.getElementById('shop-group'),filters=document.getElementById('shop-filters');let category='skills',selected=null,saleConfirm=null,priorPause=null;
  const button=(text,action,disabled=false)=>{const b=node('button',text);b.type='button';b.disabled=disabled;b.onclick=action;return b;};
  document.querySelector('.career-tabs').addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();e.stopPropagation();const tabs=[...document.querySelectorAll('[data-shop-tab]')].filter(b=>!b.hidden),at=tabs.indexOf(document.activeElement),next=e.key==='Home'?0:e.key==='End'?tabs.length-1:(at+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;tabs[next].click();tabs[next].focus();});
  const setStatus=message=>{status.textContent=message;localizeTree(dialog);};
  const apply=r=>{status.textContent=r.message;onChange();render();};
  function groups(){group.replaceChildren(new Option('All disciplines / systems',''));const items=category==='skills'?SKILLS:category==='parts'?PARTS:BOATS;for(const g of new Set(items.map(x=>x.group)))group.add(new Option(g,g));}
- function open(tab='skills'){const s=getState();category=tab;selected=null;search.value='';groups();priorPause=s.paused;s.paused=true;status.textContent='';render();dialog.showModal();}
- document.getElementById('career-close').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{getState().paused=priorPause;document.getElementById('world').focus();onChange();});
- for(const b of document.querySelectorAll('[data-shop-tab]'))b.onclick=()=>{category=b.dataset.shopTab;selected=null;search.value='';groups();status.textContent='';render();};
+ function releasePause(){if(priorPause!==null){getState().paused=priorPause;priorPause=null;}}
+ function selectTab(tab){
+  category=tab;
+  if(tab==='collection')releasePause();
+  else if(priorPause===null){const s=getState();priorPause=s.paused;s.paused=true;}
+  selected=null;search.value='';groups();status.textContent='';render();
+ }
+ function open(tab='skills'){selectTab(tab);dialog.showModal();}
+ document.getElementById('career-close').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{releasePause();document.getElementById('world').focus();onChange();});
+ for(const b of document.querySelectorAll('[data-shop-tab]'))b.onclick=()=>selectTab(b.dataset.shopTab);
  search.oninput=()=>{render();};group.onchange=()=>{render();};
  function render(){
   renderContent();

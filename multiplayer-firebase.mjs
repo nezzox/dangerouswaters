@@ -1,6 +1,7 @@
-import {createPlayerRadio} from './player-radio.mjs?v=0.18.92';
+import {createHeraldInbox} from './herald.mjs?v=0.18.93';
+import {createPlayerRadio} from './player-radio.mjs?v=0.18.93';
 import {firebaseConfig} from './multiplayer-firebase-config.mjs';
-import {positionInterval,vesselPosition,potChanges} from './multiplayer-pacing.mjs?v=0.18.92';
+import {positionInterval,vesselPosition,potChanges} from './multiplayer-pacing.mjs?v=0.18.93';
 
 let firebase;
 function connectFirebase(){
@@ -35,7 +36,7 @@ export function firebaseHostClock(room,online){
  return {id,hour:online?room.members[id]?.hour:undefined};
 }
 
-export function createFirebaseMultiplayer(presence){
+export function createFirebaseMultiplayer(presence,connect=connectFirebase){
  let room=null,joining=null,status='offline',generation=0,peers=[];
  function reset(){
   generation++;
@@ -155,7 +156,7 @@ export function createFirebaseMultiplayer(presence){
  }
  async function join(state,create,epoch){
   try{
-   const sdk=await connectFirebase(),path='worlds/'+state.worldId;
+   const sdk=await connect(),path='worlds/'+state.worldId;
    if(epoch!==generation)return false;
    const ref=tail=>sdk.ref(sdk.database,path+'/'+tail);
    const host=ref('host'),snap=await sdk.get(host);
@@ -165,7 +166,7 @@ export function createFirebaseMultiplayer(presence){
    }
    if(epoch!==generation)return false;
    const mine=ref('members/'+sdk.uid),position=ref('positions/'+sdk.uid);
-   const r={sdk,path,mine,position,members:{},positions:{},links:new Map(),stops:[],lastFallback:0,lastMeta:0,previous:null};
+   const r={sdk,path,mine,position,members:{},positions:{},links:new Map(),stops:[],lastFallback:0,lastMeta:0,previous:null,herald:createHeraldInbox(),lastLanding:null};
    await Promise.all([sdk.onDisconnect(mine).remove(),sdk.onDisconnect(position).remove()]);
    if(epoch!==generation)return false;
    room=r;
@@ -173,7 +174,7 @@ export function createFirebaseMultiplayer(presence){
    r.isHost=r.hostId===sdk.uid;
    await sdk.set(mine,metadata({...presence(state),isHost:r.isHost}));
    if(room!==r)return false;
-   r.stops.push(sdk.onValue(ref('members'),snap=>{r.members=snap.val()||{};r.clockLeader=worldClockLeader(r);syncLinks(r);refresh(r);}),
+   r.stops.push(sdk.onValue(ref('members'),snap=>{r.members=snap.val()||{};r.herald.sync(r.members,Date.now(),sdk.uid);r.clockLeader=worldClockLeader(r);syncLinks(r);refresh(r);}),
     sdk.onChildAdded(ref('positions'),snap=>{r.positions[snap.key]=snap.val();refresh(r);}),
     sdk.onChildChanged(ref('positions'),snap=>{r.positions[snap.key]=snap.val();refresh(r);}),
     sdk.onChildRemoved(ref('positions'),snap=>{delete r.positions[snap.key];refresh(r);}),
@@ -219,6 +220,16 @@ export function createFirebaseMultiplayer(presence){
    void r.sdk.set(r.position,packet).catch(()=>{});
   }
   if(!r.booking&&(p.berth||r.berth))void bookBerth(r,state,p.berth);
+  const landing=state.lastLanding;
+  if(landing&&landing!==r.lastLanding){
+   r.lastLanding=landing;
+   if(peers.length&&landing.worldId===state.worldId){
+    const {worldId,...facts}=landing,issue={...facts,id:crypto.randomUUID(),sentAt:Date.now()};
+    // A rules mismatch must not break regular movement or leaderboard writes.
+    void r.sdk.update(r.mine,{herald:{...issue,sentAt:r.sdk.serverTimestamp()}})
+     .then(()=>{if(room===r)r.herald.offer(issue);}).catch(()=>{});
+   }
+  }
   const changes={},fields=['name','boat','lights','isHost','landed','earned'];
   for(const key of fields)if(p[key]!==previous?.[key])changes[key]=p[key];
   if(now-r.lastMeta>=(r.isHost||r.clockLeader===r.sdk.uid?1000:3000)||!previous){
@@ -240,6 +251,7 @@ export function createFirebaseMultiplayer(presence){
  }
  let lastTick=0,lastAttempt=-Infinity;
  return {get peers(){return peers;},get status(){return status;},get clockHost(){return firebaseHostClock(room,status==='online');},
+  nextHerald(){return status==='online'?room?.herald.take()??null:null;},
   get radioCalls(){return room?.radio?.calls()||[];},
   async sendRadio(target,text){if(!room?.radio)throw Error('unavailable');await room.radio.send(target,text);},
   async dismissRadio(call){await room?.radio?.dismiss(call);},

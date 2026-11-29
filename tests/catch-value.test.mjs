@@ -56,3 +56,14 @@ test('cargo quotes show the recorded weighted average with the same bonus as lan
  for(let i=0;i<400&&s.deckJob;i++)step(s,1,()=>1);
  assert(Math.abs(s.money-initial-totalQuote)<1e-8);
 });
+
+test('the crab price countdown uses the same ten-day boundary as the market',async()=>{
+ const {crabMarketHoursRemaining,crabMarketRate}=await import('../catch-value.mjs');
+ assert.equal(crabMarketHoursRemaining(0),240);
+ assert.equal(crabMarketHoursRemaining(24),216);
+ assert.equal(crabMarketHoursRemaining(239.5),0.5);
+ assert.equal(crabMarketHoursRemaining(240),240);
+ assert.equal(crabMarketHoursRemaining(479),1);
+ assert.equal(crabMarketHoursRemaining(480),240);
+ assert.notEqual(crabMarketRate('golden',239.5),crabMarketRate('golden',240));
+});

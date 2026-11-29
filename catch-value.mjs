@@ -1,11 +1,15 @@
-import {crabGroundAt} from './fishing-grounds.mjs?v=0.18.92';
-import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.92';
-import {geoToWorld} from './world.mjs?v=0.18.92';
+import {crabGroundAt} from './fishing-grounds.mjs?v=0.18.93';
+import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.93';
+import {geoToWorld} from './world.mjs?v=0.18.93';
 const harbor=geoToWorld(-166.524,53.9034);
 // Gameplay reward for longer voyages: base rate inside 20 km, up to 5x at 1,620 km.
 const marketHours=10*24;
 const marketSpecies=Object.keys(CRAB_SPECIES);
 function marketCycle(hour){return Math.max(0,Math.floor((Number.isFinite(hour)?hour:0)/marketHours));}
+export function crabMarketHoursRemaining(hour){
+ const now=Number.isFinite(hour)?Math.max(0,hour):0;
+ return (marketCycle(now)+1)*marketHours-now;
+}
 export function crabMarketRate(species,hour){
  const rank=marketSpecies.indexOf(species);
  if(rank<0)return 65;

@@ -1,4 +1,4 @@
-import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.92';
+import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.93';
 // Saved money/prices remain in legacy SEK units. Fixed game conversion: 10 SEK = 1 USD.
 // Translation is applied at the presentation boundary; save data and simulation never change language.
 let language='en';
@@ -365,6 +365,6 @@ const phrases=new RegExp(`(?<![\\p{L}\\p{N}])(?:${[...lookup.keys()].sort((a,b)=
 export function translateText(source,locale=language){let text=String(source);if(locale==='sv')text=text.replace(phrases,match=>{const value=lookup.get(match.toLowerCase());return match===match.toUpperCase()&&/\p{L}/u.test(match)?value.toUpperCase():value;});return text.replace(/(-?\d[\d, \u00a0\u202f]*(?:\.\d+)?)\s*kr\b/gi,(_,amount)=>formatMoney(Number(amount.replace(/[, \u00a0\u202f]/g,'')),locale));}
 
 const textSources=new WeakMap(),attributeSources=new WeakMap();
-export function localizeTree(root,locale=language){const doc=root.ownerDocument||root,walker=doc.createTreeWalker(root,4);let n;while((n=walker.nextNode())){if(n.parentElement?.closest('script,style,[data-language]'))continue;const old=textSources.get(n),source=old&&n.data===old.display?old.source:n.data,display=translateText(source,locale);if(display!==n.data)n.data=display;textSources.set(n,{source,display});}
+export function localizeTree(root,locale=language){const doc=root.ownerDocument||root,walker=doc.createTreeWalker(root,4);let n;while((n=walker.nextNode())){if(n.parentElement?.closest('script,style,[data-language],[translate=no]'))continue;const old=textSources.get(n),source=old&&n.data===old.display?old.source:n.data,display=translateText(source,locale);if(display!==n.data)n.data=display;textSources.set(n,{source,display});}
  for(const el of root.querySelectorAll('[aria-label],[title],[placeholder]')){let stored=attributeSources.get(el);if(!stored){stored={};attributeSources.set(el,stored);}for(const name of ['aria-label','title','placeholder']){const current=el.getAttribute(name);if(current===null)continue;const old=stored[name],source=old&&current===old.display?old.source:current,display=translateText(source,locale);if(current!==display)el.setAttribute(name,display);stored[name]={source,display};}}
 }

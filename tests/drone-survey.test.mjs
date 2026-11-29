@@ -42,7 +42,7 @@ test('the survey ranks separated open-water points by real crab abundance within
   assert(inWorld(p.x,p.y)&&clearWater(p.x,p.y,45));
   assert.equal(p.score,crabAbundance(p.x,p.y,hour));
   if(i)assert(p.score<=points[i-1].score);
-  for(const other of points.slice(0,i))assert(Math.hypot(p.x-other.x,p.y-other.y)>=140);
+  for(const other of points.slice(0,i))assert(Math.hypot(p.x-other.x,p.y-other.y)>=80);
  }
  assert.deepEqual(scanCrab({x:Infinity,y:0},hour,8),[]);
 });
@@ -70,4 +70,23 @@ test('the survey camera stays with the deck at takeoff and follows the drone out
  assert.equal(droneCameraFollow(7),0);
  assert(droneCameraFollow(45)>0&&droneCameraFollow(45)<1);
  assert.equal(droneCameraFollow(DRONE_RADIUS),1);
+});
+
+test('Auto Set Spacing limits the survey to as many promising points as fit',()=>{
+ const hour=44,core=crabHotspot(groundsAt(hour)[0],5,hour);
+ const origin={x:core.x+180,y:core.y+120};
+ const withinArea=p=>Math.hypot(p.x-origin.x,p.y-origin.y)<=210;
+ const surveys=[80,160,220].map(spacing=>{
+  const points=scanCrab(origin,hour,52,withinArea,spacing);
+  for(const [i,p] of points.entries()){
+   assert(withinArea(p));
+   assert(p.score>=.16&&p.score>=points[0].score*.72);
+   for(const other of points.slice(0,i))assert(Math.hypot(p.x-other.x,p.y-other.y)>=spacing);
+  }
+  return points;
+ });
+ assert(surveys[0].length>surveys[1].length);
+ assert(surveys[1].length>surveys[2].length);
+ assert(surveys[2].length>0&&surveys[2].length<52);
+ assert.deepEqual(readSurvey({origin,hour,points:surveys[0]}).points,surveys[0]);
 });

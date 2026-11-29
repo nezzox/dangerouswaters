@@ -1,0 +1,102 @@
+import {BOATS,STARTER} from './catalog.mjs?v=0.18.93';
+import {formatMoney} from './i18n.mjs?v=0.18.93';
+
+const boats=new Map([STARTER,...BOATS].map(b=>[b.id,b]));
+export const HERALD_PORTS={dutch:'Dutch Harbor',matthew:'St Matthew Harbor'};
+const ageLimit=180_000;
+const idPattern=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+export function readHerald(raw,now=Date.now()){
+ if(!idPattern.test(raw?.id||'')||typeof raw.name!=='string'||!raw.name.trim()||raw.name.length>24||
+    /[\x00-\x1f\x7f]/.test(raw.name)||!boats.has(raw.boat)||!Object.hasOwn(HERALD_PORTS,raw.port))return null;
+ const {id,name,boat,port,crab,salmon,crabRate,gross,net,bonus,sentAt}=raw;
+ if(![crab,salmon,crabRate,gross,net,bonus].every(n=>Number.isFinite(n)&&n>=0&&n<=1e10)||
+    crab+salmon>2e6||(!crab&&!salmon&&!bonus)||crabRate>1400||net>gross||bonus>gross||
+    !Number.isFinite(sentAt)||sentAt<now-ageLimit||sentAt>now+30_000)return null;
+ return {id,name,boat,port,crab,salmon,crabRate,gross,net,bonus,sentAt};
+}
+export function createHeraldInbox(){
+ let baseline=false,latest=new Map();
+ const pending=new Map(),recent=new Map();
+ function offer(raw,now=Date.now()){
+  const issue=readHerald(raw,now);
+  if(!issue||recent.has(issue.id))return;
+  recent.set(issue.id,issue.sentAt);
+  pending.set(issue.id,issue);
+  if(pending.size>16)pending.delete(pending.keys().next().value);
+  if(recent.size>128)recent.delete(recent.keys().next().value);
+ }
+ return {offer,
+  sync(members,now=Date.now(),self){
+   const next=new Map();
+   for(const [uid,member] of Object.entries(members)){
+    const issue=readHerald(member?.herald,now);
+    if(uid===self||!issue)continue;
+    next.set(uid,issue.id);
+    if(baseline&&issue.id!==latest.get(uid))offer(issue,now);
+   }
+   latest=next;baseline=true;
+  },
+  take(now=Date.now()){
+   for(const [id,issue] of pending){pending.delete(id);if(readHerald(issue,now))return issue;}
+   return null;
+  },
+ };
+}
+
+const copy={
+ rare:[
+  ['Rare Catch Makes the Front Page','A Bonus Worth Coming Home For','The Dock Gets a Collector’s Item','One Unusual Catch Lifts the Receipt','Something Special in the Hold','A Find the Wharf Won’t Forget'],
+  ['The tally clerk had to make room for a separate bonus.','The usual weigh-in came with a collector’s surprise.','This landing had a line item nobody budgets for.','The bonus stood apart from the ordinary catch.','The cargo report offered a surprise before the final tally.','A special specimen changed the shape of the receipt.'],
+  ['Don’t start forecasting these every trip.','That’s a find, not a business model.','The crew can tell that story all winter.','It pays to check what comes up in the gear.','Good luck leaves a very legible paper trail.','There are harder ways to make the front page.']],
+ prime:[
+  ['Top-Price Crab Hits the Dock','A Premium Landing for @','Choice Crab Brings In the Dollars','Buyers Pay Up for This Catch','@ Finds the High-Paying Grounds','A Strong Price at the Weigh-In'],
+  ['The money per kilo did the heavy lifting.','The catch came in on the better side of the price sheet.','The hold wasn’t the only thing carrying weight: so was the rate.','This is the sort of unit price a skipper puts in the good column.','A strong crab quote made each basket count.','On this receipt, the rate was the part worth circling.'],
+  ['The skipper gets to look smug for one tide.','That chart work earned its keep.','The crew can call it skill until somebody proves otherwise.','A good price makes the run back feel shorter.','The next trip has something to live up to.','The wheelhouse can pin this one up.']],
+ cheap:[
+  ['Lots of Work for Dockside Change','Cut-Rate Crab for @','A Thin Price on the Landing Sheet','The Crew Hauled; the Price Didn’t','@ Faces a Tough Crab Quote','Cheap Crab Makes for Long Faces'],
+  ['The crab came ashore at a modest price per kilo.','The buyer’s rate left little to celebrate.','The price on the slip wasn’t doing the crew any favors.','Working the gear is one thing. Getting paid well for it is another.','Nothing about the work got cheaper just because the crab did.','The catch counted; the unit price made it a harder sell.'],
+  ['Maybe let someone else pick the next grounds.','The skipper might want to read the price board before the chart.','That’s a lot of sea to cross for a number like that.','The wheelhouse owes the deck a better spot next time.','A new bearing might do more than another speech from the captain.','The crew would probably trade the skipper’s excuses for a better quote.']],
+ heavy:[
+  ['A Heavy Landing for @','A Busy Shift at the Scales','@ Keeps the Dock Crew Moving','Serious Weight Comes Ashore','The Hold Earns Its Keep','A Big Haul at the Wharf'],
+  ['This run brought weight worth writing down.','The catch filled a substantial share of the boat’s hold.','The load, not a rare bonus, was the story here.','The wharf had plenty to work through on this unload.','A good portion of the hold made its way over the rail.','The boat answered the scales with a sizeable delivery.'],
+  ['That’s honest tonnage, whatever the price board says.','The crew earned a seat before the next tide.','The captain can claim a little credit for keeping the gear working.','A full shift at sea made a busy one ashore.','Some days the best brag is a heavy basket.','The dock crew will remember the weight.']],
+ salmon:[
+  ['Salmon Comes Ashore for @','Net Catch on the Landing Sheet','@ Brings In the Salmon','A Salmon Run Reaches the Wharf','The Net Pays a Visit to the Scales','Salmon Takes the Lead at the Dock'],
+  ['It was the fish, rather than the crab, that led this tally.','The landing showed what a working net can bring back.','Salmon took the larger share of the weight.','The slip had more fish on it than crab.','This receipt belongs to the salmon side of the season.','The net put its own stamp on the unload.'],
+  ['The pot crews can have the next headline.','There’s more than one way to keep a dock busy.','Good work from the net crew.','A reminder that crab doesn’t own the entire waterfront.','The weigh station doesn’t mind a change of catch.','The crew can mark the run down in the net log.']],
+ routine:[
+  ['Back at the Wharf for @','Another Catch on the Books','The Harbor Tallies @’s Landing','A Landing to Keep the Season Moving','@ Adds to the Season’s Ledger','A Working Landing at the Docks'],
+  ['A straightforward delivery went across the scales.','The latest trip added another receipt to the ledger.','The catch came in without an exceptional price or a bonus.','It was a working landing instead of a record claim.','The new tally gives the boat something to build on.','The hold was unloaded and the dock recorded the catch.'],
+  ['A season is made out of days like this.','Not every trip needs a tall tale.','The crew can put this one on the books and get on with it.','A clean receipt is a decent way to finish a run.','The next good grounds are still out there.','A skipper can work with a result like that.']],
+};
+const footnotes=[
+ 'Today’s receipt stands on its own; the next trip starts with an empty hold.',
+ 'The figure on the slip is for this unload, not the season so far.',
+ 'This edition counts what crossed the scales, not what the skipper thought was in the pots.',
+ 'Read the payment as a landing, not a ledger of the whole voyage’s costs.',
+ 'Anyone comparing skippers should keep both the weight and the rate in view.',
+ 'It’s the settled payment that makes the column, not the quote on the chart.',
+ 'Whatever was promised at sea, the weigh station put the actual catch on the record.',
+ 'The wharf can tally the catch. Whether the next trip pays better is up to the wheelhouse.',
+];
+export const HERALD_VARIANTS=Object.values(copy).reduce((n,parts)=>n+parts.reduce((m,part)=>m*part.length,footnotes.length),0);
+const fmt=n=>formatMoney(n,'en');
+const kg=n=>new Intl.NumberFormat('en-US',{maximumFractionDigits:1}).format(n);
+export function buildHerald(issue){
+ const design=boats.get(issue.boat);
+ const tone=issue.bonus>0?'rare':issue.crab>issue.salmon&&issue.crabRate>=160?'prime':
+  issue.crab>issue.salmon&&issue.crabRate<75?'cheap':
+  issue.crab+issue.salmon>=design.capacity*.65?'heavy':issue.salmon>issue.crab?'salmon':'routine';
+ let seed=2166136261;
+ for(const ch of issue.id)seed=Math.imul(seed^ch.charCodeAt(0),16777619)>>>0;
+ const pick=options=>{const value=options[seed%options.length];seed=Math.floor(seed/options.length);return value;};
+ const [headline,lead,closer]=copy[tone].map(pick);
+ const note=pick(footnotes);
+ const catches=[issue.crab&&kg(issue.crab)+' kg crab',issue.salmon&&kg(issue.salmon)+' kg salmon'].filter(Boolean).join(' and ');
+ const landed=catches?'landed '+catches:'landed a special catch';
+ const price=issue.crab?' The crab averaged '+fmt(issue.crabRate)+' per kg before vessel bonuses.':'';
+ const bonus=issue.bonus?' The sale included a '+fmt(issue.bonus)+' special-catch bonus.':'';
+ const debt=issue.gross>issue.net?' after '+fmt(issue.gross-issue.net)+' in loan repayment':'';
+ return {tone,headline:headline.replaceAll('@',()=>issue.name),lead,closer,note,design,port:HERALD_PORTS[issue.port],
+  receipt:`${issue.name}, aboard ${design.name}, ${landed} at ${HERALD_PORTS[issue.port]}. The sale totaled ${fmt(issue.gross)}; the boat took in ${fmt(issue.net)}${debt}.${price}${bonus}`};
+}

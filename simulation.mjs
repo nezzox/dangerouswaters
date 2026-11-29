@@ -1,30 +1,30 @@
-import {ICE_STOP,DEICE_SECONDS,iceLevel,iceRate} from './vessel-ice.mjs?v=0.18.92';
-import {salmonCatch,addSalmonCatch,salmonHoldRate} from './salmon-market.mjs?v=0.18.92';
-import {moveTow,roundTowRoute} from './tow.mjs?v=0.18.92';
-import {rollOverboard,stepOverboard} from './man-overboard.mjs?v=0.18.92';
-import {ST_PAUL_DIESEL} from './world.mjs?v=0.18.92';
-import {travelBoost} from './speed-curve.mjs?v=0.18.92';
-import {crabSpeciesName} from './crab-species.mjs?v=0.18.92';
-import {landCrab,addCrabCatch,captureCrabSpecies} from './catch-value.mjs?v=0.18.92';
-import {intelligentSetSignal} from './sonar-signal.mjs?v=0.18.92';
-import {nextPotNumber} from './pot-numbers.mjs?v=0.18.92';
-import {deckSign} from './vessel-profile.mjs?v=0.18.92';
-import {solarCharge,electricBurn,energyPrice} from './energy.mjs?v=0.18.92';
-import {potDropLocal} from './crane-style.mjs?v=0.18.92';
-import {resolveFleetContact} from './vessel-collision.mjs?v=0.18.92';
-import {potCatchAt} from './pot-soak.mjs?v=0.18.92';
-import {fuelBurnRate} from './fuel-economy.mjs?v=0.18.92';
-import {prepareRareCatch,awardRareCatch,rareValue,rareById} from './rare-catch.mjs?v=0.18.92';
-import {SEA_WEAR_SCALE} from './balance.mjs?v=0.18.92';
-import {crabAbundance,crabGroundAt} from './fishing-grounds.mjs?v=0.18.92';
-export {groundsAt} from './fishing-grounds.mjs?v=0.18.92';
-import {WORLD_VERSION,WORLD_BOUNDS,FISHING_GROUNDS,isLand,inWorld,clearWater} from './world.mjs?v=0.18.92';
-import {planSeaRoute,seaLane} from './navigation.mjs?v=0.18.92';
-import {tickFleet} from './fleet.mjs?v=0.18.92';
-import {ensureCareer,vesselStats,droneRequirement,settleLanding} from './career.mjs?v=0.18.92';
-import {tickIncidents,blocksDeck,randomCareer} from './incidents.mjs?v=0.18.92';
-import {QUAY,BERTH,nearestQuay,chooseBerth,quayPoint,buildDockRoute,dockRouteDuration,dockingPose,vesselIntersectsHarbor,castOffPosition,buildCastOffRoute} from './harbor.mjs?v=0.18.92';
-export {BERTH} from './harbor.mjs?v=0.18.92';
+import {ICE_STOP,DEICE_SECONDS,iceLevel,iceRate} from './vessel-ice.mjs?v=0.18.93';
+import {salmonCatch,addSalmonCatch,salmonHoldRate} from './salmon-market.mjs?v=0.18.93';
+import {moveTow,roundTowRoute} from './tow.mjs?v=0.18.93';
+import {rollOverboard,stepOverboard} from './man-overboard.mjs?v=0.18.93';
+import {ST_PAUL_DIESEL} from './world.mjs?v=0.18.93';
+import {travelBoost} from './speed-curve.mjs?v=0.18.93';
+import {crabSpeciesName} from './crab-species.mjs?v=0.18.93';
+import {landCrab,addCrabCatch,captureCrabSpecies} from './catch-value.mjs?v=0.18.93';
+import {intelligentSetSignal} from './sonar-signal.mjs?v=0.18.93';
+import {nextPotNumber} from './pot-numbers.mjs?v=0.18.93';
+import {deckSign} from './vessel-profile.mjs?v=0.18.93';
+import {solarCharge,electricBurn,energyPrice} from './energy.mjs?v=0.18.93';
+import {potDropLocal} from './crane-style.mjs?v=0.18.93';
+import {resolveFleetContact} from './vessel-collision.mjs?v=0.18.93';
+import {potCatchAt} from './pot-soak.mjs?v=0.18.93';
+import {fuelBurnRate} from './fuel-economy.mjs?v=0.18.93';
+import {prepareRareCatch,awardRareCatch,rareValue,rareById} from './rare-catch.mjs?v=0.18.93';
+import {SEA_WEAR_SCALE} from './balance.mjs?v=0.18.93';
+import {crabAbundance,crabGroundAt} from './fishing-grounds.mjs?v=0.18.93';
+export {groundsAt} from './fishing-grounds.mjs?v=0.18.93';
+import {WORLD_VERSION,WORLD_BOUNDS,FISHING_GROUNDS,isLand,inWorld,clearWater} from './world.mjs?v=0.18.93';
+import {planSeaRoute,seaLane} from './navigation.mjs?v=0.18.93';
+import {tickFleet} from './fleet.mjs?v=0.18.93';
+import {ensureCareer,vesselStats,droneRequirement,settleLanding} from './career.mjs?v=0.18.93';
+import {tickIncidents,blocksDeck,randomCareer} from './incidents.mjs?v=0.18.93';
+import {QUAY,BERTH,nearestQuay,chooseBerth,quayPoint,buildDockRoute,dockRouteDuration,dockingPose,vesselIntersectsHarbor,castOffPosition,buildCastOffRoute} from './harbor.mjs?v=0.18.93';
+export {BERTH} from './harbor.mjs?v=0.18.93';
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const PORT={x:BERTH.x,y:BERTH.y};
 export const DECK_LIMIT_KNOTS=5;
@@ -161,7 +161,7 @@ export function startDroneSet(s,points){
  // The navigation route is already installed. Keep the original survey marks on the chart.
  s.autopilot.waypoints=plan.waypoints;
  s.desiredKnots=stats.top*1.94384;s.career.fishing='crab';
- s.skipperMission={kind:'droneSet',skipped:points.length-queue.length+plan.skipped,setting:false};
+ s.skipperMission={kind:'droneSet',spacing:stats.spacing,skipped:points.length-queue.length+plan.skipped,setting:false};
  notify(s,'Drone landed. The skipper will set pots at the survey marks.');
  return true;
 }
@@ -219,7 +219,7 @@ function stepSimulation(s,dt,overboardRandom){
   notify(s,'Ice on deck. Slowing to a stop for the crew.');
  }
  if(s.deckJob?.kind==='undock'){const j=s.deckJob;j.route??=buildCastOffRoute({x:j.x,y:j.y,heading:j.startHeading},{x:j.targetX,y:j.targetY,heading:j.targetHeading});j.elapsed=Math.min(j.duration,j.elapsed+dt);Object.assign(s,dockingPose(j.route,j.elapsed));s.throttle=0;s.rudder=0;if(j.elapsed>=j.duration){s.deckJob=null;s.speed=0;notify(s,'Clear of the quay. Manual helm or autopilot ready.');}return;}
- if(s.deckJob?.kind==='unload'){const j=s.deckJob;if(j.reservationPending){s.speed=0;return;}const others=[...(s.career?.fleet||[]),...(s.remotePlayers||[])];if(j.berth&&others.some(o=>Math.hypot(o.x-j.berth.x,o.y-j.berth.y)<25)){s.deckJob=null;s.speed=0;notify(s,'Berth occupied. Docking stopped; choose another berth.');return;}if(!j.route){j.route=buildDockRoute({x:j.x,y:j.y,heading:j.startHeading,career:s.career},j.berth||BERTH);j.approach=Math.max(.01,dockRouteDuration(j.route));j.duration=j.approach+clamp(j.unloadSeconds??22,1,120);}j.elapsed+=dt;Object.assign(s,dockingPose(j.route,Math.min(j.elapsed,j.approach)));s.throttle=0;s.desiredKnots=0;s.rudder=0;s.autopilot=null;if(j.elapsed>=j.duration){const kg=Math.min(j.cargoKg,s.cargo);const crabRevenue=landCrab(s,kg);const fish=Math.min(j.salmonKg||0,s.salmon||0);s.salmon-=fish;const bonus=rareValue(s),receipt=settleLanding(s,(crabRevenue+fish*salmonHoldRate(s))*stats.priceBonus+bonus);s.rareHold={};s.totalLanded=(Number.isFinite(s.totalLanded)?s.totalLanded:s.landed||0)+kg+fish;s.landed+=kg+fish;s.totalEarned=(s.totalEarned||0)+receipt.net;s.deckJob=null;s.speed=0;s.moored={x:s.x,y:s.y,heading:s.heading};notify(s,kg||fish||bonus?`${kg} kg crab + ${fish} kg salmon landed.${bonus?` Special catch bonus ${bonus.toLocaleString('en-US')} kr.`:''} Net +${Math.round(receipt.net).toLocaleString('en-US')} kr${receipt.repaid?`; loan repaid ${Math.round(receipt.repaid)} kr`:''}.`:'Secured alongside. Hold empty. Ready for service.');}return;}
+ if(s.deckJob?.kind==='unload'){const j=s.deckJob;if(j.reservationPending){s.speed=0;return;}const others=[...(s.career?.fleet||[]),...(s.remotePlayers||[])];if(j.berth&&others.some(o=>Math.hypot(o.x-j.berth.x,o.y-j.berth.y)<25)){s.deckJob=null;s.speed=0;notify(s,'Berth occupied. Docking stopped; choose another berth.');return;}if(!j.route){j.route=buildDockRoute({x:j.x,y:j.y,heading:j.startHeading,career:s.career},j.berth||BERTH);j.approach=Math.max(.01,dockRouteDuration(j.route));j.duration=j.approach+clamp(j.unloadSeconds??22,1,120);}j.elapsed+=dt;Object.assign(s,dockingPose(j.route,Math.min(j.elapsed,j.approach)));s.throttle=0;s.desiredKnots=0;s.rudder=0;s.autopilot=null;if(j.elapsed>=j.duration){const kg=Math.min(j.cargoKg,s.cargo);const crabRevenue=landCrab(s,kg);const fish=Math.min(j.salmonKg||0,s.salmon||0);s.salmon-=fish;const bonus=rareValue(s),receipt=settleLanding(s,(crabRevenue+fish*salmonHoldRate(s))*stats.priceBonus+bonus);s.rareHold={};if(s.multiplayerOnline&&s.worldId&&(kg||fish||bonus))s.lastLanding={worldId:s.worldId,name:s.playerName,boat:s.career.boat,port:nearestQuay(s)===QUAY?'dutch':'matthew',crab:kg,salmon:fish,crabRate:kg?crabRevenue/kg:0,gross:receipt.gross,net:receipt.net,bonus};s.totalLanded=(Number.isFinite(s.totalLanded)?s.totalLanded:s.landed||0)+kg+fish;s.landed+=kg+fish;s.totalEarned=(s.totalEarned||0)+receipt.net;s.deckJob=null;s.speed=0;s.moored={x:s.x,y:s.y,heading:s.heading};notify(s,kg||fish||bonus?`${kg} kg crab + ${fish} kg salmon landed.${bonus?` Special catch bonus ${bonus.toLocaleString('en-US')} kr.`:''} Net +${Math.round(receipt.net).toLocaleString('en-US')} kr${receipt.repaid?`; loan repaid ${Math.round(receipt.repaid)} kr`:''}.`:'Secured alongside. Hold empty. Ready for service.');}return;}
  if(surveyPotUnreleased(s.deckJob)&&s.skipperMission?.kind!=='droneSet')stowSurveyPot(s);
  advanceDroneSet(s);
  if(s.deckJob?.kind==='undock')return;
@@ -264,8 +264,8 @@ function stepSimulation(s,dt,overboardRandom){
  }
  if(s.deckJob&&!deicing&&!blocksDeck(s)&&!(s.incident?.system==='net'&&s.deckJob.kind.startsWith('net'))){const j=s.deckJob;j.elapsed+=dt*(s.incident?.system==='crew'?.5:1);if(j.surveyPrep)j.elapsed=Math.min(j.elapsed,j.duration*SURVEY_READY);if(j.kind==='deploy'&&!j.released&&j.elapsed>=j.duration*.9){
  const drop=releasePoint(s);
- // Keep hold of the pot until its real drop point enters the chart marker's radius.
- if(j.surveyTarget&&(distance(drop,j.surveyTarget)>surveyTolerance||isLand(drop.x,drop.y)||nearPort(s)||s.speed<.6||s.speed*1.94384>SURVEY_RELEASE_LIMIT))j.elapsed=j.duration*.89;
+ // Release within the mark's radius only if the real drop also respects pot spacing.
+ if(j.surveyTarget&&(distance(drop,j.surveyTarget)>surveyTolerance||isLand(drop.x,drop.y)||nearPort(s)||s.speed<.6||s.speed*1.94384>SURVEY_RELEASE_LIMIT||s.pots.some(p=>distance(drop,p)<s.skipperMission?.spacing)))j.elapsed=j.duration*.89;
  else j.released={...drop,at:s.hour,groundHour:s.worldHour??s.hour};
  }if(j.elapsed>=j.duration){
  if(j.kind==='deploy'){if(j.intelligent&&s.career.intelligentAutoSet)s.intelligentSetRunout=300;const drop=j.released||{...releasePoint(s),at:s.hour,groundHour:s.worldHour??s.hour};s.pots.push({id:nextPotNumber([...s.pots,...(s.skipperMission?.kind==='pickupAll'?s.skipperMission.legs.map(leg=>({id:leg.potId})):[])]),x:drop.x,y:drop.y,setAt:drop.at,groundSetAt:drop.groundHour??drop.at,baitRank:j.baitRank??0,crabSpecies:captureCrabSpecies(drop,drop.groundHour??drop.at)});s.nextPot=nextPotNumber(s.pots);clearSurveyMark(s,drop,j.surveyTarget);notify(s,'Pot deployed. Clear the range ring before setting another.');}
