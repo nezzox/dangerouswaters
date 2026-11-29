@@ -1,4 +1,4 @@
-import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.95';
+import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.96';
 // Saved money/prices remain in legacy SEK units. Fixed game conversion: 10 SEK = 1 USD.
 // Translation is applied at the presentation boundary; save data and simulation never change language.
 let language='en';
@@ -315,6 +315,9 @@ const sv={
  'kg crab +':'kg krabba +','kg salmon landed. Net':'kg lax landat. Netto','loan repaid':'amorterat','You are in the service area. Balance':'Du är i serviceområdet. Saldo','meters to harbor. Slow below 2 knots for service.':'meter till hamnen. Sänk farten under 2 knop för service.',
  'no hired vessels':'inga anställda kaptener','own pots':'egna tinor','fleet pots':'flottans tinor',
  'Drone Survey':'Drönarsökning','Drone Survey · Locked':'Drönarsökning · Låst','Drone Survey · In Flight':'Drönarsökning · I luften',
+ 'Funeral and family payment:':'Begravning och ersättning till familjen:',
+ 'REPLACEMENT HELICOPTER':'ERSÄTTNINGSHELIKOPTER',
+ 'LOWERING REPLACEMENT CREW':'VINSCHAR NER ERSÄTTAREN',
  'Survey the strongest nearby crab area without setting pots.':'Visa det bästa krabbområdet i närheten utan att sätta tinor.',
  'Launch a drone to highlight the strongest nearby crab area on the chart. Does not set pots.':'Skicka upp en drönare som markerar det bästa krabbområdet i närheten på sjökortet. Sätter inga tinor.',
  'Drone landed. Best crab area highlighted in pink.':'Drönaren har landat. Bästa krabbområdet är markerat i rosa.',

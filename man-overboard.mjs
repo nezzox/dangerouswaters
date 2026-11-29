@@ -1,5 +1,5 @@
 export const OVERBOARD_NOTICE="The Dangerous Waters has claimed one of your crew. You're obligated to pay for the funeral and a severance to his family.";
-export const OVERBOARD_COST=150000;
+const funeralShare=.10;
 
 export function rollOverboard(state,side,random=Math.random,{wind=0,waves=0}={}){
  // Game balance: keep the calm baseline and cap each weather contribution.
@@ -15,11 +15,9 @@ export function rollOverboard(state,side,random=Math.random,{wind=0,waves=0}={})
 
 export function settleOverboard(state){
  if(state.overboard?.phase!=='film')return;
- const borrowed=Math.max(0,OVERBOARD_COST-state.money);
- state.money+=borrowed-OVERBOARD_COST;
- state.career.borrowed+=borrowed;
- state.career.debt+=Math.round(borrowed*1.1);
- state.overboard.phase='notice';
+ const cost=Math.max(0,state.money)*funeralShare;
+ state.money-=cost;
+ Object.assign(state.overboard,{phase:'notice',cost});
 }
 
 export function dispatchReplacement(state,port){
@@ -47,4 +45,26 @@ export function replacementProgress(event,target){
  if(event.elapsed<approachStart)return (1-close)*event.elapsed/approachStart;
  const approach=Math.min(1,(event.elapsed-approachStart)/(event.flightSeconds-approachStart));
  return 1-close*(1-approach)**2;
+}
+
+
+// Keep the visible approach and the crew winch readable even at high game speed.
+export const replacementSpeed=(event,multiplier)=>event?.phase==='flight'&&event.elapsed>=event.flightSeconds-9?Math.min(multiplier,2):multiplier;
+
+export function replacementPose(event,boat,deck){
+ if(event?.phase!=='flight')return null;
+ const u=replacementProgress(event,boat),lowering=Math.max(0,event.elapsed-event.flightSeconds);
+ const x=event.x+(deck.x-event.x)*u,y=event.y+(deck.y-event.y)*u;
+ const height=deck.height+19+Math.min(25,(1-u)*140);
+ return {x,y,height,heading:Math.atan2(boat.y-event.y,boat.x-event.x),
+  crewHeight:u<1?null:height-1.5+(deck.height-height+1.5)*Math.min(1,lowering/10)};
+}
+
+export function replacementCamera(boat,pose,zoom,aspect){
+ const span=Math.hypot(pose.x-boat.x,pose.y-boat.y);
+ const u=Math.max(0,Math.min(1,(132-span)/55)),weight=u*u*(3-2*u);
+ if(!weight)return null;
+ const frame=.95+(span+16)/(78*Math.min(1,Math.max(.3,aspect)));
+ return {target:[boat.x+(pose.x-boat.x)*.48*weight,1.8+(pose.height*.43-1.8)*weight,boat.y+(pose.y-boat.y)*.48*weight],
+  fit:zoom+Math.max(0,frame-zoom)*weight};
 }
