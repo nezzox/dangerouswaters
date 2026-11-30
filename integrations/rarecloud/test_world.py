@@ -1,0 +1,90 @@
+import hashlib
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+
+from world import Registry
+
+
+def boat(name):
+    return dict(name=name,boat="nordvind",x=1,y=2,heading=3,hour=7,landed=40,earned=200,lights=True)
+
+
+class WorldTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.path = Path(self.directory.name)/"rooms.sqlite"
+        self.registry = Registry(self.path, allow_create=True)
+    def tearDown(self):
+        self.registry.close()
+        self.directory.cleanup()
+    def join(self,code,token,create,name):
+        uid,room = self.registry.join(code,token*32,create)
+        room.set_member(uid,boat(name))
+        return uid,room
+    def test_rooms_and_owner_survive_restart_without_saving_active_player_state(self):
+        alice,room=self.join("ABC123","a",True,"Alice")
+        bob,other=self.join("XYZ987","b",True,"Bob")
+        self.assertNotIn(bob,room.snapshot())
+        self.assertTrue(other.snapshot()[bob]["isHost"])
+        self.registry.close()
+        self.registry=Registry(self.path, allow_create=False)
+        visitor,room=self.join("ABC123","b",True,"Bob")
+        self.assertFalse(room.snapshot()[visitor]["isHost"])
+        self.assertNotIn(alice,room.snapshot())
+        host,room=self.join("ABC123","a",False,"Alice")
+        self.assertEqual(host,alice)
+        self.assertTrue(room.snapshot()[host]["isHost"])
+        with self.assertRaises(LookupError):
+            self.registry.join("FAKE00","c"*32,True)
+        with sqlite3.connect(self.path) as db:
+            self.assertNotIn("a"*32,str(db.execute("SELECT owner FROM rooms").fetchall()))
+    def test_berths_are_exclusive_and_disconnect_releases(self):
+        alice,room=self.join("ABC123","a",True,"Alice")
+        bob,_=self.join("ABC123","b",False,"Bob")
+        self.assertTrue(room.reserve_berth(alice,"-18_23"))
+        self.assertFalse(room.reserve_berth(bob,"-18_23"))
+        self.registry.leave("ABC123",alice)
+        self.assertTrue(room.reserve_berth(bob,"-18_23"))
+    def test_radio_is_targeted_and_late_ack_cannot_remove_new_call(self):
+        a,room=self.join("ABC123","a",True,"Alice")
+        b,_=self.join("ABC123","b",False,"Bob")
+        c,_=self.join("ABC123","c",False,"Carol")
+        old="00000000-0000-0000-0000-000000000001"
+        new="00000000-0000-0000-0000-000000000002"
+        room.call(a,b,old,"Hello",0)
+        self.assertNotIn(c,room.radio)
+        self.assertFalse(room.dismiss(c,a,old))
+        with self.assertRaises(LookupError):
+            room.call(a,b,new,"Too soon",100)
+        room.call(a,b,new,"After expiry",600_001)
+        self.assertFalse(room.dismiss(b,a,old))
+        self.assertTrue(room.dismiss(b,a,new))
+    def test_presence_validated_and_herald_is_timed_by_server(self):
+        a,room=self.join("ABC123","a",True,"Alice")
+        with self.assertRaises(ValueError):
+            room.set_member(a,{**boat("Alice"),"x":float("nan")})
+        packet=dict(id="00000000-0000-0000-0000-000000000001",port="dutch",boat="nordvind",
+                    crab=40,salmon=0,crabRate=200,gross=800,net=700,bonus=0,name="Fake",sentAt=1)
+        issue=room.herald(a,packet,now=3000)
+        self.assertEqual((issue["name"],issue["sentAt"]),("Alice",3000))
+        with self.assertRaises(LookupError):
+            room.herald(a,packet,now=9000)
+        with self.assertRaises(ValueError):
+            room.herald(a,{**packet,"net":900},now=9000)
+
+    def test_preexisting_codes_cannot_be_claimed_by_first_visitor(self):
+        digest=hashlib.sha256(b"original-firebase-owner").hexdigest()
+        self.registry.import_legacy({"ABC123":digest})
+        intruder,room=self.registry.join("ABC123","b"*32,True,"someone-else")
+        self.assertEqual(room.host,"")
+        self.assertTrue(self.registry.pending("ABC123"))
+        self.assertFalse(room.set_member(intruder,boat("Visitor"))["isHost"])
+        owner,room=self.registry.join("ABC123","a"*32,True,"original-firebase-owner")
+        self.assertTrue(room.set_member(owner,boat("Owner"))["isHost"])
+        self.assertFalse(self.registry.pending("ABC123"))
+        self.registry.close()
+        self.registry=Registry(self.path,allow_create=True)
+        _,room=self.registry.join("ABC123","c"*32,True,"original-firebase-owner")
+        self.assertEqual(room.host,owner)

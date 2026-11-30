@@ -1,0 +1,187 @@
+// Private staging transport. Production continues to select Firebase.
+import {createHeraldInbox} from './herald.mjs?v=0.18.99';
+import {positionInterval,vesselPosition} from './multiplayer-pacing.mjs?v=0.18.99';
+
+const unpack=(sample,member,sentAt)=>Array.isArray(sample)&&sample.length===3&&sample.every(Number.isFinite)?
+ {...member,x:sample[0],y:sample[1],heading:sample[2],positionSample:sample,sentAt}:member;
+const pots=entries=>Object.entries(entries||{}).flatMap(([id,p])=>Array.isArray(p)&&p.every(Number.isFinite)?[{id:Number(id),x:p[0],y:p[1]}]:[]);
+const encodePots=items=>Object.fromEntries(items.map(({id,x,y})=>[id,[x,y]]));
+function metadata(p){
+ const {name,boat,lights,x,y,heading,hour,landed,earned}=p;
+ return {name,boat,lights,x,y,heading,hour,landed,earned,pots:encodePots(p.pots),
+  fleet:Object.fromEntries(p.fleet.map(b=>[b.id,{...b,pots:encodePots(b.pots)}]))};
+}
+function signal(data){return data?.description?.type==='offer'||data?.description?.type==='answer'||!!data?.candidate;}
+
+export function createRareCloudMultiplayer(presence,{url,key,Socket=globalThis.WebSocket,Peer=globalThis.RTCPeerConnection,getLegacyToken,getCredential=s=>s.playerToken}={}){
+ let room=null,epoch=0,opening=null,status='offline',peers=[],retryAt=0;
+ function send(r,type,data,to){
+  if(room!==r||r.ws.readyState!==1||r.ws.bufferedAmount>256*1024)return false;
+  try{r.ws.send(JSON.stringify({type,...(data!==undefined&&{data}),...(to&&{to})}));return true;}
+  catch{return false;}
+ }
+ function peerClose(r,id){const link=r.links.get(id);r.links.delete(id);link?.channel?.close();link?.pc.close();}
+ function refresh(r){
+  if(room!==r)return;
+  peers=[...r.members.entries()].filter(([id])=>id!==r.id).map(([id,m])=>{
+   const last=r.links.get(id)?.lastReceived,direct=last&&performance.now()-last.at<2300?last.data:null;
+   const pp=direct||r.positions.get(id)||{};
+   return unpack(pp.boat,{...m,id,hour:Number.isFinite(direct?.hour)?direct.hour:m.hour,transport:direct?'p2p':'relay',
+    pots:pots(m.pots),fleet:Object.entries(m.fleet||{}).map(([k,b])=>unpack(pp.fleet?.[k],
+     {...b,transport:direct?'p2p':'relay',pots:pots(b.pots)},direct?.sentAt))},direct?.sentAt);
+  });
+ }
+ function open(r,id){
+  if(!Peer||id===r.id||r.links.has(id))return;
+  const pc=new Peer({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+  const link={pc,lastSent:0,candidates:[],queue:Promise.resolve()};r.links.set(id,link);
+  const bind=dc=>{link.channel=dc;dc.onmessage=ev=>{
+   if(typeof ev.data!=='string'||ev.data.length>16000)return;
+   try{const data=JSON.parse(ev.data);if(!data.boat||Number.isFinite(link.lastReceived?.data.sentAt)&&data.sentAt<=link.lastReceived.data.sentAt)return;
+    link.lastReceived={at:performance.now(),data};refresh(r);}catch{}
+  };};
+  pc.ondatachannel=e=>bind(e.channel);
+  pc.onicecandidate=e=>{if(e.candidate)send(r,'signal',{candidate:e.candidate.toJSON()},id);};
+  if(r.id<id){bind(pc.createDataChannel('positions',{ordered:false,maxRetransmits:0}));
+   void pc.createOffer().then(offer=>pc.setLocalDescription(offer)).then(()=>send(r,'signal',{description:pc.localDescription.toJSON()},id)).catch(()=>{});}
+ }
+ function receiveSignal(r,id,data){
+  if(!signal(data)||!r.members.has(id))return;
+  try{open(r,id);}catch{}
+  const link=r.links.get(id);
+  if(!link)return;
+  const {pc}=link;
+  link.queue=link.queue.then(async()=>{
+   if(pc.signalingState==='closed')return;
+   if(data.description){
+    await pc.setRemoteDescription(data.description);
+    for(const c of link.candidates.splice(0))await pc.addIceCandidate(c);
+    if(data.description.type==='offer'){await pc.setLocalDescription(await pc.createAnswer());
+     send(r,'signal',{description:pc.localDescription.toJSON()},id);}
+   }else if(pc.remoteDescription)await pc.addIceCandidate(data.candidate);
+   else if(link.candidates.length<100)link.candidates.push(data.candidate);
+  }).catch(()=>{});
+ }
+ function dispose(r){
+  if(!r)return;
+  for(const id of r.links.keys())peerClose(r,id);
+  for(const request of r.requests.values()){clearTimeout(request.timer);request.reject(Error('offline'));}
+  r.requests.clear();
+  clearTimeout(r.timeout);
+  try{r.ws.close();}catch{}
+ }
+ function reset(){epoch++;const old=room;room=null;opening=null;status='offline';peers=[];dispose(old);}
+ function request(r,id,operation,data,to){
+  return new Promise((resolve,reject)=>{
+   if(!send(r,operation,data,to)){reject(Error('offline'));return;}
+   const timer=setTimeout(()=>{r.requests.delete(id);reject(Error('timeout'));},4000);
+   r.requests.set(id,{resolve,reject,timer});
+  });
+ }
+ function settle(r,id,ok){
+  const q=r.requests.get(id);if(!q)return;
+  r.requests.delete(id);clearTimeout(q.timer);
+  if(ok)q.resolve();else q.reject(Error('rejected'));
+ }
+ function sync(state,create=false){
+  if(status==='online'&&room?.code===state.worldId)return Promise.resolve(true);
+  if(opening&&room?.code===state.worldId)return opening;
+  const credential=getCredential(state);
+  if(!url||!Socket||!credential)return Promise.resolve(false);
+  reset();
+  const generation=epoch,ws=new Socket(url);
+  const r={ws,code:state.worldId,id:null,host:null,members:new Map(),positions:new Map(),links:new Map(),requests:new Map(),
+   radio:new Map(),herald:createHeraldInbox(),lastMeta:-Infinity,lastPos:-Infinity,berth:null,reservation:null,
+   lastLanding:null,heraldOut:[],lastHerald:-Infinity};
+  room=r;status='connecting';
+  opening=new Promise(resolve=>{
+   r.timeout=setTimeout(()=>{if(room===r)reset();resolve(false);},18000);
+   ws.onopen=()=>{if(room===r)ws.send(JSON.stringify({type:'join',room:r.code,token:credential,create,...(key&&{key})}));};
+   ws.onclose=()=>{if(room===r){room=null;opening=null;if(status!=='not-found')status='offline';peers=[];dispose(r);}if(!r.following)resolve(false);};
+   ws.onmessage=ev=>{
+    if(epoch!==generation||room!==r||typeof ev.data!=='string'||ev.data.length>13_000_000)return;
+    let m;try{m=JSON.parse(ev.data);}catch{return;}
+    if(m.type==='unavailable'||m.type==='claim-denied'){
+     const visitor=m.type==='claim-denied'&&create;
+     r.following=visitor;reset();
+     if(visitor){void sync(state,false).then(resolve,()=>resolve(false));return;}
+     status='not-found';resolve(false);return;
+    }
+    if(m.type==='claim-required'){
+     Promise.resolve().then(()=>getLegacyToken?.()).then(legacyToken=>{if(room===r&&ws.readyState===1)ws.send(JSON.stringify({type:'claim',legacyToken}));})
+      .catch(()=>{if(room===r)ws.close();});
+     return;
+    }
+    if(m.type==='joined'&&!r.id){
+     r.id=m.id;r.host=m.host;r.members=new Map(Object.entries(m.members));r.positions=new Map(Object.entries(m.positions));
+     if(!send(r,'member',metadata(presence(state)))){reset();resolve(false);}
+     return;
+    }
+    if(m.type==='member'){
+     r.members.set(m.id,m.data);
+     if(m.id===r.id&&status!=='online'){clearTimeout(r.timeout);status='online';opening=null;resolve(true);}
+     try{open(r,m.id);for(const id of r.members.keys())open(r,id);}catch{}
+    }else if(m.type==='host')r.host=m.id;
+    else if(m.type==='position')r.positions.set(m.id,m.data);
+    else if(m.type==='signal')receiveSignal(r,m.id,m.data);
+    else if(m.type==='left'){r.members.delete(m.id);r.positions.delete(m.id);peerClose(r,m.id);}
+    else if(m.type==='radio')r.radio.set(m.data.sender,m.data);
+    else if(m.type==='radio-sent')settle(r,m.id,true);
+    else if(m.type==='dismissed')settle(r,m.id,m.ok);
+    else if(m.type==='herald')r.herald.offer(m.data);
+    else if(m.type==='berth'&&r.reservation?.key===m.data){
+     const {job,key:reserved,original}=r.reservation;r.reservation=null;
+     if(m.ok){r.berth=reserved;if(state.deckJob===job&&job?.reservationPending)job.reservationPending=false;}
+     else if(state.deckJob===job&&job?.reservationPending){
+      r.berth=original;state.deckJob=null;state.speed=0;state.message='Berth occupied. Docking stopped; choose another berth.';
+     }
+    }
+    refresh(r);
+   };
+  });
+  return opening;
+ }
+ function tick(state,now){
+  if(!room){if(!opening&&now>=retryAt){retryAt=now+3000;void sync(state,state.worldId===state.ownWorldId);}return;}
+  const r=room;
+  if(status!=='online')return;
+  const p=presence(state);
+  const berth=p.berth?Math.round(p.berth.x/5)+'_'+Math.round(p.berth.y/5):null;
+  if(berth!==r.berth&&!r.reservation&&send(r,'berth',berth)){
+   r.reservation={key:berth,job:state.deckJob,original:r.berth,at:now};
+  }else if(r.reservation&&now-r.reservation.at>5000){reset();return;}
+  if(now-r.lastMeta>=(r.host===r.id?1000:1500)&&send(r,'member',metadata(p)))r.lastMeta=now;
+  let fallback=false,packet;
+  const sample=()=>packet??={boat:vesselPosition(p),fleet:Object.fromEntries(p.fleet.map(b=>[b.id,vesselPosition(b)]))};
+  for(const m of peers){
+   const link=r.links.get(m.id);
+   if(link?.channel?.readyState!=='open'){fallback=true;continue;}
+   if(now-link.lastSent<positionInterval(Math.hypot(p.x-m.x,p.y-m.y))||link.channel.bufferedAmount>16000)continue;
+   try{link.channel.send(JSON.stringify({...sample(),sentAt:performance.timeOrigin+now,hour:p.hour}));link.lastSent=now;}
+   catch{fallback=true;}
+  }
+  if(fallback&&now-r.lastPos>=600&&send(r,'position',sample()))r.lastPos=now;
+  const landings=state.fleetLandings?.splice(0)||[];
+  if(state.lastLanding&&r.lastLanding!==state.lastLanding){r.lastLanding=state.lastLanding;landings.unshift(r.lastLanding);}
+  if(peers.length){
+   for(const {worldId,...facts} of landings)if(worldId===r.code)r.heraldOut.push({...facts,id:crypto.randomUUID()});
+   if(r.heraldOut.length>16)r.heraldOut.splice(0,r.heraldOut.length-16);
+   if(r.heraldOut.length&&now-r.lastHerald>=1700&&send(r,'herald',r.heraldOut[0])){r.heraldOut.shift();r.lastHerald=now;}
+  }else r.heraldOut.length=0;
+ }
+ return {get peers(){return peers;},get status(){return status;},get clockHost(){
+   if(status!=='online'||!room)return null;
+   const {id,host,members}=room,leader=Number.isFinite(members.get(host)?.hour)?host:[...members].filter(([,m])=>Number.isFinite(m.hour)).map(([uid])=>uid).sort()[0];
+   return leader&&leader!==id?{id:leader,hour:members.get(leader)?.hour}:null;},
+  get radioCalls(){return [...(room?.radio.values()||[])].filter(c=>Date.now()-c.sentAt<600000).sort((a,b)=>a.sentAt-b.sentAt);},
+  nextHerald(){return status==='online'?room.herald.take():null;},
+  async sendRadio(target,text){
+   if(status!=='online'||!room.members.has(target)||target===room.id||typeof text!=='string'||!text.trim()||text.trim().length>280)throw Error('unavailable');
+   const id=crypto.randomUUID();await request(room,id,'radio',{id,text:text.trim()},target);
+  },
+  async dismissRadio(c){
+   if(status!=='online')return;
+   const r=room;await request(r,c.id,'dismiss',c.id,c.sender);
+   if(r.radio.get(c.sender)?.id===c.id)r.radio.delete(c.sender);
+  },reset,sync,tick};
+}

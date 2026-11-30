@@ -1,6 +1,6 @@
-import {boatById} from './catalog.mjs?v=0.18.98';
-import {isLand,MATTHEW_QUAY,DUTCH_QUAY} from './world.mjs?v=0.18.98';
-import {planSeaRoute} from './navigation.mjs?v=0.18.98';
+import {boatById} from './catalog.mjs?v=0.18.99';
+import {isLand,MATTHEW_QUAY,DUTCH_QUAY} from './world.mjs?v=0.18.99';
+import {planSeaRoute} from './navigation.mjs?v=0.18.99';
 // Shared frame on the new geographic quay. Positive inland points onto its apron.
 export const QUAY=DUTCH_QUAY;
 export function quayPoint(along=0,inland=0,quay=QUAY){return{x:quay.x+quay.tx*along-quay.ty*inland,y:quay.y+quay.ty*along+quay.tx*inland};}

@@ -1,10 +1,30 @@
-import {createFirebaseMultiplayer} from './multiplayer-firebase.mjs?v=0.18.98';
+import {createRareCloudMultiplayer} from './multiplayer-rarecloud.mjs?v=0.18.99';
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export function newWorldCode(){const values=crypto.getRandomValues(new Uint8Array(6));return Array.from(values,n=>alphabet[n%alphabet.length]).join('');}
 export function newPlayerToken(){return Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');}
 export function cleanPlayerName(value){return String(value||'').trim().replace(/[\x00-\x1f\x7f]/g,'').slice(0,24);}
 export function playerPresence(s){return {name:cleanPlayerName(s.playerName),isHost:s.worldId===s.ownWorldId,boat:s.career.boat,lights:s.lights!==false,fleet:(s.career.fleet||[]).slice(0,100).map(b=>({id:b.id,name:b.name,boat:b.boat,x:b.x,y:b.y,heading:b.heading,pots:(b.pots||[]).slice(0,200).map(({id,x,y})=>({id,x,y}))})),berth:s.deckJob?.kind==='unload'?s.deckJob.berth:s.moored,x:s.x,y:s.y,heading:s.heading,hour:s.hour,landed:Math.max(0,s.totalLanded||s.landed||0),earned:Math.max(0,s.totalEarned||0),pots:s.pots.slice(0,200).map(({id,x,y})=>({id,x,y}))};}
-export const createMultiplayer=()=>createFirebaseMultiplayer(playerPresence);
+const credentialKey='dangerous-waters-multiplayer-credential-v1';
+export function rareCloudCredential(storage){
+ try{
+  storage??=globalThis.localStorage;
+  const existing=storage?.getItem(credentialKey);
+  if(/^[a-f0-9]{32}$/.test(existing||''))return existing;
+  const generated=newPlayerToken();
+  storage.setItem(credentialKey,generated);
+  const saved=storage.getItem(credentialKey);
+  return /^[a-f0-9]{32}$/.test(saved||'')?saved:null;
+ }catch{return null;}
+}
+export function createMultiplayer(){
+ const legacy=async()=> (await import('./firebase-owner-token.mjs')).existingFirebaseOwnerToken();
+ if(globalThis.location?.hostname==='127.0.0.1'){
+  const key=sessionStorage.getItem('dw-rarecloud-stage-key');
+  if(key)return createRareCloudMultiplayer(playerPresence,{url:'ws://127.0.0.1:18365/rarecloud-stage/ws',key,getLegacyToken:legacy});
+ }
+ return createRareCloudMultiplayer(playerPresence,{url:'wss://85.121.124.60/multiplayer/ws',getLegacyToken:legacy,getCredential:()=>rareCloudCredential()});
+}
+
 // Render buffered poses independently of fleet, chat and presence metadata updates.
 const angleDelta=(from,to)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
 const sampleOf=(peer,time)=>({x:peer.x,y:peer.y,heading:peer.heading,time});

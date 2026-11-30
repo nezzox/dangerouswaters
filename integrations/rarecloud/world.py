@@ -1,0 +1,241 @@
+"""Isolated RareCloud multiplayer state. No browser saves are stored here."""
+import hashlib
+import math
+import re
+import sqlite3
+import time
+from pathlib import Path
+
+CODE = re.compile(r"[A-Z0-9]{6}\Z")
+TOKEN = re.compile(r"[a-f0-9]{32}\Z")
+DIGEST = re.compile(r"[a-f0-9]{64}\Z")
+LEGACY_UID = re.compile(r"[A-Za-z0-9_-]{1,128}\Z")
+BERTH = re.compile(r"-?\d{1,8}_-?\d{1,8}\Z")
+BOAT = re.compile(r"(nordvind|boat-\d{1,2}-\d{1,2})\Z")
+ID = re.compile(r"[A-Za-z0-9_-]{1,64}\Z")
+UUID = re.compile(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\Z")
+RADIO_MS = 600_000
+
+
+def valid(pattern, value):
+    return isinstance(value, str) and bool(pattern.fullmatch(value))
+
+
+def number(value, limit=10**12):
+    return type(value) in (int, float) and -limit <= value <= limit and math.isfinite(value)
+
+
+def point(value, length):
+    return isinstance(value, list) and len(value) == length and all(number(v) for v in value)
+
+
+def clean_text(value, limit):
+    if not isinstance(value, str) or len(value) > limit or any(ord(c) < 32 or ord(c) == 127 for c in value):
+        raise ValueError("invalid text")
+    return value.strip()
+
+
+def bounded_map(value, limit):
+    if type(value) is not dict or len(value) > limit or any((not valid(ID,k) or k in {"__proto__","constructor","prototype"}) for k in value):
+        raise ValueError("invalid map")
+    return value
+
+
+def pots(value):
+    if any(not key.isascii() or not key.isdecimal() or len(key) > 7 or not point(p, 2)
+           for key, p in bounded_map(value, 500).items()):
+        raise ValueError("invalid pots")
+    return value
+
+
+def position(value):
+    if not isinstance(value, dict) or set(value) != {"boat","fleet"} or not point(value["boat"],3):
+        raise ValueError("invalid position")
+    if any(not point(p,3) for p in bounded_map(value["fleet"],100).values()):
+        raise ValueError("invalid fleet position")
+    return value
+
+
+def member(value, host):
+    if not isinstance(value, dict):
+        raise ValueError("invalid member")
+    result = {}
+    for key in ("x","y","heading","hour","landed","earned"):
+        v = value.get(key)
+        if not number(v) or (key == "hour" and v < 0):
+            raise ValueError("invalid member number")
+        result[key] = v
+    result["name"] = clean_text(value.get("name"),24)
+    result["boat"] = value.get("boat")
+    if not result["name"] or not valid(BOAT,result["boat"]) or type(value.get("lights")) is not bool:
+        raise ValueError("invalid member identity")
+    result.update(lights=value["lights"], isHost=host, pots=pots(value.get("pots",{})), fleet={})
+    for key, boat in bounded_map(value.get("fleet",{}),100).items():
+        if not isinstance(boat, dict) or not valid(BOAT,boat.get("boat")) or not all(number(boat.get(k)) for k in ("x","y","heading")):
+            raise ValueError("invalid fleet boat")
+        result["fleet"][key] = {**{k:boat[k] for k in ("boat","x","y","heading")},
+                               "id":key,"name":clean_text(boat.get("name"),64),"pots":pots(boat.get("pots",{}))}
+    return result
+
+
+def landing(value, name, now):
+    if type(value) is not dict or not valid(UUID,value.get("id")) or not valid(BOAT,value.get("boat")) or value.get("port") not in ("dutch","matthew"):
+        raise ValueError("invalid landing")
+    limits = dict(crab=1_000_000,salmon=1_000_000,crabRate=1400,gross=10**10,net=10**10,bonus=10**10)
+    result = {}
+    for key, limit in limits.items():
+        v = value.get(key)
+        if not number(v,limit) or v < 0:
+            raise ValueError("invalid landing value")
+        result[key] = v
+    if not (result["crab"] or result["salmon"] or result["bonus"]) or max(result["net"],result["bonus"]) > result["gross"]:
+        raise ValueError("invalid landing totals")
+    if "capacity" in value:
+        v = value["capacity"]
+        if not number(v,1_000_000) or v < max(900,result["crab"]+result["salmon"]):
+            raise ValueError("invalid capacity")
+        result["capacity"] = v
+    if value.get("fleet") is True:
+        result["fleet"] = True
+        if "crew" in value:
+            v = value["crew"]
+            if not number(v) or not 0 <= v <= result["gross"]-result["net"]+0.000001:
+                raise ValueError("invalid crew share")
+            result["crew"] = v
+    return {**result,"id":value["id"],"boat":value["boat"],"port":value["port"],"name":name,"sentAt":now}
+
+
+class Registry:
+    def __init__(self, path, allow_create, quota=10_000):
+        self.allow_create = allow_create
+        self.quota = quota
+        self.db = sqlite3.connect(Path(path))
+        self.db.execute("CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY, owner TEXT NOT NULL)")
+        self.db.execute("CREATE TABLE IF NOT EXISTS legacy_rooms(code TEXT PRIMARY KEY, owner_digest TEXT NOT NULL)")
+        self.rooms = {}
+    def close(self):
+        self.db.close()
+    def import_legacy(self, records):
+        if not isinstance(records,dict) or len(records)>self.quota:
+            raise ValueError("invalid migration data")
+        if any(not valid(CODE,k) or not valid(DIGEST,v) for k,v in records.items()):
+            raise ValueError("invalid legacy owner")
+        with self.db:
+            self.db.executemany("INSERT OR IGNORE INTO legacy_rooms VALUES(?,?)", records.items())
+    def pending(self, code):
+        if not valid(CODE,code):
+            return False
+        return self.db.execute("SELECT 1 FROM legacy_rooms WHERE code=? AND NOT EXISTS (SELECT 1 FROM rooms WHERE code=?)",(code,code)).fetchone() is not None
+    def join(self, code, token, create, verified_legacy_uid=None):
+        if not valid(CODE,code) or not valid(TOKEN,token) or type(create) is not bool:
+            raise ValueError("invalid room or credential")
+        # Only the digest-derived public ID is stored. Knowing the ID never authenticates a player.
+        uid = hashlib.sha256(bytes.fromhex(token)).hexdigest()
+        row = self.db.execute("SELECT owner FROM rooms WHERE code=?",(code,)).fetchone()
+        legacy = self.db.execute("SELECT owner_digest FROM legacy_rooms WHERE code=?",(code,)).fetchone() if row is None else None
+        if legacy and valid(LEGACY_UID,verified_legacy_uid) and hashlib.sha256(verified_legacy_uid.encode()).hexdigest()==legacy[0]:
+            with self.db:
+                self.db.execute("INSERT INTO rooms VALUES(?,?)",(code,uid))
+            row=(uid,)
+        if row is None and legacy:
+            # Visitors can continue to join before the legacy owner links their browser.
+            # Room codes are invitations, never an ownership credential.
+            row=("",)
+        if row is None:
+            if not create or not self.allow_create:
+                raise LookupError("room not found")
+            with self.db:
+                if self.db.execute("SELECT count(*) FROM rooms").fetchone()[0] >= self.quota:
+                    raise LookupError("room limit")
+                self.db.execute("INSERT INTO rooms VALUES(?,?)",(code,uid))
+            row = (uid,)
+        if len(self.rooms) >= 100 and code not in self.rooms:
+            raise LookupError("room limit")
+        room = self.rooms.setdefault(code,Room(row[0]))
+        room.host = row[0]
+        room.join(uid)
+        return uid, room
+    def leave(self,code,uid):
+        room = self.rooms[code]
+        room.leave(uid)
+        if not room.members:
+            del self.rooms[code]
+
+
+class Room:
+    def __init__(self,host):
+        self.host = host
+        self.members = {}
+        self.positions = {}
+        self.berths = {}
+        self.radio = {}
+        self.issues = {}
+    def join(self,uid):
+        if len(self.members) >= 31 or uid in self.members:
+            raise LookupError("room full or credential already connected")
+        self.members[uid] = None
+    def leave(self,uid):
+        del self.members[uid]
+        self.positions.pop(uid,None)
+        self.issues.pop(uid,None)
+        self.radio.pop(uid,None)
+        for calls in self.radio.values():
+            calls.pop(uid,None)
+        self.release_berth(uid)
+    def snapshot(self):
+        return {uid:m for uid,m in self.members.items() if m is not None}
+    def ready(self,uid):
+        m = self.members.get(uid)
+        if m is None:
+            raise LookupError("player has no presence")
+        return m
+    def set_member(self,uid,value):
+        if uid not in self.members:
+            raise LookupError("player not joined")
+        self.members[uid] = member(value,uid==self.host)
+        return self.members[uid]
+    def set_position(self,uid,value):
+        self.ready(uid)
+        self.positions[uid]=position(value)
+        return self.positions[uid]
+    def reserve_berth(self,uid,berth):
+        self.ready(uid)
+        if berth is not None and not valid(BERTH,berth):
+            raise ValueError("invalid berth")
+        if berth is not None and self.berths.get(berth,uid)!=uid:
+            return False
+        self.release_berth(uid)
+        if berth is not None:
+            self.berths[berth]=uid
+        return True
+    def release_berth(self,uid):
+        for berth in tuple(self.berths):
+            if self.berths[berth]==uid:
+                del self.berths[berth]
+    def call(self,uid,target,id,text,now):
+        sender=self.ready(uid)
+        self.ready(target)
+        text=clean_text(text,280)
+        if target==uid or not text or not valid(UUID,id):
+            raise ValueError("invalid radio call")
+        inbox=self.radio.setdefault(target,{})
+        if uid in inbox and now-inbox[uid]["sentAt"]<RADIO_MS:
+            raise LookupError("radio busy")
+        inbox[uid]={"id":id,"sender":uid,"name":sender["name"],"text":text,"sentAt":now}
+        return inbox[uid]
+    def dismiss(self,uid,sender,id):
+        self.ready(uid)
+        calls=self.radio.get(uid,{})
+        if calls.get(sender,{}).get("id")!=id:
+            return False
+        del calls[sender]
+        return True
+    def herald(self,uid,data,now=None):
+        who=self.ready(uid)
+        now=time.time_ns()//1_000_000 if now is None else now
+        issue=landing(data,who["name"],now)
+        previous=self.issues.get(uid)
+        if previous and (previous["id"]==issue["id"] or now-previous["sentAt"]<1500):
+            raise LookupError("duplicate or too soon")
+        self.issues[uid]=issue
+        return issue
