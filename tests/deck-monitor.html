@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Dangerous Waters · Deck Camera QA</title>
+<style>body{margin:0;padding:16px;background:#0b1920;color:#e3ddcf;font:15px system-ui}main{display:flex;flex-wrap:wrap;gap:12px}figure{margin:0}canvas{display:block;max-width:100%;height:auto}canvas[hidden]{display:none}button{margin:5px;padding:8px}pre{white-space:pre-wrap}</style>
+<h1>Shared live deck camera</h1>
+<p>Isolated real renderer; no save access or multiplayer. The same moving haul is shown from two cameras.</p>
+<button id="monitor" aria-pressed="true">Toggle monitor</button><button id="boat">Change hull</button><button id="lights">Toggle work lighting</button>
+<pre id="status">Preparing renderer…</pre>
+<main><figure><canvas id="scene"></canvas><figcaption>Main camera</figcaption></figure><figure><canvas id="deck" width="320" height="180"></canvas><figcaption>Wheelhouse view</figcaption></figure></main>
+<script type="module">
+import {createScene} from '../scene.mjs?v=0.18.103';
+import {createGame} from '../simulation.mjs?v=0.18.103';
+import {BOATS,STARTER} from '../catalog.mjs?v=0.18.103';
+import {createDeckCadence} from '../deck-monitor.mjs?v=0.18.103';
+const canv=document.querySelector('#scene'),deck=document.querySelector('#deck'),status=document.querySelector('#status'),
+ scene=createScene(canv,{preview:true}),gl=canv.getContext('webgl2');
+if(!scene)throw Error('WebGL 2 unavailable');
+scene.setZoom(.54);
+const designs=[STARTER,BOATS.find(b=>b.forwardWork),BOATS.find(b=>b.powertrain==='electric')],s=createGame();
+const w={waves:2.9,wind:27,windDirection:255,wavePeriod:7,front:.62,fog:.10,rain:.82,temperature:5,snow:0},due=createDeckCadence();
+let active=true,ind=0,start=null,windowStart=null,frames=0,live=0;
+function reset(now=null){windowStart=now;frames=0;live=0;}
+function select(){
+ const b=designs[ind];s.career.boat=b.id;s.career.parts.lights=2;
+ Object.assign(s,{x:-32000,y:-44000,hour:2,heading:0,paused:false,speed:1.75,lights:true,fuel:b.tank*.7,deck:Math.min(b.pots,6),
+  pots:[{id:2,x:-32009,y:-43992,setAt:0}],deckJob:{kind:'haul',potId:2,duration:20,elapsed:0,catchKg:58,layout:b.hauler,side:1}});
+ start=null;reset();
+}
+select();
+document.querySelector('#monitor').onclick=e=>{active=!active;e.target.setAttribute('aria-pressed',String(active));deck.hidden=!active;reset();};
+document.querySelector('#boat').onclick=()=>{ind=(ind+1)%designs.length;select();};
+document.querySelector('#lights').onclick=()=>{s.lights=!s.lights;};
+function frame(now){
+ start??=now;windowStart??=now;
+ const t=(now-start)/1000;s.deckJob.elapsed=t%20;s.x=-32000+t*1.75;
+ if(scene.presentDeckMonitor()&&active)live++;
+ scene.draw(s,w,t,720,430,1,null,null,active&&due(now)?deck:null);
+ frames++;
+ if(now-windowStart>=4000){
+  const sec=(now-windowStart)/1000,err=gl.getError(),capturing=live/sec;
+  status.textContent=`${designs[ind].name} · ${scene.crewStatus}\nMain: ${(frames/sec).toFixed(1)} fps · Deck: ${capturing.toFixed(1)} fps · WebGL ${err===gl.NO_ERROR?'OK':err}`;
+  status.dataset.ready='true';reset(now);
+ }
+ requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>

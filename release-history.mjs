@@ -1,6 +1,17 @@
 // Published history. Add each new release here alongside release-notes.json.
 export const releases=[
  {
+  "version": "0.18.103",
+  "notes": {
+   "en": [
+    "A live 20 FPS view from the wheelhouse replaces the scrolling text log, showing the actual crew, deck work and weather. Close it whenever you want."
+   ],
+   "sv": [
+    "En livevy från styrhytten i 20 bilder per sekund ersätter textloggen och visar besättningen, däcksarbetet och vädret. Rutan går att fälla ihop."
+   ]
+  }
+ },
+ {
   "version": "0.18.102",
   "notes": {
    "en": [

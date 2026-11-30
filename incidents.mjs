@@ -1,6 +1,6 @@
-import {landCrab} from './catch-value.mjs?v=0.18.102';
-import {landedCrabCondition} from './crab-condition.mjs?v=0.18.102';
-import {INCIDENT_INTERVAL_SCALE} from './balance.mjs?v=0.18.102';
+import {landCrab} from './catch-value.mjs?v=0.18.103';
+import {landedCrabCondition} from './crab-condition.mjs?v=0.18.103';
+import {INCIDENT_INTERVAL_SCALE} from './balance.mjs?v=0.18.103';
 const types=[
  ['engine','Engine room',['Fuel filter blockage','Cooling pump failure','Injector fault','Oil pressure loss','Turbo bearing seizure']],
  ['crane','Deck hydraulics',['Hydraulic hose burst','Hauler clutch jam','Crane overload trip','Winch motor failure','Boom pivot seizure']],

@@ -1,0 +1,68 @@
+import {lookAt,multiply,perspective} from './math3d.mjs?v=0.18.103';
+import {bridgeHeights} from './deck-effects.mjs?v=0.18.103';
+import {vesselExterior,workX} from './vessel-profile.mjs?v=0.18.103';
+
+export const DECK_MONITOR_WIDTH=320,DECK_MONITOR_HEIGHT=180;
+const interval=1000/20;
+export function createDeckCadence(){
+ let next=-Infinity;
+ return now=>{
+  if(now<next-.02)return false;
+  next=Number.isFinite(next)&&now<next+interval?next+interval:now+interval;
+  return true;
+ };
+}
+const vector=(m,[x,y,z])=>[m[0]*x+m[4]*y+m[8]*z,m[1]*x+m[5]*y+m[9]*z,m[2]*x+m[6]*y+m[10]*z];
+const point=(m,v)=>vector(m,v).map((n,i)=>n+m[12+i]);
+const projection=perspective(72*Math.PI/180,DECK_MONITOR_WIDTH/DECK_MONITOR_HEIGHT,.16,1200);
+export function deckMonitorCamera(frame,design,side=0){
+ const profile=vesselExterior(design),bridge=profile?bridgeHeights(profile):null;
+ // Just outside the deck-facing bridge glass: the opaque exterior does not
+ // contain a complete walkable wheelhouse. Use the same rolled/scaled frame as live crew.
+ const eye=point(frame,[workX(design,design.forwardWork?-1.27:-.58),bridge?bridge.sill+.80:5.12,-.40]);
+ const target=point(frame,[workX(design,-5.7),2.85,side<0?-2.8:side>0?2.8:1.25]);
+ return {eye,target,vp:multiply(projection,lookAt(eye,target,vector(frame,[0,1,0])))};
+}
+
+export function createDeckCapture(gl,canvas){
+ const w=DECK_MONITOR_WIDTH,h=DECK_MONITOR_HEIGHT,row=w*4;
+ const context=canvas.getContext('2d',{alpha:false});
+ if(!context)return null;
+ const frame=gl.createFramebuffer(),color=gl.createRenderbuffer(),depth=gl.createRenderbuffer(),buffer=gl.createBuffer();
+ gl.bindFramebuffer(gl.FRAMEBUFFER,frame);
+ gl.bindRenderbuffer(gl.RENDERBUFFER,color);gl.renderbufferStorage(gl.RENDERBUFFER,gl.RGBA8,w,h);
+ gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,color);
+ gl.bindRenderbuffer(gl.RENDERBUFFER,depth);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,w,h);
+ gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth);
+ const ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindRenderbuffer(gl.RENDERBUFFER,null);
+ if(!ok){gl.deleteFramebuffer(frame);gl.deleteRenderbuffer(depth);gl.deleteRenderbuffer(color);gl.deleteBuffer(buffer);return null;}
+ const pixels=new Uint8Array(row*h),image=context.createImageData(w,h);
+ let pending=null;
+ return {
+  frame,
+  get busy(){return !!pending;},
+  submit(){
+   gl.bindBuffer(gl.PIXEL_PACK_BUFFER,buffer);
+   gl.bufferData(gl.PIXEL_PACK_BUFFER,pixels.byteLength,gl.STREAM_READ);
+   gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,0);
+   gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);
+   pending=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+   gl.flush();
+  },
+  present(){
+   if(!pending)return false;
+   const result=gl.clientWaitSync(pending,0,0);
+   if(result===gl.TIMEOUT_EXPIRED)return false;
+   gl.deleteSync(pending);pending=null;
+   if(result===gl.WAIT_FAILED)return false;
+   gl.bindBuffer(gl.PIXEL_PACK_BUFFER,buffer);
+   gl.getBufferSubData(gl.PIXEL_PACK_BUFFER,0,pixels);
+   gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);
+   for(let y=0;y<h;y++)image.data.set(pixels.subarray((h-y-1)*row,(h-y)*row),y*row);
+   context.putImageData(image,0,0);
+   return true;
+  }
+ };
+}

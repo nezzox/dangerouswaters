@@ -1,11 +1,11 @@
-import {CAPTAIN_FEE,captainCandidates,captainStyle} from './captains.mjs?v=0.18.102';
-import {RARE_CATCHES,rareValue,rareCount} from './rare-catch.mjs?v=0.18.102';
-import {boatPreview} from './boat-preview.mjs?v=0.18.102';
-import {translateText,localizeTree,toInternalMoney} from './i18n.mjs?v=0.18.102';
-import {SKILLS,PARTS,BOATS,boatById} from './catalog.mjs?v=0.18.102';
-import {buyItem,buyBoat,switchOwnedBoat,vesselStats,tradeValue,inHarbor,shopReady,takeLoan,creditLimit} from './career.mjs?v=0.18.102';
-import {answerCaptain,answerFleetUpgrade,toggleFleetService,sellFleetVessel,fleetSaleValue,fleetStats,readFleetMessages,takeFleetCommand,fleetCommandBlock,queueFleetUpgrade,cancelFleetUpgrade,fleetUpgradePort,captainManagementBlock,dismissFleetCaptain,hireFleetCaptain,transferFleetCaptain,recallFleetCaptain,releaseFleetCaptain} from './fleet.mjs?v=0.18.102';
-import {fleetUpgradeItem,fleetOrderPlans,fleetOrderBlock,vesselUpgradeRank} from './fleet-orders.mjs?v=0.18.102';
+import {CAPTAIN_FEE,captainCandidates,captainStyle} from './captains.mjs?v=0.18.103';
+import {RARE_CATCHES,rareValue,rareCount} from './rare-catch.mjs?v=0.18.103';
+import {boatPreview} from './boat-preview.mjs?v=0.18.103';
+import {translateText,localizeTree,toInternalMoney} from './i18n.mjs?v=0.18.103';
+import {SKILLS,PARTS,BOATS,boatById} from './catalog.mjs?v=0.18.103';
+import {buyItem,buyBoat,switchOwnedBoat,vesselStats,tradeValue,inHarbor,shopReady,takeLoan,creditLimit} from './career.mjs?v=0.18.103';
+import {answerCaptain,answerFleetUpgrade,toggleFleetService,sellFleetVessel,fleetSaleValue,fleetStats,readFleetMessages,takeFleetCommand,fleetCommandBlock,queueFleetUpgrade,cancelFleetUpgrade,fleetUpgradePort,captainManagementBlock,dismissFleetCaptain,hireFleetCaptain,transferFleetCaptain,recallFleetCaptain,releaseFleetCaptain} from './fleet.mjs?v=0.18.103';
+import {fleetUpgradeItem,fleetOrderPlans,fleetOrderBlock,vesselUpgradeRank} from './fleet-orders.mjs?v=0.18.103';
 const kr=n=>`${Math.round(n).toLocaleString('en-US')} kr`;
 const node=(tag,text,className)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(className)el.className=className;return el;};
 export function createShop(getState,onChange,commandBlock=()=>''){
