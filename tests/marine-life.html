@@ -7,6 +7,7 @@
  <button data-scene="blow">Whale blow</button>
  <button data-scene="back">Whale back</button>
  <button data-scene="flukes">Whale dive</button>
+ <button data-scene="threshold">3 m swell</button>
  <button data-scene="storm">9 m storm</button>
  <button data-scene="old">Previous 9 m storm</button>
  <output id="status" role="status"></output>
@@ -24,16 +25,16 @@ const incidents={otter:5,blow:1,back:5,flukes:10};
 let current='otter';
 function draw(kind=current){
  current=kind;
- const harborView=kind==='otter',storm=kind==='storm'||kind==='old';
+ const harborView=kind==='otter',storm=kind==='storm'||kind==='old',waveCheck=storm||kind==='threshold';
  Object.assign(state,harborView?harbor:offshore,{hour:11,paused:true});
- const watch=createMarineLife(()=>.1),age=incidents[kind],w=renderSeaWeather({...calm,waves:storm?9:calm.waves});
+ const watch=createMarineLife(()=>.1),age=incidents[kind],w=renderSeaWeather({...calm,waves:storm?9:waveCheck?3:calm.waves});
  watch(state,calm,0);watch(state,calm,34);
- const t=storm?55:34+age,life=storm?null:watch(state,calm,t);
- if(kind==='old')w.stormSwell=0;
+ const t=waveCheck?55:34+age,life=waveCheck?null:watch(state,calm,t);
+ if(kind==='old')Object.assign(w,{stormSwell:0,waves:11.25});
  scene.setZoom(storm?3:harborView?.38:.65);scene.setTilt(storm?1.9:1);
  scene.draw(state,w,t,innerWidth,innerHeight,1,null,null,life);
  const gl=canvas.getContext('webgl2');
- status.textContent=`${scene.label} · ${kind} · GL ${gl.getError()===gl.NO_ERROR?'OK':'error'}`;
+ status.textContent=`${scene.label} · ${kind} · rendered ${w.waves} m · GL ${gl.getError()===gl.NO_ERROR?'OK':'error'}`;
 }
 for(const b of document.querySelectorAll('[data-scene]'))b.onclick=()=>draw(b.dataset.scene);
 addEventListener('resize',()=>draw());

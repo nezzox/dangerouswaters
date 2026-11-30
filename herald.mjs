@@ -1,5 +1,5 @@
-import {BOATS,STARTER} from './catalog.mjs?v=0.18.100';
-import {formatMoney} from './i18n.mjs?v=0.18.100';
+import {BOATS,STARTER} from './catalog.mjs?v=0.18.101';
+import {formatMoney} from './i18n.mjs?v=0.18.101';
 
 const boats=new Map([STARTER,...BOATS].map(b=>[b.id,b]));
 export const HERALD_PORTS={dutch:'Dutch Harbor',matthew:'St Matthew Harbor'};
@@ -42,6 +42,31 @@ export function createHeraldInbox(){
    for(const [id,issue] of pending){pending.delete(id);if(readHerald(issue,now))return issue;}
    return null;
   },
+ };
+}
+
+// A landing goes to exactly one publisher. A connected room with no peers is still solo.
+export function recordHeraldLanding(state,facts){
+ if(!facts.crab&&!facts.salmon&&!facts.bonus)return;
+ const issue={...facts,name:state.playerName||'Skipper'};
+ if(state.multiplayerOnline&&state.worldId&&state.multiplayerHasPeers!==false){
+  issue.worldId=state.worldId;
+  if(!issue.fleet){state.lastLanding=issue;return;}
+  (state.fleetLandings??=[]).push(issue);
+  if(state.fleetLandings.length>16)state.fleetLandings.shift();
+ }else{
+  (state.soloLandings??=[]).push({...issue,sentAt:Date.now()});
+  if(state.soloLandings.length>16)state.soloLandings.shift();
+ }
+}
+export function createSoloHerald(){
+ let previous,inbox=createHeraldInbox();
+ return {
+  sync(state){
+   if(previous!==state){previous=state;inbox=createHeraldInbox();}
+   for(const issue of state.soloLandings?.splice(0)||[])inbox.offer({...issue,id:crypto.randomUUID()});
+  },
+  take(){return inbox.take();},
  };
 }
 

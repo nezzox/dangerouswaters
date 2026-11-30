@@ -1,29 +1,26 @@
-import {RARE_CATCHES,rareValue,rareCount} from './rare-catch.mjs?v=0.18.100';
-import {boatPreview} from './boat-preview.mjs?v=0.18.100';
-import {translateText,localizeTree,toInternalMoney} from './i18n.mjs?v=0.18.100';
-import {SKILLS,PARTS,BOATS,boatById} from './catalog.mjs?v=0.18.100';
-import {buyItem,droneRequirement,buyBoat,switchOwnedBoat,vesselStats,tradeValue,inHarbor,shopReady,takeLoan,creditLimit} from './career.mjs?v=0.18.100';
-import {answerCaptain,answerFleetUpgrade,toggleFleetService,sellFleetVessel,fleetSaleValue,fleetStats,readFleetMessages,takeFleetCommand,fleetCommandBlock,fleetDroneFlying,queueFleetUpgrade,cancelFleetUpgrade,fleetUpgradePort} from './fleet.mjs?v=0.18.100';
-import {fleetUpgradeItem,fleetOrderPlans,fleetOrderBlock,vesselUpgradeRank} from './fleet-orders.mjs?v=0.18.100';
+import {RARE_CATCHES,rareValue,rareCount} from './rare-catch.mjs?v=0.18.101';
+import {boatPreview} from './boat-preview.mjs?v=0.18.101';
+import {translateText,localizeTree,toInternalMoney} from './i18n.mjs?v=0.18.101';
+import {SKILLS,PARTS,BOATS,boatById} from './catalog.mjs?v=0.18.101';
+import {buyItem,droneRequirement,buyBoat,switchOwnedBoat,vesselStats,tradeValue,inHarbor,shopReady,takeLoan,creditLimit} from './career.mjs?v=0.18.101';
+import {answerCaptain,answerFleetUpgrade,toggleFleetService,sellFleetVessel,fleetSaleValue,fleetStats,readFleetMessages,takeFleetCommand,fleetCommandBlock,fleetDroneFlying,queueFleetUpgrade,cancelFleetUpgrade,fleetUpgradePort} from './fleet.mjs?v=0.18.101';
+import {fleetUpgradeItem,fleetOrderPlans,fleetOrderBlock,vesselUpgradeRank} from './fleet-orders.mjs?v=0.18.101';
 const kr=n=>`${Math.round(n).toLocaleString('en-US')} kr`;
 const node=(tag,text,className)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(className)el.className=className;return el;};
 export function createShop(getState,onChange,commandBlock=()=>''){
- const dialog=document.getElementById('career'),content=document.getElementById('career-content'),status=document.getElementById('career-status'),search=document.getElementById('shop-search'),group=document.getElementById('shop-group'),filters=document.getElementById('shop-filters');let category='skills',selected=null,saleConfirm=null,priorPause=null,fleetTarget=null,fleetCategory='parts';
+ const dialog=document.getElementById('career'),content=document.getElementById('career-content'),status=document.getElementById('career-status'),search=document.getElementById('shop-search'),group=document.getElementById('shop-group'),filters=document.getElementById('shop-filters');let category='skills',selected=null,saleConfirm=null,fleetTarget=null,fleetCategory='parts';
  const button=(text,action,disabled=false)=>{const b=node('button',text);b.type='button';b.disabled=disabled;b.onclick=action;return b;};
  document.querySelector('.career-tabs').addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();e.stopPropagation();const tabs=[...document.querySelectorAll('[data-shop-tab]')].filter(b=>!b.hidden),at=tabs.indexOf(document.activeElement),next=e.key==='Home'?0:e.key==='End'?tabs.length-1:(at+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;tabs[next].click();tabs[next].focus();});
  const setStatus=message=>{status.textContent=message;localizeTree(dialog);};
  const apply=r=>{status.textContent=r.message;onChange();render();};
  const changeFleetCatalog=key=>{fleetCategory=key;search.value='';groups();render();content.querySelector(`[data-fleet-category=${key}]`)?.focus();};
  function groups(){group.replaceChildren(new Option('All disciplines / systems',''));const key=fleetTarget?fleetCategory:category,items=key==='skills'?SKILLS:key==='parts'?PARTS:BOATS;for(const g of new Set(items.map(x=>x.group)))group.add(new Option(g,g));}
- function releasePause(){if(priorPause!==null){getState().paused=priorPause;priorPause=null;}}
  function selectTab(tab){
   category=tab;
-  if(tab==='collection')releasePause();
-  else if(priorPause===null){const s=getState();priorPause=s.paused;s.paused=true;}
   selected=null;fleetTarget=null;search.value='';groups();status.textContent='';render();
  }
  function open(tab='skills'){selectTab(tab);dialog.showModal();}
- document.getElementById('career-close').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{releasePause();document.getElementById('world').focus();onChange();});
+ document.getElementById('career-close').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{document.getElementById('world').focus();onChange();});
  for(const b of document.querySelectorAll('[data-shop-tab]'))b.onclick=()=>selectTab(b.dataset.shopTab);
  search.oninput=()=>{render();};group.onchange=()=>{render();};
  function render(){
