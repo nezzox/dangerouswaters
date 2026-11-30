@@ -1,0 +1,68 @@
+import asyncio
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from websockets.asyncio.client import connect
+from websockets.exceptions import ConnectionClosed
+from relay import start
+from test_world import boat
+from world import Registry
+
+
+class TransportTest(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.temp=tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.registry=Registry(Path(self.temp.name)/"rooms.sqlite",True)
+        self.addCleanup(self.registry.close)
+        self.key="x"*32
+        self.server=await start("127.0.0.1",0,self.registry,self.key)
+        self.url=f"ws://127.0.0.1:{self.server.sockets[0].getsockname()[1]}/rarecloud-stage/ws"
+    async def asyncTearDown(self):
+        self.server.close()
+        await self.server.wait_closed()
+    async def send(self,ws,kind,**p):
+        await ws.send(json.dumps({"type":kind,**p}))
+    async def read(self,ws,kind):
+        value=json.loads(await asyncio.wait_for(ws.recv(),2))
+        self.assertEqual(value["type"],kind)
+        return value
+    async def join(self,ws,code,token,name,create=True):
+        await self.send(ws,"join",room=code,token=token*32,key=self.key,create=create)
+        uid=(await self.read(ws,"joined"))["id"]
+        await self.send(ws,"member",data=boat(name))
+        await self.read(ws,"member")
+        return uid
+    async def test_route_private_events_and_room_isolation(self):
+        async with connect(self.url) as a,connect(self.url) as b,connect(self.url) as c,connect(self.url) as d:
+            alice=await self.join(a,"ABC123","a","Alice")
+            bob=await self.join(b,"ABC123","b","Bob",False)
+            await self.read(a,"member")
+            await self.join(c,"ABC123","c","Carol",False)
+            await self.read(a,"member")
+            await self.read(b,"member")
+            await self.join(d,"ZZZ999","d","Dan")
+            pos={"boat":[0,2,1],"fleet":{}}
+            await self.send(a,"position",data=pos)
+            self.assertEqual((await self.read(b,"position"))["data"],pos)
+            self.assertEqual((await self.read(c,"position"))["data"],pos)
+            packet={"description":{"type":"offer","sdp":"synthetic"}}
+            await self.send(b,"signal",to=alice,data=packet)
+            self.assertEqual((await self.read(a,"signal"))["data"],packet)
+            mid="00000000-0000-0000-0000-000000000003"
+            await self.send(a,"radio",to=bob,data={"id":mid,"text":"Private","name":"Forged"})
+            self.assertEqual((await self.read(b,"radio"))["data"]["name"],"Alice")
+            await self.read(a,"radio-sent")
+            with self.assertRaises(asyncio.TimeoutError):
+                await asyncio.wait_for(c.recv(),.15)
+            with self.assertRaises(asyncio.TimeoutError):
+                await asyncio.wait_for(d.recv(),.15)
+            await b.close()
+            self.assertEqual((await self.read(a,"left"))["id"],bob)
+    async def test_non_staging_key_rejected(self):
+        async with connect(self.url) as ws:
+            await self.send(ws,"join",room="ABC123",token="a"*32,key="bad",create=True)
+            with self.assertRaises(ConnectionClosed) as ctx:
+                await ws.recv()
+            self.assertEqual(ctx.exception.rcvd.code,1008)
