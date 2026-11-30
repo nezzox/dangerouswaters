@@ -15,6 +15,7 @@ BOAT = re.compile(r"(nordvind|boat-\d{1,2}-\d{1,2})\Z")
 ID = re.compile(r"[A-Za-z0-9_-]{1,64}\Z")
 UUID = re.compile(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\Z")
 RADIO_MS = 600_000
+MARKET_PERIOD = 240
 
 
 def valid(pattern, value):
@@ -112,6 +113,7 @@ class Registry:
         self.db = sqlite3.connect(Path(path))
         self.db.execute("CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY, owner TEXT NOT NULL)")
         self.db.execute("CREATE TABLE IF NOT EXISTS legacy_rooms(code TEXT PRIMARY KEY, owner_digest TEXT NOT NULL)")
+        self.db.execute("CREATE TABLE IF NOT EXISTS market_clock(code TEXT PRIMARY KEY, hour REAL NOT NULL)")
         self.rooms = {}
     def close(self):
         self.db.close()
@@ -151,20 +153,41 @@ class Registry:
             row = (uid,)
         if len(self.rooms) >= 100 and code not in self.rooms:
             raise LookupError("room limit")
-        room = self.rooms.setdefault(code,Room(row[0]))
+        room = self.rooms.get(code)
+        if room is None:
+            market = self.db.execute("SELECT hour FROM market_clock WHERE code=?",(code,)).fetchone()
+            room = self.rooms[code] = Room(row[0], market[0] if market else None)
         room.host = row[0]
         room.join(uid)
         return uid, room
+    def persist_market(self,code,room):
+        if room.market_hour is None:
+            return
+        with self.db:
+            self.db.execute("INSERT INTO market_clock VALUES(?,?) ON CONFLICT(code) DO UPDATE SET hour=excluded.hour",
+                            (code,room.market_hour))
+        room.last_market_save = room.market_hour
+    def update_market(self,code,room,uid):
+        changed = room.advance_market(uid)
+        if changed:
+            last = room.last_market_save
+            if last is None or room.market_hour-last >= 1 or int(last // MARKET_PERIOD)!=int(room.market_hour // MARKET_PERIOD):
+                self.persist_market(code,room)
+        return changed
     def leave(self,code,uid):
         room = self.rooms[code]
         room.leave(uid)
         if not room.members:
+            self.persist_market(code,room)
             del self.rooms[code]
 
 
 class Room:
-    def __init__(self,host):
+    def __init__(self,host,market_hour=None):
         self.host = host
+        self.market_hour = self.last_market_save = market_hour
+        self.market_leader = None
+        self.last_leader_hour = None
         self.members = {}
         self.positions = {}
         self.berths = {}
@@ -176,6 +199,8 @@ class Room:
         self.members[uid] = None
     def leave(self,uid):
         del self.members[uid]
+        if self.market_leader == uid:
+            self.market_leader = self.last_leader_hour = None
         self.positions.pop(uid,None)
         self.issues.pop(uid,None)
         self.radio.pop(uid,None)
@@ -194,6 +219,27 @@ class Room:
             raise LookupError("player not joined")
         self.members[uid] = member(value,uid==self.host)
         return self.members[uid]
+    def advance_market(self,uid):
+        # One room-wide price clock, never independently extrapolated by clients.
+        # Follow the host's simulated passage of time, with an active fallback
+        # leader. A different saved hour on handover is a new baseline, not a jump.
+        ready = self.snapshot()
+        leader = self.host if self.host in ready else min(ready, default=None)
+        if leader != uid:
+            return False
+        hour = ready[uid]["hour"]
+        if self.market_hour is None:
+            self.market_hour = hour
+            changed = True
+        elif self.market_leader == leader and self.last_leader_hour is not None and hour > self.last_leader_hour:
+            self.market_hour += min(hour-self.last_leader_hour, MARKET_PERIOD)
+            changed = True
+        else:
+            changed = False
+        self.market_leader = leader
+        self.last_leader_hour = hour
+        return changed
+
     def set_position(self,uid,value):
         self.ready(uid)
         self.positions[uid]=position(value)

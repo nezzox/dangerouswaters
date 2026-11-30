@@ -1,19 +1,21 @@
-import {readSounderPlan,readSurveyArea} from './drone-survey.mjs?v=0.18.99';
-import {DEICE_SECONDS,iceLevel} from './vessel-ice.mjs?v=0.18.99';
-import {normalizePotNumbers} from './pot-numbers.mjs?v=0.18.99';
-import {boatById} from './catalog.mjs?v=0.18.99';
-import {BERTH,restoreBerth} from './harbor.mjs?v=0.18.99';
-import {migrateWorld} from './world.mjs?v=0.18.99';
-import {createGame} from './simulation.mjs?v=0.18.99';
-import {ensureCareer,vesselStats,installedVesselValue} from './career.mjs?v=0.18.99';
-import {INCIDENTS} from './incidents.mjs?v=0.18.99';
+import {readSounderPlan,readSurveyArea} from './drone-survey.mjs?v=0.18.100';
+import {DEICE_SECONDS,iceLevel} from './vessel-ice.mjs?v=0.18.100';
+import {normalizePotNumbers} from './pot-numbers.mjs?v=0.18.100';
+import {boatById} from './catalog.mjs?v=0.18.100';
+import {BERTH,restoreBerth} from './harbor.mjs?v=0.18.100';
+import {migrateWorld} from './world.mjs?v=0.18.100';
+import {createGame} from './simulation.mjs?v=0.18.100';
+import {ensureCareer,vesselStats,installedVesselValue} from './career.mjs?v=0.18.100';
+import {normalizeFleetOrders} from './fleet-orders.mjs?v=0.18.100';
+import {INCIDENTS} from './incidents.mjs?v=0.18.100';
 const numbers=(obj,keys)=>keys.every(k=>Number.isFinite(obj?.[k]));
 export function validJob(j){if(!j||!['deploy','haul','unload','undock','netSet','netHaul','deice'].includes(j.kind)||!numbers(j,['elapsed','duration','x','y'])||j.elapsed<0||j.duration<=0||j.elapsed>=j.duration)return null;if(j.kind==='unload'&&(!numbers(j,['startHeading','cargoKg','approach'])||j.approach<=0||j.approach>=j.duration))return null;if(j.kind==='haul'&&!numbers(j,['potId','catchKg']))return null;if(j.kind==='netHaul'&&!numbers(j,['netId','catchKg']))return null;if(j.kind==='undock'&&(!numbers(j,['startHeading','targetX','targetY','targetHeading'])||Math.hypot(j.targetX-j.x,j.targetY-j.y)>141||j.duration>300))return null;if(j.kind==='deice'&&(!Number.isFinite(j.initialIce)||j.initialIce<=0||j.initialIce>1||j.duration!==DEICE_SECONDS))return null;const job={...j};if(job.kind==='undock')delete job.route;if(['cargoKg','salmonKg','catchKg'].some(k=>job[k]!==undefined&&(!Number.isFinite(job[k])||job[k]<0)))return null;if(job.released&&!numbers(job.released,['x','y','at']))delete job.released;if(job.surveyTarget&&!numbers(job.surveyTarget,['x','y']))delete job.surveyTarget;if(job.kind==='unload'){delete job.route;if(!Number.isFinite(job.unloadSeconds))delete job.unloadSeconds;}return job;}
 function restoreFleetHandoff(s){
  const c=s.career,active=s.fleetCommand;
  if(!active||typeof active.id!=='string'||!/^fleet-\d+$/.test(active.id)||c.fleet.some(b=>b.id===active.id))delete s.fleetCommand;
- else if(typeof active.stamp!=='string')active.stamp='';
+ else{if(typeof active.stamp!=='string')active.stamp='';active.upgradeOrders=normalizeFleetOrders(active.upgradeOrders);}
  for(const b of c.fleet){
+  b.upgradeOrders=normalizeFleetOrders(b.upgradeOrders);
   b.fleetSurvey=readSounderPlan(b.fleetSurvey);
   b.fleetScan=readSurveyArea(b.fleetScan);
   if(!numbers(b.fleetTowTarget,['x','y']))b.fleetTowTarget=null;
@@ -41,7 +43,7 @@ export function restoreSeason(raw){if(!raw||raw.version!==1||!numbers(raw,['x','
   else {delete s.deckJob.surveyPrep;delete s.deckJob.surveyTarget;delete s.deckJob.surveyLimit;}
  }
  s.lostPots=Number.isSafeInteger(raw.lostPots)?Math.max(0,Math.min(200,raw.lostPots)):0;
- delete s.worldHour;delete s.lastLanding;delete s.fleetLandings;
+ delete s.worldHour;delete s.crabMarketHour;delete s.lastLanding;delete s.fleetLandings;
  s.crewLosses=Number.isInteger(raw.crewLosses)&&raw.crewLosses>=0?raw.crewLosses:raw.overboard?1:0;
  const tow=s.tow;
  if(tow&&!(['film','planning'].includes(tow.phase)||(['hook','travel'].includes(tow.phase)&&numbers(tow,['elapsed','index','fee'])&&Number.isInteger(tow.index)&&tow.index>=0&&Array.isArray(tow.route)&&tow.route.length<=20000&&tow.index<=tow.route.length&&tow.route.every(p=>numbers(p,['x','y'])))))s.tow=null;
@@ -68,4 +70,4 @@ export function restoreSeason(raw){if(!raw||raw.version!==1||!numbers(raw,['x','
  if(s.deckJob?.kind==='unload'&&s.deckJob.quayVersion!==2){Object.assign(s.deckJob,{x:s.x,y:s.y,startHeading:s.heading,elapsed:0,quayVersion:2});delete s.deckJob.route;}
  const stats=vesselStats(s);if(raw.energySchema!==1){const convert=(fuel,boat,parts)=>{const match=/boat-(\d+)-(\d+)/.exec(boat.id);if(boat.powertrain!=='electric'||!match)return fuel;const tank=650+(Number(match[1])-1)*65+(Number(match[2])-1)*160+(parts?.tank||0)*150;return Math.max(0,Math.min(1,fuel/tank))*(boat.tank+(parts?.tank||0)*150);};s.fuel=convert(s.fuel,stats,s.career.parts);for(const b of s.career.fleet)b.fuel=convert(b.fuel,boatById(b.boat),b.parts);}s.energySchema=1;for(const gear of [...s.pots,...s.nets])if(gear.legacyAbundance!==undefined&&(!Number.isFinite(gear.legacyAbundance)||gear.legacyAbundance<0||gear.legacyAbundance>1))delete gear.legacyAbundance;s.capacity=stats.capacity;s.fuel=Math.min(s.fuel,stats.tank);return migrateWorld(normalizePotNumbers(s));
 }
-export function seasonJSON(s){const {remotePlayers,worldHour,lastLanding,fleetLandings,...local}=s;return JSON.stringify({...local,lastHaul:null,popupEvents:[],log:[],weatherOverride:null,realWeather:null,weatherStatus:null,activity:null},null,2);}
+export function seasonJSON(s){const {remotePlayers,worldHour,crabMarketHour,lastLanding,fleetLandings,...local}=s;return JSON.stringify({...local,lastHaul:null,popupEvents:[],log:[],weatherOverride:null,realWeather:null,weatherStatus:null,activity:null},null,2);}

@@ -47,6 +47,8 @@ The legacy WebGPU ocean and Canvas fallback remain available if WebGL 2 cannot r
 
 The upper-right watch shows current Open-Meteo conditions at the vessel position, including temperature in Celsius. The WebGL sea and buoyancy share a meter-scaled wave spectrum calibrated to the reported significant wave height. Individual crest-to-trough heights vary; the two-dimensional fallback shows surface patterns rather than physical height. When live readings are unavailable, the game labels the simulated fallback. Below freezing, exposed vessels under the player's command accumulate visible ice. Colder air, spray, wind, waves and precipitation increase the accumulation rate, while harbors shelter the vessel and warmer air melts ice. Once the ice reaches 72%, the vessel gives the deck crew time to finish any active job, then stops for about 24 simulation seconds of chipping and resumes the selected speed or autopilot route. This is a gameplay model, not a stability or real marine icing forecast. Remote boats do not currently share their ice load over multiplayer.
 
+In rough weather, the 3D renderer shifts more of the same wave energy into broad, widely spaced swells and tones down small-scale reflections. This is a visual interpretation, not a separate marine forecast. Sea otters near Dutch Harbor and humpbacks in open water are occasional local scenery, not catchable or synchronized multiplayer objects. The isolated fixture at `/tests/marine-life.html` shows the animals and a before/after comparison for 9 m seas without opening a season.
+
 ## Source and verification
 
 - `simulation.mjs`: navigation, fishing, docking, weather and economy.

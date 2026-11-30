@@ -1,4 +1,4 @@
-import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.99';
+import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.100';
 // Saved money/prices remain in legacy SEK units. Fixed game conversion: 10 SEK = 1 USD.
 // Translation is applied at the presentation boundary; save data and simulation never change language.
 let language='en';
@@ -272,6 +272,19 @@ const sv={
  'fill to':'fyll till','percentage point':'procentenhet','Higher top speed':'Högre toppfart',
  'Dutch Harbor chandlery':'Skeppshandeln i Dutch Harbor','Commission a vessel':'Ta ett nytt fartyg i drift','Your fishing company':'Ditt fiskerederi','Finance & saved season':'Ekonomi & sparad säsong',
  'Shop and company categories':'Butiks- och rederikategorier','SKILLS · 100':'FÄRDIGHETER · 100','BOAT PARTS · 100':'BÅTDELAR · 100','VESSELS · 100':'FARTYG · 100','FINANCE & SAVES':'EKONOMI & SPARNING',
+ 'Upgrade vessel:':'Uppgradera fartyg:','UPGRADE':'UPPGRADERA','← BACK TO FLEET':'← TILLBAKA TILL FLOTTAN','Vessel upgrade categories':'Fartygets uppgraderingskategorier',
+ 'BOAT PARTS':'BÅTDELAR','QUEUE PURCHASE ·':'KÖLÄGG KÖP ·','BUY IN HARBOR ·':'KÖP I HAMN ·','QUEUED':'KÖAD','QUEUED UPGRADES':'KÖADE UPPGRADERINGAR',
+ 'Queued total:':'Totalt i kön:','CANCEL ORDER':'AVBRYT BESTÄLLNING','Cancel order:':'Avbryt beställning:',
+ 'Next harbor visit':'Nästa hamnbesök','Waiting for funds':'Väntar på pengar','Pending harbor purchase':'Väntar på köp i hamn',
+ 'Order now and pay when this vessel is in harbor. Unfunded orders stay queued; cancel any unbilled order.':'Beställ nu och betala när båten är i hamn. Om pengarna inte räcker ligger beställningen kvar. Du kan avbryta den så länge den är obetald.',
+ 'Boat parts and skills bought here stay with this vessel. Company-wide skills still count toward its rank.':'Båtdelar och färdigheter som köps här stannar på den här båten. Rederiets gemensamma färdigheter räknas fortfarande.',
+ 'Current rank:':'Nuvarande nivå:','Only used when this vessel fishes for salmon.':'Används bara när den här båten fiskar lax.',
+ 'This upgrade applies to incidents only while you’re at the helm.':'Den här uppgraderingen påverkar incidenter bara när du själv styr båten.',
+ 'Vessel unavailable.':'Fartyget är inte tillgängligt.','Already queued.':'Redan köad.','Already prepaid.':'Redan förbetald.',
+ 'This vessel’s upgrade queue is full.':'Båtens uppgraderingskö är full.','Purchase Auto Haul I first.':'Köp Automatisk upptagning I först.',
+ 'purchased in harbor.':'köpt i hamn.','queued for harbor purchase.':'köad för köp i hamn.','No queued upgrade.':'Ingen köad uppgradering.',
+ 'Queued upgrade canceled. No charge.':'Köad uppgradering avbruten. Ingenting drogs.',
+ 'Cancel or complete this vessel’s queued upgrades before exchanging it.':'Avbryt eller slutför båtens köade uppgraderingar innan du byter fartyg.',
  'SEARCH CATALOG':'SÖK I KATALOGEN','CATEGORY':'KATEGORI','Name, capability or system':'Namn, egenskap eller system','All disciplines / systems':'Alla områden / system',
  'Company-wide training; five cumulative ranks in each discipline.':'Utbildning för hela rederiet; fem nivåer inom varje område.',
  'Hull-mounted systems; five cumulative grades. Parts remain with their vessel.':'Installerade system med fem nivåer. Delarna följer båten.',

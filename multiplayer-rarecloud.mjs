@@ -1,6 +1,6 @@
 // Private staging transport. Production continues to select Firebase.
-import {createHeraldInbox} from './herald.mjs?v=0.18.99';
-import {positionInterval,vesselPosition} from './multiplayer-pacing.mjs?v=0.18.99';
+import {createHeraldInbox} from './herald.mjs?v=0.18.100';
+import {positionInterval,vesselPosition} from './multiplayer-pacing.mjs?v=0.18.100';
 
 const unpack=(sample,member,sentAt)=>Array.isArray(sample)&&sample.length===3&&sample.every(Number.isFinite)?
  {...member,x:sample[0],y:sample[1],heading:sample[2],positionSample:sample,sentAt}:member;
@@ -96,7 +96,7 @@ export function createRareCloudMultiplayer(presence,{url,key,Socket=globalThis.W
   room=r;status='connecting';
   opening=new Promise(resolve=>{
    r.timeout=setTimeout(()=>{if(room===r)reset();resolve(false);},18000);
-   ws.onopen=()=>{if(room===r)ws.send(JSON.stringify({type:'join',room:r.code,token:credential,create,...(key&&{key})}));};
+   ws.onopen=()=>{if(room===r)ws.send(JSON.stringify({type:'join',room:r.code,token:credential,create,market:true,...(key&&{key})}));};
    ws.onclose=()=>{if(room===r){room=null;opening=null;if(status!=='not-found')status='offline';peers=[];dispose(r);}if(!r.following)resolve(false);};
    ws.onmessage=ev=>{
     if(epoch!==generation||room!==r||typeof ev.data!=='string'||ev.data.length>13_000_000)return;
@@ -113,10 +113,11 @@ export function createRareCloudMultiplayer(presence,{url,key,Socket=globalThis.W
      return;
     }
     if(m.type==='joined'&&!r.id){
-     r.id=m.id;r.host=m.host;r.members=new Map(Object.entries(m.members));r.positions=new Map(Object.entries(m.positions));
+     r.id=m.id;r.host=m.host;if(Number.isFinite(m.marketHour))r.marketHour=m.marketHour;r.members=new Map(Object.entries(m.members));r.positions=new Map(Object.entries(m.positions));
      if(!send(r,'member',metadata(presence(state)))){reset();resolve(false);}
      return;
     }
+    if(m.type==='market'&&Number.isFinite(m.hour)){r.marketHour=Math.max(r.marketHour??0,m.hour);return;}
     if(m.type==='member'){
      r.members.set(m.id,m.data);
      if(m.id===r.id&&status!=='online'){clearTimeout(r.timeout);status='online';opening=null;resolve(true);}
@@ -169,7 +170,7 @@ export function createRareCloudMultiplayer(presence,{url,key,Socket=globalThis.W
    if(r.heraldOut.length&&now-r.lastHerald>=1700&&send(r,'herald',r.heraldOut[0])){r.heraldOut.shift();r.lastHerald=now;}
   }else r.heraldOut.length=0;
  }
- return {get peers(){return peers;},get status(){return status;},get clockHost(){
+ return {get peers(){return peers;},get status(){return status;},get marketHour(){return room?.marketHour;},get clockHost(){
    if(status!=='online'||!room)return null;
    const {id,host,members}=room,leader=Number.isFinite(members.get(host)?.hour)?host:[...members].filter(([,m])=>Number.isFinite(m.hour)).map(([uid])=>uid).sort()[0];
    return leader&&leader!==id?{id:leader,hour:members.get(leader)?.hour}:null;},

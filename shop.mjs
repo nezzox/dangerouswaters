@@ -1,24 +1,26 @@
-import {RARE_CATCHES,rareValue,rareCount} from './rare-catch.mjs?v=0.18.99';
-import {boatPreview} from './boat-preview.mjs?v=0.18.99';
-import {translateText,localizeTree,toInternalMoney} from './i18n.mjs?v=0.18.99';
-import {SKILLS,PARTS,BOATS,boatById} from './catalog.mjs?v=0.18.99';
-import {buyItem,droneRequirement,buyBoat,switchOwnedBoat,vesselStats,tradeValue,inHarbor,shopReady,takeLoan,creditLimit} from './career.mjs?v=0.18.99';
-import {answerCaptain,answerFleetUpgrade,toggleFleetService,sellFleetVessel,fleetSaleValue,fleetStats,readFleetMessages,takeFleetCommand,fleetCommandBlock,fleetDroneFlying} from './fleet.mjs?v=0.18.99';
+import {RARE_CATCHES,rareValue,rareCount} from './rare-catch.mjs?v=0.18.100';
+import {boatPreview} from './boat-preview.mjs?v=0.18.100';
+import {translateText,localizeTree,toInternalMoney} from './i18n.mjs?v=0.18.100';
+import {SKILLS,PARTS,BOATS,boatById} from './catalog.mjs?v=0.18.100';
+import {buyItem,droneRequirement,buyBoat,switchOwnedBoat,vesselStats,tradeValue,inHarbor,shopReady,takeLoan,creditLimit} from './career.mjs?v=0.18.100';
+import {answerCaptain,answerFleetUpgrade,toggleFleetService,sellFleetVessel,fleetSaleValue,fleetStats,readFleetMessages,takeFleetCommand,fleetCommandBlock,fleetDroneFlying,queueFleetUpgrade,cancelFleetUpgrade,fleetUpgradePort} from './fleet.mjs?v=0.18.100';
+import {fleetUpgradeItem,fleetOrderPlans,fleetOrderBlock,vesselUpgradeRank} from './fleet-orders.mjs?v=0.18.100';
 const kr=n=>`${Math.round(n).toLocaleString('en-US')} kr`;
 const node=(tag,text,className)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(className)el.className=className;return el;};
 export function createShop(getState,onChange,commandBlock=()=>''){
- const dialog=document.getElementById('career'),content=document.getElementById('career-content'),status=document.getElementById('career-status'),search=document.getElementById('shop-search'),group=document.getElementById('shop-group'),filters=document.getElementById('shop-filters');let category='skills',selected=null,saleConfirm=null,priorPause=null;
+ const dialog=document.getElementById('career'),content=document.getElementById('career-content'),status=document.getElementById('career-status'),search=document.getElementById('shop-search'),group=document.getElementById('shop-group'),filters=document.getElementById('shop-filters');let category='skills',selected=null,saleConfirm=null,priorPause=null,fleetTarget=null,fleetCategory='parts';
  const button=(text,action,disabled=false)=>{const b=node('button',text);b.type='button';b.disabled=disabled;b.onclick=action;return b;};
  document.querySelector('.career-tabs').addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();e.stopPropagation();const tabs=[...document.querySelectorAll('[data-shop-tab]')].filter(b=>!b.hidden),at=tabs.indexOf(document.activeElement),next=e.key==='Home'?0:e.key==='End'?tabs.length-1:(at+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;tabs[next].click();tabs[next].focus();});
  const setStatus=message=>{status.textContent=message;localizeTree(dialog);};
  const apply=r=>{status.textContent=r.message;onChange();render();};
- function groups(){group.replaceChildren(new Option('All disciplines / systems',''));const items=category==='skills'?SKILLS:category==='parts'?PARTS:BOATS;for(const g of new Set(items.map(x=>x.group)))group.add(new Option(g,g));}
+ const changeFleetCatalog=key=>{fleetCategory=key;search.value='';groups();render();content.querySelector(`[data-fleet-category=${key}]`)?.focus();};
+ function groups(){group.replaceChildren(new Option('All disciplines / systems',''));const key=fleetTarget?fleetCategory:category,items=key==='skills'?SKILLS:key==='parts'?PARTS:BOATS;for(const g of new Set(items.map(x=>x.group)))group.add(new Option(g,g));}
  function releasePause(){if(priorPause!==null){getState().paused=priorPause;priorPause=null;}}
  function selectTab(tab){
   category=tab;
   if(tab==='collection')releasePause();
   else if(priorPause===null){const s=getState();priorPause=s.paused;s.paused=true;}
-  selected=null;search.value='';groups();status.textContent='';render();
+  selected=null;fleetTarget=null;search.value='';groups();status.textContent='';render();
  }
  function open(tab='skills'){selectTab(tab);dialog.showModal();}
  document.getElementById('career-close').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{releasePause();document.getElementById('world').focus();onChange();});
@@ -32,10 +34,11 @@ export function createShop(getState,onChange,commandBlock=()=>''){
   }));
   localizeTree(dialog);
  }
- function renderContent(){const s=getState(),stats=vesselStats(s);document.getElementById('career-balance').textContent=`${kr(s.money)} · Debt ${kr(s.career.debt)}`;document.getElementById('career-heading').textContent=selected?'Commission a vessel':category==='fleet'?'Your fishing company':category==='finance'?'Finance & saved season':category==='collection'?'Special catch collection':'Dutch Harbor chandlery';
+ function renderContent(){const s=getState(),stats=vesselStats(s),fleetBoat=fleetTarget&&s.career.fleet.find(b=>b.id===fleetTarget&&!b.salePending);if(!fleetBoat)fleetTarget=null;document.getElementById('career-balance').textContent=`${kr(s.money)} · Debt ${kr(s.career.debt)}`;document.getElementById('career-heading').textContent=selected?'Commission a vessel':fleetBoat?'Upgrade vessel: '+fleetBoat.name:category==='fleet'?'Your fishing company':category==='finance'?'Finance & saved season':category==='collection'?'Special catch collection':'Dutch Harbor chandlery';
  for(const b of document.querySelectorAll('[data-shop-tab]')){b.id='shop-tab-'+b.dataset.shopTab;b.setAttribute('aria-controls','career-content');b.tabIndex=category===b.dataset.shopTab?0:-1;b.setAttribute('aria-selected',String(category===b.dataset.shopTab));b.hidden=!inHarbor(s)&&['skills','parts','boats'].includes(b.dataset.shopTab);}
- content.setAttribute('role','tabpanel');content.setAttribute('aria-labelledby','shop-tab-'+category);filters.hidden=!!selected||['fleet','finance','collection'].includes(category);content.replaceChildren();
+ content.setAttribute('role','tabpanel');content.setAttribute('aria-labelledby','shop-tab-'+category);filters.hidden=!!selected||!fleetBoat&&['fleet','finance','collection'].includes(category);content.replaceChildren();
  if(selected){renderExchange(s,stats);return;}
+ if(fleetBoat){renderFleetCatalog(s,fleetBoat);return;}
  if(category==='fleet'){renderFleet(s);return;}
  if(category==='finance'){renderFinance(s);return;}
  if(category==='collection'){renderCollection(s);return;}
@@ -56,8 +59,66 @@ export function createShop(getState,onChange,commandBlock=()=>''){
  }
  function renderExchange(s,stats){const b=selected,value=tradeValue(s),section=node('section',undefined,'exchange');section.append(boatPreview(b),node('div','VESSEL ACQUISITION','eyebrow'),node('h3',b.name),node('p',b.description),node('p',`${stats.name} → ${b.name} · Hold ${stats.capacity} → ${b.capacity} kg · Crew ${stats.crew} → ${b.crew} · Pots ${stats.potCapacity} → ${b.pots} · Length ${stats.length.toFixed(1)} → ${b.length.toFixed(1)} m.`),node('p','Retrieve all pots/nets and unload catch before exchanging. Skills stay with your company. Installed parts and legacy upgrades stay with the old hull.','shop-warning'));
  const choices=node('div',undefined,'exchange-options');for(const [mode,title,text,cost] of [['sell','Trade in your current vessel',`Trade-in allowance ${kr(value)} (65% of hull and installed equipment).`,b.price-value],['captain','Hire a captain for the old vessel','25,000 kr hiring fee. Crew receive 30% of operating profit (reduced by Fleet Management). Supplies require your approval.',b.price+25000],['keep','Store your current vessel','Keep it in port and switch back from the fleet tab.',b.price],['dispatch','Dispatch the new vessel','Keep command of your current vessel and hire a captain for the new one.',b.price+25000]]){const card=node('article',undefined,'catalog-card');card.append(node('h3',title),node('p',text),node('strong','Due now: '+kr(Math.max(0,cost)),'catalog-price'),button(({sell:'CONFIRM TRADE-IN',captain:'BUY & HIRE CAPTAIN',keep:'BUY & STORE CURRENT',dispatch:'BUY FOR FLEET'})[mode],()=>{const r=buyBoat(s,b.id,mode);if(r.ok)selected=null;apply(r);if(r.ok&&mode!=='dispatch')onChange('boat',r);},!shopReady(s)||s.money<cost||(mode!=='dispatch'&&(s.career.boat===b.id||s.cargo>0||s.salmon>0||rareCount(s)>0||s.pots.length>0||s.nets.length>0))));choices.append(card);}section.append(choices,button('← BACK TO VESSELS',()=>{selected=null;render();}));content.append(section);}
+ function renderOrders(s,b,inPort){
+  const list=(b.upgradeOrders||[]).map(fleetUpgradeItem).filter(Boolean);
+  if(!list.length)return null;
+  const section=node('section',undefined,'fleet-upgrade');
+  section.append(node('h4','QUEUED UPGRADES'),node('p',`Queued total: ${kr(list.reduce((sum,item)=>sum+item.price,0))}`));
+  const rows=node('ul',undefined,'fleet-order-list');
+  for(const item of list){
+   const row=node('li'),cancel=button('CANCEL ORDER',()=>apply(cancelFleetUpgrade(s,b.id,item.id)));
+   cancel.setAttribute('aria-label','Cancel order: '+item.name);
+   const stage=!inPort?'Next harbor visit':s.money<item.price?'Waiting for funds':'Pending harbor purchase';
+   row.append(node('span',`${item.name} · ${kr(item.price)} · ${stage}`),cancel);
+   rows.append(row);
+  }
+  section.append(rows);
+  return section;
+ }
+ function renderFleetCatalog(s,b){
+  const back=button('← BACK TO FLEET',()=>{
+   fleetTarget=null;search.value='';groups();status.textContent='';render();
+   [...content.querySelectorAll('[data-fleet-upgrade]')].find(el=>el.dataset.fleetUpgrade===b.id)?.focus();
+  });
+  back.className='fleet-orders-back';
+  const tabs=node('div',undefined,'fleet-order-tabs');
+  tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Vessel upgrade categories');
+  for(const [key,label] of [['parts','BOAT PARTS'],['skills','SKILLS']]){
+   const toggle=button(label,()=>changeFleetCatalog(key));toggle.setAttribute('aria-pressed',String(key===fleetCategory));
+   toggle.dataset.fleetCategory=key;tabs.append(toggle);
+  }
+  content.append(back,node('p','Order now and pay when this vessel is in harbor. Unfunded orders stay queued; cancel any unbilled order.','catalog-caption'),
+   node('p','Boat parts and skills bought here stay with this vessel. Company-wide skills still count toward its rank.','catalog-caption'),tabs);
+  const orders=renderOrders(s,b,fleetUpgradePort(b));if(orders)content.append(orders);
+  const installed={skills:s.career.skills,vesselSkills:b.skills},parts=b.parts||{},plan=fleetOrderPlans(s,b);
+  const items=fleetCategory==='skills'?SKILLS:PARTS,query=search.value.trim().toLowerCase();
+  const nextPerSystem=items.map(raw=>fleetUpgradeItem(raw.id)).filter(item=>{
+   const next=vesselUpgradeRank(plan.career,plan.parts,item)+1;
+   return item.rank===(next>item.maxRank?item.maxRank:next)&&(!group.value||item.group===group.value)&&
+    `${item.name} ${item.description} ${item.group} ${translateText(item.name)} ${translateText(item.description)} ${translateText(item.group)}`.toLowerCase().includes(query);
+  });
+  const grid=node('div',undefined,'catalog-grid');
+  for(const item of nextPerSystem){
+   const card=node('article',undefined,'catalog-card'),current=vesselUpgradeRank(installed,parts,item);
+   const reason=fleetOrderBlock(s,b,item,plan),owned=current>=item.rank;
+   card.append(node('div',`${item.group} · RANK ${item.rank} / ${item.maxRank}`,'eyebrow'),node('h3',item.name),node('p',item.description),node('small',`Current rank: ${current} / ${item.maxRank}`));
+   if(['repair','risk','pumps','radio'].includes(item.key))card.append(node('small','This upgrade applies to incidents only while you’re at the helm.'));
+   if(['salmon','net','nets'].includes(item.key)&&b.fishing!=='salmon'&&boatById(b.boat).salmon)card.append(node('small','Only used when this vessel fishes for salmon.'));
+   if(reason&&!owned)card.append(node('small',reason));
+   const inPort=fleetUpgradePort(b)&&s.money>=item.price;
+   const action=button(owned?'OWNED':reason==='Already queued.'?'QUEUED':(inPort?'BUY IN HARBOR · ':'QUEUE PURCHASE · ')+kr(item.price),()=>{
+    apply(queueFleetUpgrade(s,b.id,item.id));
+    const next=[...content.querySelectorAll('[data-upgrade-key]')].find(el=>el.dataset.upgradeKey===item.key&&!el.disabled);
+    (next||content.querySelector('.fleet-orders-back'))?.focus({preventScroll:true});
+   },!!reason);
+   action.dataset.upgradeKey=item.key;card.append(action);grid.append(card);
+  }
+  content.append(grid);
+  if(!nextPerSystem.length)content.append(node('p','No matching items. Try another search.'));
+ }
  function renderFleet(s){readFleetMessages(s);
  content.append(node('p','YOU ARE IN COMMAND · '+vesselStats(s).name,'catalog-caption'));
+ if(s.fleetCommand){const orders=renderOrders(s,s.fleetCommand,!!s.moored);if(orders)content.append(orders);}
  if(s.career.storedBoats.length)content.append(node('h3','Stored vessels'));
  for(const vessel of s.career.storedBoats){
   const card=node('article',undefined,'fleet-card');
@@ -71,8 +132,13 @@ export function createShop(getState,onChange,commandBlock=()=>''){
   const r=takeFleetCommand(s,b.id);if(!r.ok){apply(r);return;}
   saleConfirm=null;onChange('fleet-command',r);dialog.close();
  },!!blocked);
- head.append(take);if(blocked)card.append(node('small',blocked));
- }card.append(head,node('p',`${fleetDroneFlying(s,b)?'DRONE SURVEY':b.phase.toUpperCase()} · ${b.pots.length} pots at sea · ${b.cargo} kg crab / ${b.salmon} kg salmon · Fuel ${Math.round(b.fuel)} / ${stats.tank} ${stats.powertrain==='electric'?'kWh':'L'} · Hull ${Math.round(b.hull)}%`),node('p',`${b.trips} landings · Total operating profit ${kr(b.earnings)} · Crew share ${(stats.crewShare*100).toFixed(0)}%`));const auto=node('label',undefined,'fleet-service-auto'),check=node('input');check.type='checkbox';check.checked=!!b.autoService;check.disabled=!!b.salePending;check.onchange=()=>apply(toggleFleetService(s,b.id));auto.append(check,node('span','Auto-approve fuel / charging, hull repairs and bait. Upgrades always require approval.'));card.append(auto);if(b.groundName)card.append(node('p','FISHING AREA · '+b.groundName));if(saleConfirm===b.id&&!b.salePending){const sale=node('div',undefined,'fleet-sale-confirm');sale.append(node('p',`Sale proceeds: ${kr(fleetSaleValue(s,b))}. At sea, the captain retrieves gear, returns and unloads first. Any prepaid uninstalled upgrade is refunded. The vessel then leaves your fleet.`),button('CONFIRM SALE',()=>{saleConfirm=null;apply(sellFleetVessel(s,b.id));}),button('CANCEL',()=>{saleConfirm=null;render();}));card.append(sale);}if(b.upgradeRequest){const item=PARTS.find(p=>p.id===b.upgradeRequest.itemId),approved=b.upgradeRequest.status==='approved',upgrade=node('div',undefined,'fleet-upgrade');if(item){upgrade.append(node('h4','UPGRADE REQUEST · '+item.name),node('p',item.description),node('p',approved?'APPROVED · Installation at next harbor visit.':kr(item.price)+' · Separate from trip supplies.'));if(!approved)upgrade.append(button('APPROVE UPGRADE · '+kr(item.price),()=>apply(answerFleetUpgrade(s,b.id,true)),s.money<item.price),button('DECLINE UPGRADE',()=>apply(answerFleetUpgrade(s,b.id,false))));card.append(upgrade);}}if(b.lastLanding)card.append(node('small',`Last trip: gross ${kr(b.lastLanding.gross)}, expenses ${kr(b.lastLanding.expenses)}, crew ${kr(b.lastLanding.crew)}, loan repayment ${kr(b.lastLanding.repaid)}.`));if(b.request){const r=b.request;card.append(node('p',`CAPTAIN REQUEST · ${r.status.toUpperCase()}: ${kr(r.cost)} · ${Math.round(r.fuel)} ${stats.powertrain==='electric'?'kWh charge':'L diesel'}, ${Math.round(r.repair)}% hull repair, ${kr(r.bait)} supplies.`,'shop-warning'),button('APPROVE · '+kr(r.cost),()=>apply(answerCaptain(s,b.id,true)),s.money<r.cost),button('DECLINE / HOLD IN PORT',()=>apply(answerCaptain(s,b.id,false)),r.status==='declined'));}content.append(card);}}
+ const upgrade=button('UPGRADE',()=>{
+  fleetTarget=b.id;saleConfirm=null;status.textContent='';changeFleetCatalog('parts');
+ });
+ upgrade.dataset.fleetUpgrade=b.id;
+ upgrade.setAttribute('aria-label','Upgrade vessel: '+b.name);
+ head.append(take,upgrade);if(blocked)card.append(node('small',blocked));
+ }card.append(head,node('p',`${fleetDroneFlying(s,b)?'DRONE SURVEY':b.phase.toUpperCase()} · ${b.pots.length} pots at sea · ${b.cargo} kg crab / ${b.salmon} kg salmon · Fuel ${Math.round(b.fuel)} / ${stats.tank} ${stats.powertrain==='electric'?'kWh':'L'} · Hull ${Math.round(b.hull)}%`),node('p',`${b.trips} landings · Total operating profit ${kr(b.earnings)} · Crew share ${(stats.crewShare*100).toFixed(0)}%`));const auto=node('label',undefined,'fleet-service-auto'),check=node('input');check.type='checkbox';check.checked=!!b.autoService;check.disabled=!!b.salePending;check.onchange=()=>apply(toggleFleetService(s,b.id));auto.append(check,node('span','Auto-approve fuel / charging, hull repairs and bait. Upgrades always require approval.'));card.append(auto);const orders=renderOrders(s,b,fleetUpgradePort(b));if(orders)card.append(orders);if(b.groundName)card.append(node('p','FISHING AREA · '+b.groundName));if(saleConfirm===b.id&&!b.salePending){const sale=node('div',undefined,'fleet-sale-confirm');sale.append(node('p',`Sale proceeds: ${kr(fleetSaleValue(s,b))}. At sea, the captain retrieves gear, returns and unloads first. Any prepaid uninstalled upgrade is refunded. The vessel then leaves your fleet.`),button('CONFIRM SALE',()=>{saleConfirm=null;apply(sellFleetVessel(s,b.id));}),button('CANCEL',()=>{saleConfirm=null;render();}));card.append(sale);}if(b.upgradeRequest){const item=PARTS.find(p=>p.id===b.upgradeRequest.itemId),approved=b.upgradeRequest.status==='approved',upgrade=node('div',undefined,'fleet-upgrade');if(item){upgrade.append(node('h4','UPGRADE REQUEST · '+item.name),node('p',item.description),node('p',approved?'APPROVED · Installation at next harbor visit.':kr(item.price)+' · Separate from trip supplies.'));if(!approved)upgrade.append(button('APPROVE UPGRADE · '+kr(item.price),()=>apply(answerFleetUpgrade(s,b.id,true)),s.money<item.price),button('DECLINE UPGRADE',()=>apply(answerFleetUpgrade(s,b.id,false))));card.append(upgrade);}}if(b.lastLanding)card.append(node('small',`Last trip: gross ${kr(b.lastLanding.gross)}, expenses ${kr(b.lastLanding.expenses)}, crew ${kr(b.lastLanding.crew)}, loan repayment ${kr(b.lastLanding.repaid)}.`));if(b.request){const r=b.request;card.append(node('p',`CAPTAIN REQUEST · ${r.status.toUpperCase()}: ${kr(r.cost)} · ${Math.round(r.fuel)} ${stats.powertrain==='electric'?'kWh charge':'L diesel'}, ${Math.round(r.repair)}% hull repair, ${kr(r.bait)} supplies.`,'shop-warning'),button('APPROVE · '+kr(r.cost),()=>apply(answerCaptain(s,b.id,true)),s.money<r.cost),button('DECLINE / HOLD IN PORT',()=>apply(answerCaptain(s,b.id,false)),r.status==='declined'));}content.append(card);}}
  function renderCollection(s){
  content.append(node('h3','Special catch collection'),node('p','25 fictional collector variants. Each type has the listed chance per successfully retrieved pot (crab) or net (salmon). At most one special specimen per retrieval. No skill increases these odds.','catalog-caption'),node('p',`${rareCount(s)} aboard · Bonus on landing ${kr(rareValue(s))}. Discoveries remain in your collection after sale. Fleet finds count too; their bonus follows normal crew shares and loan repayment.`));
  const grid=node('div',undefined,'catalog-grid');for(const r of RARE_CATCHES){const found=s.career.rareCollection?.[r.id]||0,card=node('article',undefined,'catalog-card rare-card');card.dataset.found=String(found>0);card.append(node('div',`${r.species.toUpperCase()} · ${r.tier.toUpperCase()}`,'eyebrow'),node('h3',r.name),node('p',r.description),node('strong',`BONUS ${kr(r.value)}`,'catalog-price'),node('p',`1 in ${r.odds.toLocaleString('en-US')} per ${r.species==='crab'?'pot':'net'}`),node('p',`Discovered ${found} · Aboard ${s.rareHold?.[r.id]||0}`));grid.append(card);}content.append(grid);

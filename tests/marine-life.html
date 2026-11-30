@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Dangerous Waters · Marine life and storm swells</title>
+<style>body{margin:0;background:#0c1d22;color:white;font:14px system-ui}canvas{display:block;width:100vw;height:100vh}nav{position:absolute;top:1rem;left:1rem;background:#152a32;padding:.65rem;border-radius:.4rem}output{display:block;margin-top:.3rem}</style>
+<canvas id="scene"></canvas>
+<nav aria-label="Scenarios">
+ <button data-scene="otter">Sea otters</button>
+ <button data-scene="blow">Whale blow</button>
+ <button data-scene="back">Whale back</button>
+ <button data-scene="flukes">Whale dive</button>
+ <button data-scene="storm">9 m storm</button>
+ <button data-scene="old">Previous 9 m storm</button>
+ <output id="status" role="status"></output>
+</nav>
+<script type="module">
+import {createScene} from '../scene.mjs';
+import {createGame} from '../simulation.mjs';
+import {createMarineLife} from '../marine-life.mjs';
+import {BERTH} from '../harbor.mjs';
+import {geoToWorld} from '../world.mjs';
+import {renderSeaWeather} from '../weather-transition.mjs';
+const canvas=document.querySelector('#scene'),status=document.querySelector('#status'),scene=createScene(canvas),state=createGame();
+const harbor={...BERTH},offshore={...geoToWorld(-166.42,54.01),heading:0},calm={waves:.5,wind:7,windDirection:90,waveDirection:95,wavePeriod:7,fog:0,rain:0,front:.15};
+const incidents={otter:5,blow:1,back:5,flukes:10};
+let current='otter';
+function draw(kind=current){
+ current=kind;
+ const harborView=kind==='otter',storm=kind==='storm'||kind==='old';
+ Object.assign(state,harborView?harbor:offshore,{hour:11,paused:true});
+ const watch=createMarineLife(()=>.1),age=incidents[kind],w=renderSeaWeather({...calm,waves:storm?9:calm.waves});
+ watch(state,calm,0);watch(state,calm,34);
+ const t=storm?55:34+age,life=storm?null:watch(state,calm,t);
+ if(kind==='old')w.stormSwell=0;
+ scene.setZoom(storm?3:harborView?.38:.65);scene.setTilt(storm?1.9:1);
+ scene.draw(state,w,t,innerWidth,innerHeight,1,null,null,life);
+ const gl=canvas.getContext('webgl2');
+ status.textContent=`${scene.label} · ${kind} · GL ${gl.getError()===gl.NO_ERROR?'OK':'error'}`;
+}
+for(const b of document.querySelectorAll('[data-scene]'))b.onclick=()=>draw(b.dataset.scene);
+addEventListener('resize',()=>draw());
+draw();
+</script></html>

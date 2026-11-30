@@ -1,4 +1,4 @@
-import {directionalSpectrum,SWELL} from './sea-spectrum.mjs?v=0.18.99';
+import {directionalSpectrum,SWELL} from './sea-spectrum.mjs?v=0.18.100';
 const BASE_DIRECTION=(Math.atan2(SWELL[0].kz,SWELL[0].kx)*180/Math.PI-90+360)%360;
 const BASE_PERIOD=2*Math.PI/SWELL[0].omega;
 const wrap=n=>Math.atan2(Math.sin(n),Math.cos(n));
@@ -9,10 +9,13 @@ export function transitionWeather(previous,target,dt,time,x,z){
  for(const k of ['wind','waves','fog','rain','front','snow']){const value=Number.isFinite(target[k])?target[k]:0,from=Number.isFinite(previous[k])?previous[k]:0;out[k]=from+(value-from)*a;}
  for(const k of ['windDirection','waveDirection']){const from=Number.isFinite(previous[k])?previous[k]:BASE_DIRECTION,to=Number.isFinite(target[k])?target[k]:BASE_DIRECTION;out[k]=(from+((to-from+540)%360-180)*directionAlpha+360)%360;}
  const period=Number.isFinite(target.wavePeriod)?target.wavePeriod:BASE_PERIOD,from=Number.isFinite(previous.wavePeriod)?previous.wavePeriod:BASE_PERIOD;out.wavePeriod=from+(period-from)*a;
- const old=directionalSpectrum(previous),next=directionalSpectrum({...out,wavePhases:undefined});
+ const old=directionalSpectrum(renderSeaWeather(previous)),next=directionalSpectrum(renderSeaWeather({...out,wavePhases:undefined}));
  out.wavePhases=next.map((n,i)=>wrap(old[i].phase-n.phase+x*(old[i].kx-n.kx)+z*(old[i].kz-n.kz)-time*(old[i].omega-n.omega)));
  return out;
 }
 
 // Rendering only: the ocean, buoyancy and its effects get the same stylized swell.
-export const renderSeaWeather=weather=>({...weather,waves:weather.waves*1.25});
+export function renderSeaWeather(weather){
+ const u=Math.max(0,Math.min(1,(weather.waves-4)/5));
+ return {...weather,waves:weather.waves*1.25,stormSwell:u*u*(3-2*u)};
+}

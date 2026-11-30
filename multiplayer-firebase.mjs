@@ -1,7 +1,7 @@
-import {createHeraldInbox} from './herald.mjs?v=0.18.99';
-import {createPlayerRadio} from './player-radio.mjs?v=0.18.99';
+import {createHeraldInbox} from './herald.mjs?v=0.18.100';
+import {createPlayerRadio} from './player-radio.mjs?v=0.18.100';
 import {firebaseConfig} from './multiplayer-firebase-config.mjs';
-import {positionInterval,vesselPosition,potChanges} from './multiplayer-pacing.mjs?v=0.18.99';
+import {positionInterval,vesselPosition,potChanges} from './multiplayer-pacing.mjs?v=0.18.100';
 
 let firebase;
 function connectFirebase(){

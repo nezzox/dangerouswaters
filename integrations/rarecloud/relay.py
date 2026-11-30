@@ -46,6 +46,7 @@ async def start(host,port,registry,stage_key,origins=None,verify_owner=None,publ
         raise ValueError("public origin allowlist required")
     path="/multiplayer/ws" if public else "/rarecloud-stage/ws"
     sockets={}
+    market_sockets=set()
     active=0
     async def send(ws,kind,**payload):
         try:
@@ -54,9 +55,9 @@ async def start(host,port,registry,stage_key,origins=None,verify_owner=None,publ
         except (ConnectionClosed,TimeoutError):
             return False
         return True
-    async def broadcast(code,kind,exclude=None,**payload):
+    async def broadcast(code,kind,exclude=None,market_only=False,**payload):
         await asyncio.gather(*(send(ws,kind,**payload) for (c,uid),ws in tuple(sockets.items())
-                               if c==code and uid!=exclude))
+                               if c==code and uid!=exclude and (not market_only or ws in market_sockets)))
     async def session(ws):
         nonlocal active
         if active>=64 or ws.request.path!=path:
@@ -74,6 +75,7 @@ async def start(host,port,registry,stage_key,origins=None,verify_owner=None,publ
             code=first.get("room")
             create=first.get("create",False)
             credential=first.get("token")
+            wants_market=first.get("market") is True
             legacy_uid=None
             if create is True and registry.pending(code):
                 if verify_owner and isinstance(first.get("legacyToken"),str):
@@ -100,7 +102,9 @@ async def start(host,port,registry,stage_key,origins=None,verify_owner=None,publ
                     return
                 await broadcast(code,"host",id=room.host)
             sockets[(code,uid)]=ws
-            await send(ws,"joined",id=uid,host=room.host,members=room.snapshot(),positions=room.positions)
+            if wants_market:
+                market_sockets.add(ws)
+            await send(ws,"joined",id=uid,host=room.host,members=room.snapshot(),positions=room.positions,marketHour=room.market_hour)
             throttle,size_allowance,last=36.0,1024*1024,time.monotonic()
             async for raw in ws:
                 now=time.monotonic()
@@ -119,6 +123,8 @@ async def start(host,port,registry,stage_key,origins=None,verify_owner=None,publ
                 try:
                     if kind=="member":
                         value=room.set_member(uid,data)
+                        if registry.update_market(code,room,uid):
+                            await broadcast(code,"market",market_only=True,hour=room.market_hour)
                         await broadcast(code,"member",id=uid,data=value)
                     elif kind=="position":
                         value=room.set_position(uid,data)
@@ -152,6 +158,7 @@ async def start(host,port,registry,stage_key,origins=None,verify_owner=None,publ
         except ConnectionClosed:
             pass
         finally:
+            market_sockets.discard(ws)
             if uid is not None:
                 del sockets[(code,uid)]
                 registry.leave(code,uid)

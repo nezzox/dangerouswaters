@@ -85,3 +85,20 @@ class TransportTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((await self.read(v,"host"))["id"],state["id"])
             await self.send(owner,"member",data=boat("Owner"))
             self.assertTrue((await self.read(owner,"member"))["data"]["isHost"])
+
+    async def test_market_boundary_sent_equally_to_both_subscribed_clients(self):
+        async with connect(self.url) as a,connect(self.url) as b:
+            await self.send(a,"join",room="ABC123",token="a"*32,key=self.key,create=True,market=True)
+            await self.read(a,"joined")
+            await self.send(a,"member",data={**boat("Alice"),"hour":239})
+            self.assertEqual((await self.read(a,"market"))["hour"],239)
+            await self.read(a,"member")
+            await self.send(b,"join",room="ABC123",token="b"*32,key=self.key,create=False,market=True)
+            self.assertEqual((await self.read(b,"joined"))["marketHour"],239)
+            await self.send(b,"member",data={**boat("Bob"),"hour":10000})
+            await self.read(a,"member")
+            await self.read(b,"member")
+            await self.send(a,"member",data={**boat("Alice"),"hour":240})
+            first,second=await asyncio.gather(self.read(a,"market"),self.read(b,"market"))
+            self.assertEqual(first,second)
+            self.assertEqual(first["hour"],240)
