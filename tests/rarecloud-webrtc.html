@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8"><title>RareCloud WebRTC staging check</title>
+<button id="run">Run isolated WebRTC test</button><pre id="result">Ready</pre>
+<script type="module">
+import {createRareCloudMultiplayer} from '../multiplayer-rarecloud.mjs';
+const result=document.querySelector('#result'), button=document.querySelector('#run');
+const until=async(check,timeout=8000)=>{const end=performance.now()+timeout;
+ while(performance.now()<end){if(check())return;await new Promise(r=>setTimeout(r,35));}throw Error('timed out');};
+const p=s=>({...s,boat:'nordvind',lights:true,y:22,heading:1,hour:8,earned:18,landed:40,fleet:[],pots:[]});
+button.onclick=async()=>{
+ button.disabled=true;result.textContent='Running';
+ const code=crypto.randomUUID().slice(0,6).toUpperCase();
+ const setup=name=>({name,worldId:code,ownWorldId:code,playerToken:crypto.randomUUID().replaceAll('-',''),x:3});
+ const a=setup('Preview one'), b=setup('Preview two');
+ const connect=()=>createRareCloudMultiplayer(p,{url:'ws://127.0.0.1:18365/rarecloud-stage/ws',key:'a'.repeat(64)});
+ const A=connect(), B=connect();
+ let loop;
+ try{
+  if(!await A.sync(a,true)||!await B.sync(b))throw Error('failed to join');
+  a.x=34;
+  loop=setInterval(()=>{A.tick(a,performance.now());B.tick(b,performance.now());},90);
+  await until(()=>B.peers.some(x=>x.x===34&&x.transport==='p2p'));
+  await until(()=>A.peers.some(x=>x.transport==='p2p'));
+  const target=A.peers[0].id;
+  await A.sendRadio(target,'WebRTC check');
+  await until(()=>B.radioCalls[0]?.text==='WebRTC check');
+  result.textContent='PASS: bidirectional browser WebRTC, position update, and private radio';
+ }catch(error){result.textContent='FAIL: '+error.message;}
+ finally{clearInterval(loop);A.reset();B.reset();button.disabled=false;}
+};
+</script>
