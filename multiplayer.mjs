@@ -9,7 +9,8 @@ export function createMultiplayer(){
  // Only the unshipped local staging checkout can opt into the migration transport.
  if(globalThis.location?.hostname==='127.0.0.1'){
   const key=sessionStorage.getItem('dw-rarecloud-stage-key');
-  if(key)return createRareCloudMultiplayer(playerPresence,{url:'ws://127.0.0.1:18365/rarecloud-stage/ws',key});
+  if(key)return createRareCloudMultiplayer(playerPresence,{url:'ws://127.0.0.1:18365/rarecloud-stage/ws',key,
+   getLegacyToken:async()=> (await import('./firebase-owner-token.mjs')).existingFirebaseOwnerToken()});
  }
  return createFirebaseMultiplayer(playerPresence);
 }

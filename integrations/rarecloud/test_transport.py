@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import json
 import tempfile
 import unittest
@@ -17,7 +18,8 @@ class TransportTest(unittest.IsolatedAsyncioTestCase):
         self.registry=Registry(Path(self.temp.name)/"rooms.sqlite",True)
         self.addCleanup(self.registry.close)
         self.key="x"*32
-        self.server=await start("127.0.0.1",0,self.registry,self.key)
+        self.server=await start("127.0.0.1",0,self.registry,self.key,
+                                verify_owner=lambda token: {"valid":"real-firebase-owner","other":"different-owner"}.get(token))
         self.url=f"ws://127.0.0.1:{self.server.sockets[0].getsockname()[1]}/rarecloud-stage/ws"
     async def asyncTearDown(self):
         self.server.close()
@@ -66,3 +68,20 @@ class TransportTest(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(ConnectionClosed) as ctx:
                 await ws.recv()
             self.assertEqual(ctx.exception.rcvd.code,1008)
+
+    async def test_legacy_host_challenge_and_current_visitor(self):
+        self.registry.import_legacy({"ABC123":hashlib.sha256(b"real-firebase-owner").hexdigest()})
+        async with connect(self.url) as v,connect(self.url) as bad,connect(self.url) as owner:
+            await self.join(v,"ABC123","b","Visitor",False)
+            await self.send(bad,"join",room="ABC123",token="c"*32,key=self.key,create=True)
+            await self.read(bad,"claim-required")
+            await self.send(bad,"claim",legacyToken="other")
+            await self.read(bad,"claim-denied")
+            await self.send(owner,"join",room="ABC123",token="a"*32,key=self.key,create=True)
+            await self.read(owner,"claim-required")
+            await self.send(owner,"claim",legacyToken="valid")
+            state=await self.read(owner,"joined")
+            self.assertEqual(state["host"],state["id"])
+            self.assertEqual((await self.read(v,"host"))["id"],state["id"])
+            await self.send(owner,"member",data=boat("Owner"))
+            self.assertTrue((await self.read(owner,"member"))["data"]["isHost"])

@@ -13,7 +13,7 @@ function metadata(p){
 }
 function signal(data){return data?.description?.type==='offer'||data?.description?.type==='answer'||!!data?.candidate;}
 
-export function createRareCloudMultiplayer(presence,{url,key,Socket=globalThis.WebSocket,Peer=globalThis.RTCPeerConnection}={}){
+export function createRareCloudMultiplayer(presence,{url,key,Socket=globalThis.WebSocket,Peer=globalThis.RTCPeerConnection,getLegacyToken}={}){
  let room=null,epoch=0,opening=null,status='offline',peers=[],retryAt=0;
  function send(r,type,data,to){
   if(room!==r||r.ws.readyState!==1||r.ws.bufferedAmount>96*1024)return false;
@@ -94,13 +94,20 @@ export function createRareCloudMultiplayer(presence,{url,key,Socket=globalThis.W
    lastLanding:null,heraldOut:[],lastHerald:-Infinity};
   room=r;status='connecting';
   opening=new Promise(resolve=>{
-   r.timeout=setTimeout(()=>{if(room===r)reset();resolve(false);},7000);
+   r.timeout=setTimeout(()=>{if(room===r)reset();resolve(false);},18000);
    ws.onopen=()=>{if(room===r)ws.send(JSON.stringify({type:'join',room:r.code,token:state.playerToken,create,key}));};
    ws.onclose=()=>{if(room===r){room=null;opening=null;if(status!=='not-found')status='offline';peers=[];dispose(r);}resolve(false);};
    ws.onmessage=ev=>{
     if(epoch!==generation||room!==r||typeof ev.data!=='string'||ev.data.length>4_000_000)return;
     let m;try{m=JSON.parse(ev.data);}catch{return;}
-    if(m.type==='unavailable'){status='not-found';clearTimeout(r.timeout);resolve(false);ws.close();return;}
+    if(m.type==='unavailable'||m.type==='claim-denied'){
+     status='not-found';clearTimeout(r.timeout);resolve(false);ws.close();return;
+    }
+    if(m.type==='claim-required'){
+     Promise.resolve().then(()=>getLegacyToken?.()).then(legacyToken=>{if(room===r&&ws.readyState===1)ws.send(JSON.stringify({type:'claim',legacyToken}));})
+      .catch(()=>{if(room===r)ws.close();});
+     return;
+    }
     if(m.type==='joined'&&!r.id){
      r.id=m.id;r.host=m.host;r.members=new Map(Object.entries(m.members));r.positions=new Map(Object.entries(m.positions));
      if(!send(r,'member',metadata(presence(state)))){reset();resolve(false);}
@@ -110,7 +117,8 @@ export function createRareCloudMultiplayer(presence,{url,key,Socket=globalThis.W
      r.members.set(m.id,m.data);
      if(m.id===r.id&&status!=='online'){clearTimeout(r.timeout);status='online';opening=null;resolve(true);}
      try{open(r,m.id);for(const id of r.members.keys())open(r,id);}catch{}
-    }else if(m.type==='position')r.positions.set(m.id,m.data);
+    }else if(m.type==='host')r.host=m.id;
+    else if(m.type==='position')r.positions.set(m.id,m.data);
     else if(m.type==='signal')receiveSignal(r,m.id,m.data);
     else if(m.type==='left'){r.members.delete(m.id);r.positions.delete(m.id);peerClose(r,m.id);}
     else if(m.type==='radio')r.radio.set(m.data.sender,m.data);

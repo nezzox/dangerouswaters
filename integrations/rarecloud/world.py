@@ -8,6 +8,8 @@ from pathlib import Path
 
 CODE = re.compile(r"[A-Z0-9]{6}\Z")
 TOKEN = re.compile(r"[a-f0-9]{32}\Z")
+DIGEST = re.compile(r"[a-f0-9]{64}\Z")
+LEGACY_UID = re.compile(r"[A-Za-z0-9_-]{1,128}\Z")
 BERTH = re.compile(r"-?\d{1,8}_-?\d{1,8}\Z")
 BOAT = re.compile(r"(nordvind|boat-\d{1,2}-\d{1,2})\Z")
 ID = re.compile(r"[A-Za-z0-9_-]{1,64}\Z")
@@ -109,15 +111,36 @@ class Registry:
         self.quota = quota
         self.db = sqlite3.connect(Path(path))
         self.db.execute("CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY, owner TEXT NOT NULL)")
+        self.db.execute("CREATE TABLE IF NOT EXISTS legacy_rooms(code TEXT PRIMARY KEY, owner_digest TEXT NOT NULL)")
         self.rooms = {}
     def close(self):
         self.db.close()
-    def join(self, code, token, create):
+    def import_legacy(self, records):
+        if not isinstance(records,dict) or len(records)>self.quota:
+            raise ValueError("invalid migration data")
+        if any(not valid(CODE,k) or not valid(DIGEST,v) for k,v in records.items()):
+            raise ValueError("invalid legacy owner")
+        with self.db:
+            self.db.executemany("INSERT OR IGNORE INTO legacy_rooms VALUES(?,?)", records.items())
+    def pending(self, code):
+        if not valid(CODE,code):
+            return False
+        return self.db.execute("SELECT 1 FROM legacy_rooms WHERE code=? AND NOT EXISTS (SELECT 1 FROM rooms WHERE code=?)",(code,code)).fetchone() is not None
+    def join(self, code, token, create, verified_legacy_uid=None):
         if not valid(CODE,code) or not valid(TOKEN,token) or type(create) is not bool:
             raise ValueError("invalid room or credential")
         # Only the digest-derived public ID is stored. Knowing the ID never authenticates a player.
         uid = hashlib.sha256(bytes.fromhex(token)).hexdigest()
         row = self.db.execute("SELECT owner FROM rooms WHERE code=?",(code,)).fetchone()
+        legacy = self.db.execute("SELECT owner_digest FROM legacy_rooms WHERE code=?",(code,)).fetchone() if row is None else None
+        if legacy and valid(LEGACY_UID,verified_legacy_uid) and hashlib.sha256(verified_legacy_uid.encode()).hexdigest()==legacy[0]:
+            with self.db:
+                self.db.execute("INSERT INTO rooms VALUES(?,?)",(code,uid))
+            row=(uid,)
+        if row is None and legacy:
+            # Visitors can continue to join before the legacy owner links their browser.
+            # Room codes are invitations, never an ownership credential.
+            row=("",)
         if row is None:
             if not create or not self.allow_create:
                 raise LookupError("room not found")
@@ -129,6 +152,7 @@ class Registry:
         if len(self.rooms) >= 100 and code not in self.rooms:
             raise LookupError("room limit")
         room = self.rooms.setdefault(code,Room(row[0]))
+        room.host = row[0]
         room.join(uid)
         return uid, room
     def leave(self,code,uid):

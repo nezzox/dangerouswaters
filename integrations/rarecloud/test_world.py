@@ -1,3 +1,4 @@
+import hashlib
 import sqlite3
 import tempfile
 import unittest
@@ -72,3 +73,18 @@ class WorldTests(unittest.TestCase):
             room.herald(a,packet,now=9000)
         with self.assertRaises(ValueError):
             room.herald(a,{**packet,"net":900},now=9000)
+
+    def test_preexisting_codes_cannot_be_claimed_by_first_visitor(self):
+        digest=hashlib.sha256(b"original-firebase-owner").hexdigest()
+        self.registry.import_legacy({"ABC123":digest})
+        intruder,room=self.registry.join("ABC123","b"*32,True,"someone-else")
+        self.assertEqual(room.host,"")
+        self.assertTrue(self.registry.pending("ABC123"))
+        self.assertFalse(room.set_member(intruder,boat("Visitor"))["isHost"])
+        owner,room=self.registry.join("ABC123","a"*32,True,"original-firebase-owner")
+        self.assertTrue(room.set_member(owner,boat("Owner"))["isHost"])
+        self.assertFalse(self.registry.pending("ABC123"))
+        self.registry.close()
+        self.registry=Registry(self.path,allow_create=True)
+        _,room=self.registry.join("ABC123","c"*32,True,"original-firebase-owner")
+        self.assertEqual(room.host,owner)

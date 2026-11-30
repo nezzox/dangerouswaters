@@ -3,6 +3,11 @@ import asyncio
 import hmac
 import json
 import os
+import re
+from pathlib import Path
+from urllib.error import URLError
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
 import time
 
 from websockets.asyncio.server import serve
@@ -19,7 +24,22 @@ def unpack(raw):
     return packet
 
 
-async def start(host,port,registry,stage_key,origins=None):
+def verify_firebase_owner(id_token, api_key):
+    if not isinstance(id_token,str) or not 32<=len(id_token)<=5000 or not re.fullmatch(r"[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+){2}",id_token):
+        return None
+    request=Request("https://identitytoolkit.googleapis.com/v1/accounts:lookup?"+urlencode({"key":api_key}),
+                    data=json.dumps({"idToken":id_token}).encode(), headers={"Content-Type":"application/json"})
+    try:
+        with urlopen(request,timeout=4) as response:
+            users=json.loads(response.read(64*1024)).get("users",[])
+        if len(users)==1 and not users[0].get("disabled"):
+            return users[0].get("localId")
+    except (URLError,ValueError,TimeoutError,TypeError,AttributeError):
+        pass
+    return None
+
+
+async def start(host,port,registry,stage_key,origins=None,verify_owner=None):
     if len(stage_key)<32:
         raise ValueError("staging key required")
     sockets={}
@@ -49,11 +69,33 @@ async def start(host,port,registry,stage_key,origins=None):
                 await ws.close(1008,"invalid admission")
                 return
             code=first.get("room")
+            create=first.get("create",False)
+            credential=first.get("token")
+            legacy_uid=None
+            if create is True and registry.pending(code):
+                if verify_owner and isinstance(first.get("legacyToken"),str):
+                    legacy_uid=await asyncio.to_thread(verify_owner,first["legacyToken"])
+                elif verify_owner:
+                    await send(ws,"claim-required")
+                    first=unpack(await asyncio.wait_for(ws.recv(),12))
+                    if first.get("type")!="claim":
+                        raise ValueError("unexpected claim")
+                    legacy_uid=await asyncio.to_thread(verify_owner,first.get("legacyToken"))
+                if verify_owner and not legacy_uid:
+                    await send(ws,"claim-denied")
+                    return
             try:
-                uid,room=registry.join(code,first.get("token"),first.get("create",False))
+                uid,room=registry.join(code,credential,create,legacy_uid)
             except LookupError:
                 await send(ws,"unavailable")
                 return
+            if legacy_uid:
+                if room.host!=uid:
+                    registry.leave(code,uid)
+                    uid=None
+                    await send(ws,"claim-denied")
+                    return
+                await broadcast(code,"host",id=room.host)
             sockets[(code,uid)]=ws
             await send(ws,"joined",id=uid,host=room.host,members=room.snapshot(),positions=room.positions)
             throttle,last=36.0,time.monotonic()
@@ -116,8 +158,15 @@ async def start(host,port,registry,stage_key,origins=None):
 async def main():
     registry=Registry(os.environ["DW_RARECLOUD_DB"],allow_create=True)
     try:
+        legacy_file=os.getenv("DW_RARECLOUD_LEGACY_OWNERS")
+        firebase_key=os.getenv("DW_RARECLOUD_FIREBASE_API_KEY")
+        if legacy_file:
+            if not firebase_key:
+                raise ValueError("legacy claim verifier required")
+            registry.import_legacy(json.loads(Path(legacy_file).read_bytes()))
+        verify=lambda token:verify_firebase_owner(token,firebase_key)
         async with await start("127.0.0.1",int(os.getenv("PORT","8002")),registry,
-                               os.environ["DW_RARECLOUD_STAGE_KEY"]) as server:
+                               os.environ["DW_RARECLOUD_STAGE_KEY"],verify_owner=verify if legacy_file else None) as server:
             await server.serve_forever()
     finally:
         registry.close()
