@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Dangerous Waters · Deck Effects Atlas</title>
+<style>
+:root{color-scheme:dark;font:15px system-ui;color:#dedbd0;background:#0a151d}
+body{margin:12px}h1{font-size:20px;margin:6px 0} header{margin:0 0 8px}nav{display:flex;gap:14px;align-items:center;margin:8px 0}
+#cards{display:grid;grid-template-columns:repeat(var(--columns,4),minmax(0,1fr));gap:7px;max-width:1700px}
+figure{margin:0;background:#101e26;min-width:0}figure>canvas{display:block;width:100%;height:auto}figcaption{padding:3px 6px;font-size:12px}
+a{color:#efcc89}output{color:#e1c087}
+</style>
+<header><h1>Dangerous Waters · Deck Effects Atlas</h1><nav id="nav"></nav><output id="summary">Loading WebGL fixture…</output></header>
+<main id="cards"></main>
+<script type="module">
+import {createScene} from '../scene.mjs?v=0.18.102';
+import {createGame} from '../simulation.mjs?v=0.18.102';
+import {BOATS,STARTER} from '../catalog.mjs?v=0.18.102';
+const boats=[STARTER,...BOATS],params=new URLSearchParams(location.search);
+const first=Math.max(0,Math.min(boats.length-1,Number(params.get('first'))||0));
+const count=Math.max(1,Math.min(40,Number(params.get('count'))||12));
+const columns=Math.max(1,Math.min(8,Number(params.get('cols'))||4));
+const end=Math.min(boats.length,first+count),mode=params.get('mode')||'night';
+const selector=document.querySelector('#nav'),cards=document.querySelector('#cards'),summary=document.querySelector('#summary');
+cards.style.setProperty('--columns',columns);
+const angle=params.get('angle')==='reverse'?Math.PI:0;
+const href=(index,selected=mode)=>`?first=${index}&count=${count}&cols=${columns}&mode=${selected}&angle=${angle?'reverse':'normal'}`;
+for(const [title,url] of [
+ ['Previous',href(Math.max(0,first-count))],['Next',href(Math.min(boats.length-1,end))],
+ ['Day',href(first,'day')],['Night: warm deck',href(first,'night')],['Damage: black exhaust + sparks',href(first,'damage')],
+ ['Lamps off',href(first,'off')],['Reverse camera side',href(first).replace(/angle=\w+$/,angle?'angle=normal':'angle=reverse')]
+]){
+ const a=document.createElement('a');a.textContent=title;a.href=url;selector.append(a);
+}
+const width=Number(params.get('w'))===640?640:384,height=Math.round(width*.58);
+const source=document.createElement('canvas'),scene=createScene(source,{preview:true});
+if(!scene){summary.textContent='FAIL: WebGL2 scene did not initialize.';throw Error(summary.textContent);}
+const gl=source.getContext('webgl2');
+const dark=mode!=='day',damaged=mode==='damage';
+const weather={waves:dark?.97:.35,wind:dark?18:7,windDirection:268,wavePeriod:6,front:dark?.62:.08,fog:dark?.14:0,rain:dark?.78:0,temperature:4,snow:0};
+function stateFor(b){
+ const state=createGame(),s={...state,x:-32000,y:-44000,hour:dark?2:12,worldHour:dark?2:12,heading:angle,deck:Math.min(b.pots,18),paused:false,speed:damaged?2.45:.45,throttle:damaged?.82:.35,
+  lights:mode!=='off',fuel:b.tank*.7,deckJob:{kind:'haul',duration:40,elapsed:damaged?10.3:11.2,catchKg:58,layout:b.hauler,side:1},
+  pots:[{id:2,x:-32009,y:-43992,setAt:0}],career:{...state.career,boat:b.id,parts:{...state.career.parts,lights:dark?2:0}}};
+ if(damaged)s.systemDamage={engine:{stage:'patched'},winch:{stage:'warning'}};
+ return s;
+}
+let i=first;
+function next(){
+ try{
+  const b=boats[i],s=stateFor(b),figure=document.createElement('figure'),image=document.createElement('canvas'),caption=document.createElement('figcaption');
+  figure.dataset.boat=b.id;image.width=width;image.height=height;
+  caption.textContent=`${i+1}/${boats.length} · ${b.name} · ${b.length.toFixed(1)} m · ${b.powertrain==='electric'?'electric':'diesel'}`;
+  figure.append(image,caption);cards.append(figure);
+  scene.setZoom(.34*(b.length/24)**.82);scene.setTilt(.61);
+  const render=t=>scene.draw(s,weather,t,width,height,1);
+  render(0);
+  if(damaged){render(1.48);s.systemDamage.crane={stage:'failed'};render(1.73);}
+  else render(1.9);
+  image.getContext('2d').drawImage(source,0,0);
+  const err=gl.getError();if(err!==gl.NO_ERROR)throw Error(`WebGL ${err} on ${b.name}`);
+  summary.textContent=`${mode.toUpperCase()} · ${first+1}–${i+1} / ${boats.length} · no WebGL errors`;
+  summary.dataset.done=String(++i===end);
+  if(i<end)requestAnimationFrame(next);
+ }catch(error){summary.textContent=`FAIL: ${error.message}`;summary.dataset.done='false';throw error;}
+}
+requestAnimationFrame(next);
+</script>

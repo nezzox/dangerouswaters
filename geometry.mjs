@@ -1,10 +1,11 @@
-import {deckSign,hullPaint,vesselExterior,workX,HIGHWATER_SEARCHLIGHT} from './vessel-profile.mjs?v=0.18.101';
-import {craneColor} from './crane-style.mjs?v=0.18.101';
-import {crewStations} from './crew-stations.mjs?v=0.18.101';
-import {canStand} from './deck-layout.mjs?v=0.18.101';
-import {lineHaulerMounts} from './line-hauler.mjs?v=0.18.101';
-import {vesselStyle,rackPositions,rackFrames,gantryPlacement} from './vessel-style.mjs?v=0.18.101';
-import {HULL_STATIONS,hullWidthAt} from './fenders.mjs?v=0.18.101';
+import {deckSign,hullPaint,vesselExterior,workX,HIGHWATER_SEARCHLIGHT} from './vessel-profile.mjs?v=0.18.102';
+import {bridgeHeights,exhaustOutlets,workLights} from './deck-effects.mjs?v=0.18.102';
+import {craneColor} from './crane-style.mjs?v=0.18.102';
+import {crewStations} from './crew-stations.mjs?v=0.18.102';
+import {canStand} from './deck-layout.mjs?v=0.18.102';
+import {lineHaulerMounts} from './line-hauler.mjs?v=0.18.102';
+import {vesselStyle,rackPositions,rackFrames,gantryPlacement} from './vessel-style.mjs?v=0.18.102';
+import {HULL_STATIONS,hullWidthAt} from './fenders.mjs?v=0.18.102';
 const steel=[.19,.24,.25],paint=[.68,.7,.64],dark=[.045,.08,.1],glass=[.055,.13,.17],brass=[.43,.31,.13],orange=[.72,.29,.065];
 export function geometry(){const data=[];
  function tri(a,b,c,color,rough=.6,emit=0){const u=b.map((x,i)=>x-a[i]),v=c.map((x,i)=>x-a[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],len=Math.hypot(...n);if(len<1e-8)return;for(const p of [a,b,c])data.push(...p,...n.map(x=>x/len),...color,rough,emit);}
@@ -34,14 +35,25 @@ function addMarineSearchlight(g,center,side=0,forward=1){
   tube(point(-.38,.25,z),point(-.16,.25,z),.027,rim,6);
  }
 }
+function addDeckFlood(g,lamp){
+ const {center,origin,direction,attachment}=lamp,{box,tube,quad}=g;
+ const axis=direction,sideLen=Math.hypot(axis[2],axis[0]),right=[-axis[2]/sideLen,0,axis[0]/sideLen],up=[right[1]*axis[2]-right[2]*axis[1],right[2]*axis[0]-right[0]*axis[2],right[0]*axis[1]-right[1]*axis[0]];
+ const corner=(a,b,c)=>center.map((v,k)=>v+axis[k]*a+up[k]*b+right[k]*c);
+ const face=(depth,h,w)=>[corner(depth,-h,-w),corner(depth,-h,w),corner(depth,h,w),corner(depth,h,-w)];
+ const shell=[.22,.25,.24],rim=[.09,.12,.12],lens=[.91,.54,.245],back=face(-.14,.18,.27),front=face(.107,.20,.30);
+ box(...attachment,.23,.43,.48,steel,.62);
+ for(const offset of [-.21,.21])tube([attachment[0],attachment[1]-.12,attachment[2]+offset],corner(-.12,-.22,offset),.065,steel,9);
+ for(let i=0;i<4;i++){const j=(i+1)%4;quad(back[i],back[j],front[j],front[i],shell,.57);tube(front[i],front[j],.029,rim,7);}
+ quad(...back,shell,.63);quad(...front,rim,.4);
+ const glass=face(.116,.155,.252);for(let i=0;i<4;i++)g.tri(origin,glass[(i+1)%4],glass[i],lens,.22,1.67);
+ for(const offset of [-.17,0,.17])tube(corner(.147,-.157,offset),corner(.147,.157,offset),.013,steel,6);
+}
 function buildOffshoreBridge(g,profile,paint){
  const {box,tube,quad,ellipsoid}=g;
  const {family,electric,trim}=profile;
  const carrier=family===12;
- const stepped=[6,9,10,11,12,13].includes(family)&&!electric,compact=[1,5,8].includes(family);
+ const {stepped,compact,sill,top}=bridgeHeights(profile);
  // Lower cabin, sill, glazing header and visor have distinct footprints.
- const sill=electric?4.65:stepped?5.25:compact?3.92:4.3;
- const top=sill+1.12*profile.bridge;
  const ring=(aft,bow,width,corner,y)=>[
   [aft,y,-width+corner],[aft+corner,y,-width],[bow-corner,y,-width],[bow,y,-width+corner],
   [bow,y,width-corner],[bow-corner,y,width],[aft+corner,y,width],[aft,y,width-corner]
@@ -312,6 +324,7 @@ export function buildVessel(potCount=8,design={}){const orange=craneColor(design
  // Wire cages remain open so the deck and cage shadows can be seen through them.
  for(const [i,{x,z,y,scale}] of rackPositions(potCount,design).entries())addRackPot(g,x,y,z,i,scale);
  if(design.forwardWork){
+  tube([6.56,6.85,0],[6.56,6.99,0],.17,steel,10);
   addMarineSearchlight(g,HIGHWATER_SEARCHLIGHT,0,-1);
  }else{
   if(!exterior){
@@ -325,6 +338,8 @@ export function buildVessel(potCount=8,design={}){const orange=craneColor(design
   addMarineSearchlight(g,[7.24,5.3,0]);
   for(const side of [-1,1])addMarineSearchlight(g,[0,5.4,side*2.82],side);
  }
+ for(const lamp of workLights(design))if(lamp.deck)addDeckFlood(g,lamp);
+ if(!exterior&&exhaustOutlets(design).length){const [x,y,z]=exhaustOutlets(design)[0];tube([x,y-.17,z],[x,y,z],.22,dark,12);}
  // Rubber fenders, window seals and wipers, mooring cleats, hoses and fittings.
  for(const side of [-1,1]){
   for(const x of [-10.7,8.5]){const z=orientation>0?2.45:Math.min(2.45,hullWidthAt(orientation*x,design)-.35);tube([x,1.85,side*z],[x,2.1,side*z],.09,steel,12);tube([x-.32,2.1,side*z],[x+.32,2.1,side*z],.07,steel,12);}
@@ -390,7 +405,7 @@ function addRackPot(g,x,y,z,i,scale=[1,1,1]){const start=g.data.length,{tube}=g;
  if(scale.some(v=>v!==1))for(let i=start;i<g.data.length;i+=11){for(let k=0;k<3;k++){const offset=[x,y,z][k];g.data[i+k]=offset+(g.data[i+k]-offset)*scale[k];g.data[i+3+k]/=scale[k];}const length=Math.hypot(...g.data.slice(i+3,i+6));for(let k=0;k<3;k++)g.data[i+3+k]/=length;}
 }
 export function buildRackPot(variant=0){const g=geometry();addRackPot(g,0,0,0,variant);return g.array();}
-export function buildBuoy(color=orange){const g=geometry();g.tube([0,-.4,0],[0,.9,0],.48,color,12);g.tube([0,.35,0],[0,.6,0],.5,paint,12);g.tube([0,.9,0],[0,2.1,0],.035,steel);g.box(.35,1.9,0,.7,.35,.025,color);return g.array();}
+export function buildBuoy(color=orange){const g=geometry();g.tube([0,-.4,0],[0,.9,0],.48,color,12);g.tube([0,.35,0],[0,.6,0],.5,paint,12);g.tube([0,.9,0],[0,2.1,0],.035,steel);g.box(.35,1.9,0,.7,.35,.025,color);g.tube([0,2.1,0],[0,2.24,0],.076,dark,8);return g.array();}
 export function buildOceanGrid(size=4000,segments=220){const data=new Float32Array(segments*segments*18),half=size/2;let k=0;for(let z=0;z<segments;z++)for(let x=0;x<segments;x++){const coord=v=>Math.sinh((v/segments*2-1)*5.5)/Math.sinh(5.5)*half,a=coord(x),b=coord(z),c=coord(x+1),d=coord(z+1);for(const p of [[a,0,b],[a,0,d],[c,0,b],[c,0,b],[a,0,d],[c,0,d]])for(const v of p)data[k++]=v;}return data;}
 
 export function buildCrewParts(role=0){
@@ -398,9 +413,15 @@ export function buildCrewParts(role=0){
  const torso=geometry(),head=geometry(),arm=geometry(),forearm=geometry(),thigh=geometry(),shin=geometry();
  torso.ellipsoid(0,1.1,0,.23,.36,.29,jacket,.7);torso.ellipsoid(.02,.81,0,.21,.2,.25,dark,.8);torso.tube([0,1.16,-.26],[0,1.16,.26],.052,[.76,.81,.51],16);torso.tube([.22,.88,0],[.22,1.32,0],.013,dark);
  head.ellipsoid(0,1.59,0,.165,.22,.16,skin);head.ellipsoid(.15,1.6,0,.07,.055,.055,skin);head.ellipsoid(0,1.76,0,.21,.12,.22,helmet);head.roundedBox(.09,1.7,0,.31,.035,.47,.015,helmet,.5);head.tube([0,1.38,0],[0,1.48,0],.085,[.39,.28,.2],12);for(const side of [-1,1]){head.ellipsoid(.139,1.64,side*.065,.025,.018,.025,[.025,.03,.025]);head.ellipsoid(-.01,1.61,side*.168,.05,.08,.035,jacket);torso.roundedBox(.21,1.02,side*.15,.06,.16,.16,.025,[.48,.2,.04],.8);}
+ const tape=[.78,.78,.62],seam=jacket.map((c,i)=>c*[.73,.81,.86][i]);
+ for(const side of [-1,1]){
+  torso.tube([.19,.88,side*.16],[.09,1.35,side*.20],.025,seam,7,.42);
+  torso.box(.218,1.11,side*.17,.025,.032,.12,tape,.23);
+  head.tube([-.12,1.71,side*.16],[.07,1.45,side*.12],.013,dark,7);
+ }
  arm.tube([0,0,0],[0,-.32,0],.09,jacket,8);arm.tube([0,-.12,0],[0,-.18,0],.096,[.76,.81,.51],8);
  forearm.tube([0,0,0],[0,-.29,0],.075,jacket,8);forearm.ellipsoid(.025,-.3,0,.09,.085,.08,dark,.8);
- thigh.tube([0,0,0],[0,-.36,0],.105,[.17,.2,.18],8);shin.tube([0,0,0],[0,-.38,0],.085,[.09,.12,.12],8);shin.roundedBox(.07,-.37,0,.28,.14,.19,.05,dark,.85);
+ thigh.tube([0,0,0],[0,-.36,0],.105,[.17,.2,.18],8);shin.tube([0,0,0],[0,-.38,0],.085,[.09,.12,.12],8);shin.roundedBox(.07,-.37,0,.28,.14,.19,.05,dark,.85);shin.box(.08,-.43,0,.30,.032,.203,[.031,.037,.031],.96);shin.tube([.052,-.07,0],[.052,-.17,0],.065,[.13,.17,.15],8,.57);
  return {torso:torso.array(),head:head.array(),arm:arm.array(),forearm:forearm.array(),thigh:thigh.array(),shin:shin.array()};
 }
 
@@ -408,6 +429,10 @@ export function buildArticulatedCrane(){
  const primary=geometry(),outer=geometry();
  for(const [section,depth,width] of [[primary,.38,.36],[outer,.28,.26]]){
   section.box(.5,0,0,1,depth,width,orange,.48);
+  for(const z of [-1,1]){
+   section.tube([.02,depth*.34,z*width*.54],[.90,depth*.34,z*width*.54],.017,dark,6,.68);
+   section.box(.80,-depth*.14,z*width*.52,.085,.075,.014,[.81,.68,.34],.68);
+  }
   section.tube([.05,-depth*.75,0],[.76,-depth*.5,0],.10,steel,8);
   section.tube([.68,-depth*.52,0],[.94,-depth*.21,0],.048,[.62,.65,.65],8);
  }

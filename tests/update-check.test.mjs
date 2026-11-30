@@ -29,3 +29,11 @@ test('automatic refresh does not loop if the previous navigation still served an
  assert.equal(takeUpdateResume({version:'0.18.96',paused:true,at:100},'0.18.95',200),null);
  assert.equal(takeUpdateResume({version:'0.18.96',paused:true,at:100},'0.18.96',400000),null);
 });
+
+test('returning player receives just missed, installed releases in descending order',async()=>{
+ const {installedUpdates}=await import('../update-check.mjs');
+ const releases=['0.18.102','0.18.100','0.18.99','0.18.103'].map(version=>({version,notes:{en:[version]}}));
+ assert.deepEqual(installedUpdates(releases,'0.18.102','0.18.99').map(r=>r.version),['0.18.102','0.18.100']);
+ assert.deepEqual(installedUpdates(releases,'0.18.102',null).map(r=>r.version),['0.18.102']);
+ assert.deepEqual(installedUpdates(releases,'0.18.102','0.18.102'),[]);
+});

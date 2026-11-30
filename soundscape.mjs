@@ -1,5 +1,7 @@
-import {createWeatherMusic} from './weather-music.mjs?v=0.18.101';
-import {replacementPose} from './man-overboard.mjs?v=0.18.101';
+import {createWeatherMusic} from './weather-music.mjs?v=0.18.102';
+import {deckDamageMix,haulEffects} from './deck-effects.mjs?v=0.18.102';
+import {haulerRunning} from './line-hauler.mjs?v=0.18.102';
+import {replacementPose} from './man-overboard.mjs?v=0.18.102';
 // Procedural Web Audio: music and effects have independent gain before the limiter.
 export function ambientMix(state,weather,enabled=true){const near=Math.max(0,1-Math.hypot(state.x-160,state.y-80)/1800),drive=Math.min(1,Math.abs(state.throttle||0)),on=enabled&&!state.paused?1:0;return{engine:on*(.065+drive*.075)*(state.electricDrive?.18:1),wind:on*Math.min(.20,.035+weather.wind*.0035),sea:on*Math.min(.19,.045+weather.waves*.025),rain:on*Math.min(.12,Math.max(0,weather.rain||0)*.10),harbor:on*near*.035,creak:on*Math.min(.045,weather.waves*.007),near};}
 export function createSoundscape(Context=globalThis.AudioContext){const ac=new Context(),master=ac.createGain(),limiter=ac.createDynamicsCompressor();let volume=1,musicVolume=1,music=null;master.gain.value=.8;limiter.threshold.value=-14;limiter.knee.value=18;limiter.ratio.value=5;master.connect(limiter).connect(ac.destination);
@@ -8,7 +10,7 @@ export function createSoundscape(Context=globalThis.AudioContext){const ac=new C
  const buffer=ac.createBuffer(1,ac.sampleRate*5,ac.sampleRate),samples=buffer.getChannelData(0);let brown=0;for(let i=0;i<samples.length;i++){brown=(brown+(Math.random()*2-1)*.02)/1.02;samples[i]=brown*3.5;}
  const noise=(type,cutoff,rate)=>{const node=ac.createBufferSource(),filter=ac.createBiquadFilter(),gain=ac.createGain();node.buffer=buffer;node.loop=true;node.playbackRate.value=rate;filter.type=type;filter.frequency.value=cutoff;gain.gain.value=0;node.connect(filter).connect(gain).connect(master);node.start();return{gain,filter};};
  const wind=noise('lowpass',850,.87),sea=noise('lowpass',440,1.13),rain=noise('highpass',1500,1.7);
- const rotor=noise('lowpass',430,1.3),winch=source('triangle',120,310);
+ const rotor=noise('lowpass',430,1.3),winch=source('triangle',120,310),deckWinch=source('sawtooth',198,730);
  const bladePulse=ac.createOscillator(),pulseDepth=ac.createGain(),rotorEnvelope=ac.createGain();
  bladePulse.frequency.value=14;
  pulseDepth.gain.value=.47;rotorEnvelope.gain.value=.53;
@@ -17,10 +19,26 @@ export function createSoundscape(Context=globalThis.AudioContext){const ac=new C
  bladePulse.connect(pulseDepth).connect(rotorEnvelope.gain);
  bladePulse.start();
  const swell=ac.createOscillator(),swellGain=ac.createGain();swell.frequency.value=.16;swellGain.gain.value=.035;swell.connect(swellGain).connect(sea.gain.gain);swell.start();
- let nextBird=ac.currentTime+10,nextCreak=ac.currentTime+5,nextHorn=ac.currentTime+50,muted=true;
- const tone=(frequency,end,volume,duration,type='sine')=>{const osc=ac.createOscillator(),gain=ac.createGain();osc.type=type;osc.frequency.setValueAtTime(frequency,ac.currentTime);osc.frequency.exponentialRampToValueAtTime(end,ac.currentTime+duration);gain.gain.setValueAtTime(0,ac.currentTime);gain.gain.linearRampToValueAtTime(volume,ac.currentTime+.08);gain.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+duration);osc.connect(gain).connect(master);osc.start();osc.stop(ac.currentTime+duration+.05);};
+ let nextBird=ac.currentTime+10,nextCreak=ac.currentTime+5,nextHorn=ac.currentTime+50,muted=true,previousHaul=null,impactPlayed=false;
+ const tone=(frequency,end,volume,duration,type='sine')=>{const osc=ac.createOscillator(),gain=ac.createGain();osc.type=type;osc.frequency.setValueAtTime(frequency,ac.currentTime);osc.frequency.exponentialRampToValueAtTime(end,ac.currentTime+duration);gain.gain.setValueAtTime(0,ac.currentTime);gain.gain.linearRampToValueAtTime(volume,ac.currentTime+Math.min(.08,duration*.21));gain.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+duration);osc.connect(gain).connect(master);osc.start();osc.stop(ac.currentTime+duration+.05);};
  return{ac,updateMusic(weather,enabled){if(enabled)music??=createWeatherMusic(ac,limiter);music?.update(weather,enabled,musicVolume);},greet(){tone(104,100,.10,1.6,'triangle');tone(156,151,.04,1.55);},setVolume(value){volume=Math.max(0,Math.min(1,Number.isFinite(value)?value:1));master.gain.setTargetAtTime(muted?0:.8*volume,ac.currentTime,.08);},setMusicVolume(value){musicVolume=Math.max(0,Math.min(1,Number.isFinite(value)?value:1));},resume:()=>ac.resume(),update(state,weather,enabled){const mix=ambientMix(state,weather,enabled),now=ac.currentTime;master.gain.setTargetAtTime(enabled&&!state.paused?.8*volume:0,now,.18);muted=!enabled||state.paused;const set=(param,v)=>param.setTargetAtTime(v,now,.45);
- set(motor.gain.gain,mix.engine);set(diesel.gain.gain,mix.engine*.55);set(motor.osc.frequency,state.electricDrive?90+Math.abs(state.throttle||0)*180:28+Math.abs(state.throttle||0)*30);set(diesel.osc.frequency,14+Math.abs(state.throttle||0)*15);set(wind.gain.gain,mix.wind);set(wind.filter.frequency,550+weather.wind*15);set(sea.gain.gain,mix.sea);set(rain.gain.gain,mix.rain);set(machine.gain.gain,mix.harbor);
+ const damage=deckDamageMix(state),drive=Math.min(1,Math.abs(state.throttle||0)),surge=damage.engine*drive*(Math.sin(now*12.7)*.30+Math.sin(now*27.3)*.10);
+ set(motor.gain.gain,mix.engine*(1+surge));set(diesel.gain.gain,mix.engine*.55*(1-surge*.67));
+ set(motor.osc.frequency,(state.electricDrive?90+drive*180:28+drive*30)*(1+surge*.52));
+ set(diesel.osc.frequency,(14+drive*15)*(1+surge*.75));
+ const hauling=state.deckJob?.kind==='haul'?state.deckJob:null,work=haulerRunning(hauling);
+ set(deckWinch.gain.gain,!muted&&work?(.018+damage.winch*.041)*(1+Math.sin(now*4.9)*.13):0);
+ set(deckWinch.osc.frequency,work?176+damage.winch*(46+Math.sin(now*11.1)*25):176);
+ if(hauling!==previousHaul){
+  if(!hauling&&previousHaul&&!impactPlayed&&!muted&&previousHaul.elapsed>=previousHaul.duration){
+   tone(106,42,.20,.43,'triangle');tone(354,123,.046,.16,'triangle');
+  }
+  impactPlayed=false;previousHaul=hauling;
+ }
+ if(haulEffects(hauling).impact&&!impactPlayed){
+  if(!muted){tone(106,42,.20,.43,'triangle');tone(354,123,.046,.16,'triangle');}
+  impactPlayed=true;
+ }set(wind.gain.gain,mix.wind);set(wind.filter.frequency,550+weather.wind*15);set(sea.gain.gain,mix.sea);set(rain.gain.gain,mix.rain);set(machine.gain.gain,mix.harbor);
  const event=state.overboard,flight=!muted&&event?.phase==='flight';
  const aircraft=flight?replacementPose(event,state,{x:state.x,y:state.y,height:0}):null;
  const remaining=aircraft?Math.hypot(aircraft.x-state.x,aircraft.y-state.y):Infinity;

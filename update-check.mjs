@@ -27,3 +27,12 @@ export function takeUpdateResume(record,current,now=Date.now()){
     !(record.version===current||newerVersion(current,record.version)))return null;
  return {paused:record.paused};
 }
+
+// Presentation is based on the installed build, never the network update notice.
+export function installedUpdates(releases,current,seen){
+ const baseline=typeof seen==='string'&&/^\d+\.\d+\.\d+$/.test(seen)?seen:null;
+ return releases.filter(r=>(r.version===current||newerVersion(current,r.version))&&
+   (baseline?newerVersion(r.version,baseline):r.version===current))
+  .sort((a,b)=>a.version===b.version?0:newerVersion(a.version,b.version)?-1:1)
+  .map(r=>({version:r.version,notes:sanitizeReleaseNotes(r.notes)}));
+}

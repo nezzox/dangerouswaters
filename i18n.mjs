@@ -1,4 +1,4 @@
-import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.101';
+import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.102';
 // Saved money/prices remain in legacy SEK units. Fixed game conversion: 10 SEK = 1 USD.
 // Translation is applied at the presentation boundary; save data and simulation never change language.
 let language='en';
@@ -327,6 +327,7 @@ const sv={
  'Captain preparing the next trip.':'Kaptenen förbereder nästa tur.','landed catch:':'landade fångst:','liters of diesel bunkered.':'liter diesel bunkrat.','Towed to harbor. Cost':'Bogserad till hamnen. Kostnad','You need':'Du behöver','for bait.':'för bete.','emptied.':'tömd.','upgraded to level':'uppgraderad till nivå',
  'kg crab +':'kg krabba +','kg salmon landed. Net':'kg lax landat. Netto','loan repaid':'amorterat','You are in the service area. Balance':'Du är i serviceområdet. Saldo','meters to harbor. Slow below 2 knots for service.':'meter till hamnen. Sänk farten under 2 knop för service.',
  'no hired vessels':'inga anställda kaptener','own pots':'egna tinor','fleet pots':'flottans tinor',
+ 'CRAB CONDITION':'KRABBORNAS KONDITION','FIELD REPAIR':'LAGNING TILL HAVS','PERMANENT REPAIR':'PERMANENT REPARATION','TEMPORARY REPAIR':'PROVISORISK LAGNING','TEMPORARILY PATCHED':'PROVISORISKT LAGAD','PATCHED · MAX 5 KN':'LAGAD · MAX 5 KN','STRAIN WARNING':'HÖG BELASTNING','FAILED':'UR FUNKTION','DRIFT':'DRIFT','Propulsion':'Framdrivning','Deck crane':'Däckskran','Pot winch':'Tinvinsch','Tank circulation':'Tankcirkulation','Estimated condition of the crab aboard. Poor condition reduces the landing price.':'Uppskattad kondition på krabborna ombord. Dålig kondition sänker lossningspriset.',
  'Drone Survey':'Drönarsökning','Drone Survey · Locked':'Drönarsökning · Låst','Drone Survey · In Flight':'Drönarsökning · I luften',
  'Funeral and family payment:':'Begravning och ersättning till familjen:',
  'HELICOPTER DEPARTING':'HELIKOPTERN FLYGER IVÄG',
@@ -339,6 +340,10 @@ const sv={
  'Live weather unavailable · simulated conditions':'Liveväder otillgängligt · simulerat väder',
  'Connecting to live weather · simulated conditions':'Hämtar liveväder · simulerat väder',
  'Cached weather':'Senast hämtat väder','Estimated waves':'Uppskattade vågor','Live weather':'Liveväder','Wind':'Vind','Seas':'Sjö','Snow':'Snö','Rain':'Regn',
+ 'AUTOLOG · ON':'AUTOLOGG · PÅ','AUTOLOG · OFF':'AUTOLOGG · AV','FISHING LOG':'FISKELOGG','SAVE STRING':'SPARA TINRAD',
+ 'Name your latest pot string':'Namn på din senaste tinrad','Pot string saved.':'Tinraden sparades.','No saved pot strings.':'Inga sparade tinrader.',
+ 'Record the bottom sonar as your boat moves':'Registrera ekolodet medan båten går.',
+ 'Private chart: darker green marks a stronger recorded crab signal. Zoom in to see the surveyed track.':'Privat sjökort: mörkare grönt visar starkare uppmätt krabbsignal. Zooma in för att se den uppmätta sträckan.',
  'Requires Crab Grounds Knowledge V and Bottom Sounder I on this boat.':'Kräver kunskap om krabbområden V och ekolod I på den här båten.',
  'Requires Crab Grounds Knowledge V.':'Kräver kunskap om krabbområden V.',
  'Requires Bottom Sounder I on this boat.':'Kräver ekolod I på den här båten.',
@@ -365,6 +370,38 @@ Object.assign(sv,{'SKIP TO WAYPOINT':'HOPPA TILL RUTTPUNKT','Not enough fuel to 
 Object.assign(sv,{'LEADERBOARD':'TOPPLISTA','WORLD ID':'VÄRLDS-ID','JOIN WORLD':'ANSLUT TILL VÄRLD','YOUR NAME':'DITT NAMN','Player name':'Spelarnamn','SAVE NAME':'SPARA NAMN','World ID':'Världs-ID','Enter a six-character World ID.':'Ange ett världs-ID med sex tecken.','World not found or server unavailable.':'Världen hittades inte eller servern är inte tillgänglig.','offline':'frånkopplad','online':'ansluten'});
 sv['PLAYERS']='SPELARE';sv['No free harbor berth.']='Ingen ledig kajplats.';
 Object.assign(sv,{'GET UNSTUCK':'KOM LOSS','Vessel moved clear. Ready to steer.':'Båten är flyttad till fritt vatten.','No clear water nearby.':'Inget fritt vatten i närheten.','Berth occupied. Docking stopped; choose another berth.':'Kajplatsen är upptagen. Dockningen avbröts.'});
+Object.assign(sv,{
+ 'Captain recruitment':'Rekrytera kapten','Captain reassignment':'Flytta kapten','Choose captain':'Välj kapten',
+ '← BACK TO ACQUISITION':'← TILLBAKA TILL BÅTKÖP','HIRE CAPTAIN':'ANSTÄLL KAPTEN',
+ 'Recruit for':'Rekrytera till','Hiring fee':'Anställningsavgift',
+ 'The shortlist changes each in-game day or when a candidate is hired.':'Urvalet byts varje speldag eller när en kandidat anställs.',
+ 'Dock and prepare the vessel first.':'Lägg till och förbered båten först.',
+ 'Retrieve all pots/nets and unload catch before exchanging. Company training is shared. Personal skills follow the captain. Installed parts stay on the hull.':'Ta upp alla tinor och nät och lossa fångsten före båtbytet. Rederiets utbildning delas. Personliga färdigheter följer kaptenen. Installerade delar stannar på båten.',
+ 'Supplies require your approval.':'Förnödenheter köps efter ditt godkännande.',
+ 'Both vessels must be in the same harbor. Choosing an occupied vessel swaps captains. Personal skills and pending training follow their captain.':'Båda båtarna måste ligga i samma hamn. Väljer du en båt med kapten byter kaptenerna plats. Personliga färdigheter och köad utbildning följer kaptenen.',
+ 'Both vessels must be in the same harbor.':'Båda båtarna måste ligga i samma hamn.',
+ 'Boat parts stay with the hull. Personal training follows its captain, and company-wide training still counts.':'Båtdelar stannar på båten. Personlig utbildning följer kaptenen. Rederiets gemensamma utbildning räknas också.',
+ 'RECRUIT CAPTAIN':'REKRYTERA KAPTEN','REASSIGN CAPTAIN':'FLYTTA KAPTEN','DISMISS CAPTAIN':'AVSKEDA KAPTEN',
+ 'CONFIRM DISMISSAL':'BEKRÄFTA AVSKED','SWAP CAPTAINS':'BYT PLATS PÅ KAPTENERNA','MOVE CAPTAIN':'FLYTTA KAPTEN',
+ 'RECALL TO HARBOR':'KALLA IN TILL HAMN','RESUME FISHING':'ÅTERUPPTA FISKET','REFRESH FLEET STATUS':'UPPDATERA FLOTTSTATUS',
+ 'NO HIRED CAPTAIN':'INGEN ANSTÄLLD KAPTEN','No other owned vessels.':'Inga andra egna båtar.',
+ 'This vessel is unavailable for fishing until it has a skipper.':'Båten fiskar först när den har en kapten.',
+ 'Recover all gear and unload before changing captains. The vessel must be on standby in harbor.':'Ta upp alla redskap och lossa fångsten före kaptensbyte. Båten måste ligga i hamn.',
+ 'Captains fish while your game is running. Recall a vessel to change its captain in harbor. Crew take a share of operating profit. Routine spending still needs your approval.':'Kaptenerna fiskar medan spelet är igång. Kalla in båten till hamn för att byta kapten. Besättningen får en del av vinsten. Löpande inköp kräver fortfarande ditt godkännande.',
+ 'Returning with gear and catch. Refresh fleet status when aboard.':'Återvänder med redskap och fångst. Uppdatera flottstatus för att se om båten kommit in.',
+ 'will leave the company with their training. The vessel and its installed parts stay in port.':'lämnar rederiet och tar med sig sina färdigheter. Båten och installerade delar stannar i hamn.',
+ 'That captain is no longer available. Choose again.':'Kaptenen är inte längre tillgänglig. Välj en annan.',
+ 'Hire a captain before ordering personal training.':'Anställ en kapten innan du beställer personlig utbildning.',
+ 'Steady':'Stabil','A dependable skipper with a balanced approach.':'En stabil kapten med balanserad körstil.',
+ 'Cautious':'Försiktig','Sticks close to port and keeps a larger fuel reserve.':'Håller sig nära hamn och sparar mer bränsle i reserv.',
+ 'Explorer':'Utforskare','Searches farther from port for promising grounds.':'Söker lovande fiskevatten längre från hamn.',
+ 'Bold':'Djärv','Uses more of the usable fuel reserve and fishes farther out.':'Använder mer av bränslemarginalen och fiskar längre ut.',
+ 'Methodical':'Metodisk','Prefers proven nearby grounds and is efficient at sorting the catch.':'Föredrar beprövade närvatten och sorterar fångsten effektivt.',
+ 'Thrifty':'Sparsam','Favors a short trip and saves on running costs.':'Föredrar kortare turer och håller nere driftskostnaderna.',
+ 'Opportunist':'Opportunist','Rotates through a wider set of grounds and negotiates a better landing price.':'Varierar fiskevatten oftare och förhandlar fram bättre lossningspris.',
+ 'Practical':'Praktisk','Keeps a modest reserve and runs a quick working deck.':'Håller en rimlig reserv och får däcksarbetet att gå snabbt.',
+ 'Salmon specialist':'Laxspecialist','Searches farther out and does best aboard a salmon-capable vessel.':'Söker sig längre ut och gör bäst ifrån sig på en laxbåt.',
+});
 const lookup=new Map(Object.entries(sv).map(([key,value])=>[key.toLowerCase(),value]));
 const escape=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const phrases=new RegExp(`(?<![\\p{L}\\p{N}])(?:${[...lookup.keys()].sort((a,b)=>b.length-a.length).map(escape).join('|')})(?![\\p{L}\\p{N}])`,'giu');

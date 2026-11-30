@@ -1,0 +1,266 @@
+// Published history. Add each new release here alongside release-notes.json.
+export const releases=[
+ {
+  "version": "0.18.102",
+  "notes": {
+   "en": [
+    "Harbor contracts pay a bonus for delivering the requested species and weight to the right port before the deadline.",
+    "Hard-fished grounds recover when rested. Sonar Autolog replaces Drone Survey, and your private chart can keep named pot strings.",
+    "Heavy seas can move pot buoys or damage machinery. Patch it at sea or pay for full repairs in port. Watch crab condition and tank circulation.",
+    "Hire from five captains, transfer or dismiss them, and keep personal skills with the captain and hardware with the hull.",
+    "Warm deck lights, more detailed hauling, spray and damage cues. What’s New summarizes installed updates when you return."
+   ],
+   "sv": [
+    "Hamnkontrakt ger bonus när du levererar rätt art och vikt till rätt hamn före deadline.",
+    "Hårt fiskade vatten återhämtar sig. Ekolodets autologg ersätter drönaren och privata fiskekartor kan spara namngivna tinrader.",
+    "Hård sjö kan flytta tinbojar och skada utrustning. Laga provisoriskt till havs eller permanent i hamn. Håll koll på krabbornas kondition.",
+    "Välj mellan fem kaptener, flytta eller sparka dem. Skills följer kaptenen och båtdelarna stannar kvar.",
+    "Varm däcksbelysning, mer detaljer vid halning och skador som syns och hörs. What's New samlar nyheter när du återvänder."
+   ]
+  }
+ },
+ {
+  "version": "0.18.101",
+  "notes": {
+   "en": [
+    "Visual wave height is increased by 75% from a reported 3 m. The weather readout and calmer seas are unchanged.",
+    "Fleet & Finance and the Harbor Shop no longer pause an active voyage.",
+    "Fleet captains favor closer fishing grounds, sail toward their pots while they soak, and unload at alternative clear points in the harbor.",
+    "Dutch Harbor Herald covers your own and fleet landings in solo play."
+   ],
+   "sv": [
+    "Vågorna visas 75 % högre från 3 meter. Vädervärdet och vågor under 3 meter är oförändrade.",
+    "Fleet & Finance och hamnshoppen pausar inte längre en pågående färd.",
+    "Kaptenerna väljer närmare fiskevatten, kör mot tinorna medan de ligger i och lossar på alternativa lediga platser i hamnen.",
+    "Dutch Harbor Herald bevakar dina egna och flottans lossningar även i singelspel."
+   ]
+  }
+ },
+ {
+  "version": "0.18.100",
+  "notes": {
+   "en": [
+    "Crab-market changes trigger one of five short 9:16 bulletins beside the vessel panel. Multiplayer worlds use one shared market clock for new catch prices.",
+    "Sea otters sometimes float beside Dutch Harbor, and offshore humpbacks surface, blow and raise their flukes before diving.",
+    "Heavy seas roll in broader, more widely spaced swells. The reported wave height and existing 25% visual boost stay unchanged.",
+    "Queue vessel-specific skills and parts in Fleet & Finance. Purchases are charged when that vessel is in harbor and can be canceled before purchase."
+   ],
+   "sv": [
+    "När krabbpriserna ändras visas en av fem korta 9:16-videor bredvid fartygspanelen. Alla i samma multiplayervärld använder samma marknadsklocka för ny fångst.",
+    "Havsuttrar flyter ibland vid kajen i Dutch Harbor. Ute till havs kan knölvalar blåsa, visa ryggen och lyfta stjärtfenan innan de dyker.",
+    "Hård sjö rullar in med bredare dyningar och längre mellan vågtopparna. Rapporterad våghöjd och det befintliga visuella påslaget på 25 % är oförändrade.",
+    "Köa båtspecifika färdigheter och delar i Fleet & Finance. Köpen dras när just den båten ligger i hamn och kan avbrytas innan dess."
+   ]
+  }
+ },
+ {
+  "version": "0.18.99",
+  "notes": {
+   "en": [
+    "Multiplayer now runs on RareCloud. Keep using your usual game address and browser profile. Older clients need to update to join this version."
+   ],
+   "sv": [
+    "Multiplayer körs nu på RareCloud. Fortsätt använda din vanliga speladress och webbläsarprofil. Äldre klienter behöver uppdateras för att ansluta."
+   ]
+  }
+ },
+ {
+  "version": "0.18.98",
+  "notes": {
+   "en": [
+    "Ko-fi radio notifications are now hosted on RareCloud."
+   ],
+   "sv": [
+    "Ko-fi-notiserna i radion körs nu på RareCloud."
+   ]
+  }
+ },
+ {
+  "version": "0.18.97",
+  "notes": {
+   "en": [
+    "The replacement helicopter flies into view, lowers the crew member, then flies out of view, even at maximum zoom-out. Rotor audio follows the flight."
+   ],
+   "sv": [
+    "Ersättningshelikoptern flyger in i bild, vinschar ner ersättaren och flyger ut igen, även när kameran är max utzoomad. Rotorljudet följer flygningen."
+   ]
+  }
+ },
+ {
+  "version": "0.18.96",
+  "notes": {
+   "en": [
+    "The replacement helicopter and deck stay in view during the approach and crew lowering, including in 2D mode.",
+    "Funeral and family payments together cost 10% of the positive cash balance. They never take out a loan."
+   ],
+   "sv": [
+    "Ersättningshelikoptern och däcket hålls i bild vid inflygning och vinschning. Helikoptern visas även i 2D-läget.",
+    "Begravning och ersättning till familjen kostar tillsammans 10 % av det positiva saldot. Inget lån tas."
+   ]
+  }
+ },
+ {
+  "version": "0.18.95",
+  "notes": {
+   "en": [
+    "Drone Survey highlights one precise, private pink crab area. It never drops pots, adds waypoints or changes course.",
+    "Waves and buoyancy render at 125% of the reported height; weather readouts are unchanged.",
+    "Buoys show bait remaining. Catch and soak timing are unchanged.",
+    "Future updates save and refresh automatically once the boat and controls are clear of active work."
+   ],
+   "sv": [
+    "Drönarsökning visar ett mer exakt, privat rosa krabbområde. Den släpper inga tinor, lägger inga waypoints och ändrar inte kursen.",
+    "Vågorna visas 25 % högre och båten följer dem. Rapporterad våghöjd är oförändrad.",
+    "Bojarna visar hur mycket bete som finns kvar. Fångst och liggtid fungerar som förut.",
+    "Kommande uppdateringar sparar och laddar om spelet automatiskt vid ett säkert tillfälle."
+   ]
+  }
+ },
+ {
+  "version": "0.18.94",
+  "notes": {
+   "en": [
+    "Dutch Harbor Herald covers player and fleet landings, names the fleet owner and compares the catch with the boat’s real hold capacity.",
+    "Fleet captains use their installed Drone Survey, selected pot spacing, deck-speed skills and towed salmon nets.",
+    "Drone Survey stitches together straighter setting runs and can use up to 13 knots with Max Speed Hauling.",
+    "Tow the salmon net until it fills with up to 500 kg or reaches remaining hold space. Docking and casting off are faster.",
+    "Electric boats display live solar input. The chart removes waypoints as you pass them."
+   ],
+   "sv": [
+    "Dutch Harbor Herald rapporterar om spelarens och flottans lossningar, namnger ägaren och jämför fångsten med båtens faktiska lastkapacitet.",
+    "AI-kaptenerna använder installerad drönare, valt tinavstånd, fartfärdigheter och släpnät för lax.",
+    "Drone Survey lägger rakare rutter och kan sätta tinor i upp till 13 knop med Max Speed Hauling.",
+    "Släpa laxnätet tills det når 500 kg eller fyller ledigt lastutrymme. Till- och lossläggning går snabbare.",
+    "Elbåtar visar aktuell soleffekt. Sjökortet tar bort passerade waypoints."
+   ]
+  }
+ },
+ {
+  "version": "0.18.93",
+  "notes": {
+   "en": [
+    "Dutch Harbor Herald reports multiplayer landings with shared articles and vessel portraits.",
+    "Drone Survey follows Auto Set Spacing and uses only promising spots that fit.",
+    "Fishing Intelligence counts down to the next crab price change.",
+    "Special Catches no longer pauses an active voyage."
+   ],
+   "sv": [
+    "Dutch Harbor Herald rapporterar om lossningar i multiplayer med gemensamma artiklar och båtbilder.",
+    "Drone Survey följer Auto Set Spacing och använder bara lovande platser som får plats.",
+    "Fishing Intelligence visar tiden till nästa krabbprisändring.",
+    "Special Catches pausar inte längre en pågående färd."
+   ]
+  }
+ },
+ {
+  "version": "0.18.92",
+  "notes": {
+   "en": [
+    "The 3D camera zooms out nearly four times farther. Scroll or pinch over the sea for a wider view in either camera mode."
+   ],
+   "sv": [
+    "3D-kameran kan zooma ut nästan fyra gånger längre. Skrolla eller nyp med två fingrar över havet för en bredare överblick i båda kameralägena."
+   ]
+  }
+ },
+ {
+  "version": "0.18.91",
+  "notes": {
+   "en": [
+    "Fishing Intelligence uses the same shared market clock as your haul. Ground estimates and the average for crab already aboard now include vessel sale bonuses, before loan repayments."
+   ],
+   "sv": [
+    "Fishing Intelligence använder samma marknadstid som när du halar. Både områdets prisprognos och snittpriset för krabban ombord inkluderar nu båtens försäljningsbonus före låneavdrag."
+   ]
+  }
+ },
+ {
+  "version": "0.18.90",
+  "notes": {
+   "en": [
+    "Take command of a hired fleet vessel at sea. The captain takes over your previous boat, with each hull keeping its catch, equipment and pots.",
+    "Switch between the original compact text and the larger size with the new footer button. Your preference is remembered."
+   ],
+   "sv": [
+    "Ta befälet över en båt med anställd kapten även ute till havs. Kaptenen tar över båten du lämnar, och fångst, utrustning och tinor stannar på respektive båt.",
+    "Växla mellan den gamla mindre texten och dagens större med knappen i verktygsraden. Spelet minns ditt val."
+   ]
+  }
+ },
+ {
+  "version": "0.18.89",
+  "notes": {
+   "en": [
+    "Players in the same multiplayer world now share the clock and daylight even when the original host is offline."
+   ],
+   "sv": [
+    "Spelare i samma värld delar nu klocka och dagsljus även när den ursprungliga värden är offline."
+   ]
+  }
+ },
+ {
+  "version": "0.18.88",
+  "notes": {
+   "en": [
+    "The multiplayer clock, daylight and chart forecasts now follow the world host, even when a guest pauses. Pot soak time and saved progress keep their own clocks."
+   ],
+   "sv": [
+    "Klockan, dagsljuset och fiskeprognosen följer nu världens värd i multiplayer, även när en gäst pausar. Tinornas liggtid och sparade framsteg påverkas inte."
+   ]
+  }
+ },
+ {
+  "version": "0.18.87",
+  "notes": {
+   "en": [
+    "Larger, higher-contrast instrument and chart labels make weather, sonar and standings easier to read. On smaller screens the controls and panels stay reachable without overlapping."
+   ],
+   "sv": [
+    "Större text och bättre kontrast gör väderpanelen, sjökortet, sonaren och topplistan lättare att läsa. På små skärmar går det fortfarande att nå reglagen och menyerna utan att de överlappar."
+   ]
+  }
+ },
+ {
+  "version": "0.18.86",
+  "notes": {
+   "en": [
+    "Five new soundtrack tracks for calm, moderate and heavy seas, with smooth crossfades when conditions change.",
+    "Music and sound effects now have separate volume sliders. Both settings are saved independently.",
+    "The 3D sea is calibrated to the reported significant wave height. The boat rides the same wave field as the rendered ocean."
+   ],
+   "sv": [
+    "Fem nya musikspår för lugn, måttlig och hård sjö, med mjuka övergångar när vädret ändras.",
+    "Musik och ljudeffekter har nu egna volymreglage som sparas var för sig.",
+    "3D-havet är kalibrerat mot den signifikanta våghöjd som vädret anger. Båten följer samma vågyta som visas i spelet."
+   ]
+  }
+ },
+ {
+  "version": "0.18.85",
+  "notes": {
+   "en": [
+    "Use Radio to send a private call to another player in your world. The recipient can reply or dismiss.",
+    "Crew banter reacts to nearby players and harbor leaderboard standings. Bubbles now last up to nine seconds.",
+    "Sort Fishing Intelligence by price per kilogram or estimated potential, for crab and salmon separately."
+   ],
+   "sv": [
+    "Använd Radio för att anropa en annan spelare i din värld. Bara mottagaren ser meddelandet och kan svara eller avfärda det.",
+    "Besättningen kommenterar närliggande spelare och vem som leder i hamnen. Bubblorna visas i upp till nio sekunder.",
+    "Sortera Fiskeprognosen efter pris per kilo eller uppskattad fångstpotential, separat för krabba och lax."
+   ]
+  }
+ },
+ {
+  "version": "0.18.84",
+  "notes": {
+   "en": [
+    "Deck crew now speak in English beside your vessel, with over 10,000 possible lines across 24 situations. Catch quality, deck work, weather and more shape what they say.",
+    "Strong winds and high waves now raise the risk of a crew member going overboard when setting or hauling crab pots. Calm-water risk is unchanged."
+   ],
+   "sv": [
+    "Däcksgänget pratar nu engelska i bubblor vid båten, med över 10 000 möjliga repliker för 24 situationer. Fångst, arbete på däck och väder styr vad de säger.",
+    "Hård vind och höga vågor ökar risken att någon faller överbord när du sätter eller halar krabbtinor. Risken i lugnt väder är oförändrad."
+   ]
+  }
+ }
+];

@@ -1,4 +1,5 @@
-import {crabAbundance,salmonAbundance} from './fishing-grounds.mjs?v=0.18.101';
+import {fishingPressureMultiplier} from './fishing-log.mjs?v=0.18.102';
+import {crabAbundance,salmonAbundance} from './fishing-grounds.mjs?v=0.18.102';
 // Gameplay interpretation of a sounder, not a physical model of species identification.
 export const SONAR_GRADES=[
  {radius:60,samples:12,error:30,interval:2,name:'Basic'},
@@ -8,6 +9,6 @@ export const SONAR_GRADES=[
  {radius:360,samples:48,error:5,interval:.5,name:'Precision'}
 ];
 const clamp=n=>Math.max(0,Math.min(100,n));
-export function sonarContact(s,species='crab'){const grade=Math.max(0,Math.min(5,Math.floor(s.career?.parts?.sonar||0)));if(!grade)return null;const spec=SONAR_GRADES[grade-1],tick=Math.floor(s.hour*45/spec.interval),truth=(species==='salmon'?salmonAbundance:crabAbundance)(s.x,s.y,s.hour)*100,jitter=Math.sin(tick*.37+s.x*.003+s.y*.002+(species==='salmon'?2:0))*spec.error*.35,mid=Math.round((truth+jitter)/5)*5;return {low:clamp(mid-spec.error),high:clamp(mid+spec.error),strength:clamp(mid)};}
+export function sonarContact(s,species='crab'){const grade=Math.max(0,Math.min(5,Math.floor(s.career?.parts?.sonar||0)));if(!grade)return null;const spec=SONAR_GRADES[grade-1],tick=Math.floor(s.hour*45/spec.interval),truth=(species==='salmon'?salmonAbundance:crabAbundance)(s.x,s.y,s.worldHour??s.hour)*100*(species==='crab'?fishingPressureMultiplier(s,s):1),jitter=Math.sin(tick*.37+s.x*.003+s.y*.002+(species==='salmon'?2:0))*spec.error*.35,mid=Math.round((truth+jitter)/5)*5;return {low:clamp(mid-spec.error),high:clamp(mid+spec.error),strength:clamp(mid)};}
 export const isStrongCrabSignal=contact=>!!contact&&contact.low>50;
 export const intelligentSetSignal=s=>isStrongCrabSignal(sonarContact(s));

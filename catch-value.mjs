@@ -1,6 +1,7 @@
-import {crabGroundAt} from './fishing-grounds.mjs?v=0.18.101';
-import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.101';
-import {geoToWorld} from './world.mjs?v=0.18.101';
+import {landSpecies,recordSpecies} from './harbor-contracts.mjs?v=0.18.102';
+import {crabGroundAt} from './fishing-grounds.mjs?v=0.18.102';
+import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.102';
+import {geoToWorld} from './world.mjs?v=0.18.102';
 const harbor=geoToWorld(-166.524,53.9034);
 // Gameplay reward for longer voyages: base rate inside 20 km, up to 5x at 1,620 km.
 const marketHours=10*24;
@@ -40,7 +41,7 @@ export function crabCargoQuote(state,priceBonus=1){
  const rate=state.cargo>0?crabHoldValue(state)/state.cargo:crabPriceAt(state,state.crabMarketHour??state.worldHour??state.hour);
  return rate*priceBonus;
 }
-export function addCrabCatch(holder,kg,point,hour){const value=crabHoldValue(holder);holder.cargo+=kg;holder.crabValue=value+kg*crabPriceAt(point,hour);}
-export function landCrab(holder,kg){const amount=Math.min(Math.max(0,kg),holder.cargo),value=holder.cargo?crabHoldValue(holder)*amount/holder.cargo:0;holder.crabValue=Math.max(0,crabHoldValue(holder)-value);holder.cargo-=amount;return value;}
+export function addCrabCatch(holder,kg,point,hour){const value=crabHoldValue(holder),added=kg*crabPriceAt(point,hour);recordSpecies(holder,captureCrabSpecies(point,hour),kg,added);holder.cargo+=kg;holder.crabValue=value+added;}
+export function landCrab(holder,kg,onLanded){const amount=Math.min(Math.max(0,kg),holder.cargo),value=holder.cargo?crabHoldValue(holder)*amount/holder.cargo:0;const lots=landSpecies(holder,amount);holder.crabValue=Math.max(0,crabHoldValue(holder)-value);holder.cargo-=amount;onLanded?.(lots);return value;}
 
 export function captureCrabSpecies(point,hour=point.groundSetAt??point.setAt??0){return Object.hasOwn(CRAB_SPECIES,point.crabSpecies)?point.crabSpecies:crabGroundAt(point,hour)?.species||null;}

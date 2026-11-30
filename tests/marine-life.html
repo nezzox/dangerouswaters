@@ -32,7 +32,7 @@ function draw(kind=current){
  const t=waveCheck?55:34+age,life=waveCheck?null:watch(state,calm,t);
  if(kind==='old')Object.assign(w,{stormSwell:0,waves:11.25});
  scene.setZoom(storm?3:harborView?.38:.65);scene.setTilt(storm?1.9:1);
- scene.draw(state,w,t,innerWidth,innerHeight,1,null,null,life);
+ scene.draw(state,w,t,innerWidth,innerHeight,1,null,life);
  const gl=canvas.getContext('webgl2');
  status.textContent=`${scene.label} · ${kind} · rendered ${w.waves} m · GL ${gl.getError()===gl.NO_ERROR?'OK':'error'}`;
 }

@@ -20,25 +20,20 @@ const good=crabHotspot(groundsAt(12)[0],5,12);
 const run=(s,until,max=1600)=>{for(let i=0;i<max&&!until();i++)step(s,1);assert(until());};
 const d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 
-test('eligible AI scouts one area and still fishes normally across reload',()=>{
- let {s,b}=boatAt(good,{crab:5,maxSpeedHauling:1},{sonar:1,droneSurvey:1});
- run(s,()=>b.fleetScan?.cells.length>0);
- const peak=b.fleetScan.peak;assert.equal(b.pots.length,0);assert(!b.fleetSurvey);
+test('eligible AI with a bottom sounder fishes a safe separated string across reload',()=>{
+ let {s,b}=boatAt(good,{crab:5,maxSpeedHauling:1,autoDeploy:1,intelligentAutoSet:1},{sonar:5});
+ run(s,()=>b.fleetSurvey?.points.length>0);
+ const target=b.fleetSurvey.points[0];
  s=restoreSeason(JSON.parse(seasonJSON(s)));s.paused=false;s.weatherOverride='calm';b=s.career.fleet[0];
  run(s,()=>b.phase==='soak');
- assert.equal(b.pots.length,3);assert.equal(b.deck,0);assert.deepEqual(b.fleetScan.peak,peak);
- assert(b.pots.some(p=>d(p,peak)<1));
+ assert.equal(b.pots.length,3);assert.equal(b.deck,0);
+ assert(b.pots.some(p=>d(p,target)<1));
  assert(b.pots.every((p,i)=>b.pots.slice(0,i).every(q=>d(p,q)>=220)));
  assert(!s.droneSurvey);
 });
-test('AI survey does not invent spots or silently fall back when no signals qualify',()=>{
- const {s,b}=boatAt({x:2000,y:600},{crab:5},{sonar:1,droneSurvey:1},52);
- run(s,()=>b.phase==='return',50);
- assert.equal(b.pots.length,0);assert.equal(b.deck,52);
-});
-test('AI without drone prerequisites uses normal spacing and the unlocked working speed',()=>{
+test('AI without a sounder plan uses normal spacing and the unlocked working speed',()=>{
  const trip=skills=>{
-  const {s,b}=boatAt(good,skills,{droneSurvey:1});
+  const {s,b}=boatAt(good,skills);
   run(s,()=>b.pots.length===1);
   let peak=0;
   for(let i=0;i<1500&&b.pots.length<2;i++){const from={x:b.x,y:b.y};step(s,1);peak=Math.max(peak,d(from,b));}

@@ -1,31 +1,36 @@
-import {recordHeraldLanding} from './herald.mjs?v=0.18.101';
-import {ICE_STOP,DEICE_SECONDS,iceLevel,iceRate} from './vessel-ice.mjs?v=0.18.101';
-import {salmonCatch,addSalmonCatch,salmonHoldRate,isTowedNet,towNetLimit,salmonTowPoint,growSalmonTow} from './salmon-market.mjs?v=0.18.101';
-import {moveTow,roundTowRoute} from './tow.mjs?v=0.18.101';
-import {rollOverboard,stepOverboard} from './man-overboard.mjs?v=0.18.101';
-import {ST_PAUL_DIESEL} from './world.mjs?v=0.18.101';
-import {travelBoost} from './speed-curve.mjs?v=0.18.101';
-import {crabSpeciesName} from './crab-species.mjs?v=0.18.101';
-import {landCrab,addCrabCatch,captureCrabSpecies} from './catch-value.mjs?v=0.18.101';
-import {intelligentSetSignal} from './sonar-signal.mjs?v=0.18.101';
-import {nextPotNumber} from './pot-numbers.mjs?v=0.18.101';
-import {deckSign} from './vessel-profile.mjs?v=0.18.101';
-import {solarCharge,electricBurn,energyPrice} from './energy.mjs?v=0.18.101';
-import {potDropLocal} from './crane-style.mjs?v=0.18.101';
-import {resolveFleetContact} from './vessel-collision.mjs?v=0.18.101';
-import {potCatchAt} from './pot-soak.mjs?v=0.18.101';
-import {fuelBurnRate} from './fuel-economy.mjs?v=0.18.101';
-import {prepareRareCatch,awardRareCatch,rareValue,rareById} from './rare-catch.mjs?v=0.18.101';
-import {SEA_WEAR_SCALE} from './balance.mjs?v=0.18.101';
-import {crabAbundance,crabGroundAt} from './fishing-grounds.mjs?v=0.18.101';
-export {groundsAt} from './fishing-grounds.mjs?v=0.18.101';
-import {WORLD_VERSION,WORLD_BOUNDS,FISHING_GROUNDS,isLand,inWorld,clearWater} from './world.mjs?v=0.18.101';
-import {planSeaRoute,seaLane} from './navigation.mjs?v=0.18.101';
-import {tickFleet} from './fleet.mjs?v=0.18.101';
-import {skillRank,ensureCareer,vesselStats,settleLanding} from './career.mjs?v=0.18.101';
-import {tickIncidents,blocksDeck,randomCareer} from './incidents.mjs?v=0.18.101';
-import {QUAY,BERTH,nearestQuay,chooseBerth,quayPoint,buildDockRoute,dockRouteDuration,dockingPose,vesselIntersectsHarbor,castOffPosition,buildCastOffRoute} from './harbor.mjs?v=0.18.101';
-export {BERTH} from './harbor.mjs?v=0.18.101';
+import {creditContract} from './harbor-contracts.mjs?v=0.18.102';
+import {STORM_SYSTEMS,tickStormSystems,systemStage,engineLimit,deckWorkRate,patchSystem,systemServiceCost} from './storm-systems.mjs?v=0.18.102';
+import {recordCrabCondition,tickCrabCondition,landedCrabCondition} from './crab-condition.mjs?v=0.18.102';
+import {tickPotDrift,potChartPoint,potSetPoint,unlocatedPot,driftCompass} from './storm-buoys.mjs?v=0.18.102';
+import {recordHeraldLanding} from './herald.mjs?v=0.18.102';
+import {ICE_STOP,DEICE_SECONDS,iceLevel,iceRate} from './vessel-ice.mjs?v=0.18.102';
+import {salmonCatch,addSalmonCatch,salmonHoldRate,isTowedNet,towNetLimit,salmonTowPoint,growSalmonTow} from './salmon-market.mjs?v=0.18.102';
+import {moveTow,roundTowRoute} from './tow.mjs?v=0.18.102';
+import {rollOverboard,stepOverboard} from './man-overboard.mjs?v=0.18.102';
+import {ST_PAUL_DIESEL} from './world.mjs?v=0.18.102';
+import {travelBoost} from './speed-curve.mjs?v=0.18.102';
+import {crabSpeciesName} from './crab-species.mjs?v=0.18.102';
+import {landCrab,addCrabCatch,captureCrabSpecies} from './catch-value.mjs?v=0.18.102';
+import {intelligentSetSignal} from './sonar-signal.mjs?v=0.18.102';
+import {nextPotNumber} from './pot-numbers.mjs?v=0.18.102';
+import {deckSign} from './vessel-profile.mjs?v=0.18.102';
+import {solarCharge,electricBurn,energyPrice} from './energy.mjs?v=0.18.102';
+import {potDropLocal} from './crane-style.mjs?v=0.18.102';
+import {resolveFleetContact} from './vessel-collision.mjs?v=0.18.102';
+import {fishingPressureMultiplier,recordFishingPressure,recordStringSet,recordStringHaul} from './fishing-log.mjs?v=0.18.102';
+import {potCatchAt} from './pot-soak.mjs?v=0.18.102';
+import {fuelBurnRate} from './fuel-economy.mjs?v=0.18.102';
+import {prepareRareCatch,awardRareCatch,rareValue,rareById} from './rare-catch.mjs?v=0.18.102';
+import {SEA_WEAR_SCALE} from './balance.mjs?v=0.18.102';
+import {crabAbundance,crabGroundAt} from './fishing-grounds.mjs?v=0.18.102';
+export {groundsAt} from './fishing-grounds.mjs?v=0.18.102';
+import {WORLD_VERSION,WORLD_BOUNDS,FISHING_GROUNDS,isLand,inWorld,clearWater} from './world.mjs?v=0.18.102';
+import {planSeaRoute,seaLane} from './navigation.mjs?v=0.18.102';
+import {tickFleet} from './fleet.mjs?v=0.18.102';
+import {skillRank,ensureCareer,vesselStats,settleLanding} from './career.mjs?v=0.18.102';
+import {tickIncidents,blocksDeck,randomCareer} from './incidents.mjs?v=0.18.102';
+import {QUAY,BERTH,nearestQuay,chooseBerth,quayPoint,buildDockRoute,dockRouteDuration,dockingPose,vesselIntersectsHarbor,castOffPosition,buildCastOffRoute} from './harbor.mjs?v=0.18.102';
+export {BERTH} from './harbor.mjs?v=0.18.102';
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const PORT={x:BERTH.x,y:BERTH.y};
 export const DECK_LIMIT_KNOTS=5;
@@ -38,7 +43,7 @@ function crewActivity(s,kind){s.activity={id:(s.activity?.id||0)+1,kind};}
 export const POT_RANGE=80;
 export function potBearing(s,p){const dx=p.x-s.x,dy=p.y-s.y;return {along:dx*Math.cos(s.heading)+dy*Math.sin(s.heading),starboard:-dx*Math.sin(s.heading)+dy*Math.cos(s.heading)};}
 export function workingSide(s,p){const bearing=potBearing(s,p),layout=vesselStats(s).hauler;return layout==='both'?Math.abs(bearing.starboard)>1:layout==='stern'?bearing.along*deckSign(vesselStats(s))< -1&&Math.abs(bearing.starboard)<Math.max(8,-bearing.along*deckSign(vesselStats(s))):bearing.starboard>1;}
-export function potAction(s,accept=()=>true){const sorted=s.pots.filter(accept).sort((a,b)=>a.setAt-b.setAt||a.id-b.id),eligible=sorted.find(p=>distance(s,p)<POT_RANGE&&workingSide(s,p)),nearest=eligible||sorted[0]||null,meters=nearest?distance(s,nearest):Infinity,starboard=nearest?potBearing(s,nearest).starboard:0;return {pot:nearest,meters,inRange:meters<POT_RANGE,canHaul:meters<POT_RANGE&&workingSide(s,nearest),starboard,kind:meters<POT_RANGE?'haul':'deploy',busy:!!s.deckJob};}
+export function potAction(s,accept=()=>true){const sorted=s.pots.filter(p=>!unlocatedPot(p)&&accept(p)).sort((a,b)=>a.setAt-b.setAt||a.id-b.id),eligible=sorted.find(p=>distance(s,p)<POT_RANGE&&workingSide(s,p)),nearest=eligible||sorted[0]||null,meters=nearest?distance(s,nearest):Infinity,starboard=nearest?potBearing(s,nearest).starboard:0;return {pot:nearest,meters,inRange:meters<POT_RANGE,canHaul:meters<POT_RANGE&&workingSide(s,nearest),starboard,kind:meters<POT_RANGE?'haul':'deploy',busy:!!s.deckJob};}
 export function setRudder(s,degrees){s.rudder=clamp(Number.isFinite(degrees)?degrees:0,-35,35)/35;s.autopilot=null;s.skipperMission=null;}
 export function autopilotRouteStart(s,append=false){
  if(append&&s.autopilot)return s.autopilot;
@@ -71,11 +76,11 @@ export function conditions(s){if(!s.weatherOverride&&s.realWeather?.value&&['win
 export function depthAt(x,y){return Math.round(55+Math.min(180,Math.hypot(x,y)*.055)+24*Math.sin(x*.002)*Math.cos(y*.003));}
 export function abundanceAt(x,y,hour=0){return crabAbundance(x,y,hour);}
 export const catchAt=potCatchAt;
-export function skipperCommand(s,kind){const stats=vesselStats(s),rank=skillRank(s.career,'steer')||0;if(s.deckJob)return notify(s,'Finish the deck operation first.');if(rank<(kind==='pot'?2:1))return notify(s,'Buy Skipper navigation in the harbor shop first.');let point;if(kind==='home')point=quayPoint(0,-90,nearestQuay(s));else if(kind==='pot'){const pot=[...s.pots].sort((a,b)=>a.setAt-b.setAt||a.id-b.id)[0];if(!pot)return notify(s,'No own pots at sea.');const angle=Math.atan2(s.y-pot.y,s.x-pot.x);point={x:pot.x+Math.cos(angle)*86,y:pot.y+Math.sin(angle)*86};}else return false;if(!setAutopilot(s,point.x,point.y))return notify(s,'No safe route is available.');s.desiredKnots=stats.top*1.94384;s.autopilot.arrivalRadius=kind==='pot'?3:14;s.skipperMission={kind,stage:'cruise'};return true;}
+export function skipperCommand(s,kind){const stats=vesselStats(s),rank=skillRank(s.career,'steer')||0;if(s.deckJob)return notify(s,'Finish the deck operation first.');if(rank<(kind==='pot'?2:1))return notify(s,'Buy Skipper navigation in the harbor shop first.');let point;if(kind==='home')point=quayPoint(0,-90,nearestQuay(s));else if(kind==='pot'){const pot=[...s.pots].sort((a,b)=>a.setAt-b.setAt||a.id-b.id)[0];if(!pot)return notify(s,'No own pots at sea.');const known=potChartPoint(pot),angle=Math.atan2(s.y-known.y,s.x-known.x);point={x:known.x+Math.cos(angle)*86,y:known.y+Math.sin(angle)*86};}else return false;if(!setAutopilot(s,point.x,point.y))return notify(s,'No safe route is available.');s.desiredKnots=stats.top*1.94384;s.autopilot.arrivalRadius=kind==='pot'?3:14;s.skipperMission={kind,stage:'cruise'};return true;}
 function finishPickup(s,text){if(s.skipperMission?.restoreAutoHaul===false)s.career.autoHaul=false;s.skipperMission=null;s.autopilot=null;s.desiredKnots=0;s.rudder=0;notify(s,text);}
 function pickupRoute(s){
  const stats=vesselStats(s),route=[],waypoints=[],legs=[];let from=s;
- for(const pot of [...s.pots].sort((a,b)=>a.setAt-b.setAt||a.id-b.id)){
+ for(const pot of s.pots.filter(p=>!unlocatedPot(p)).sort((a,b)=>a.setAt-b.setAt||a.id-b.id)){
   const base=Math.atan2(pot.y-from.y,pot.x-from.x);let found=false;
   for(let i=0;i<8;i++){
    const heading=base+i*Math.PI/4,f={x:Math.cos(heading),y:Math.sin(heading)},r={x:-f.y,y:f.x};
@@ -91,7 +96,7 @@ function pickupRoute(s){
 export function pickupAllPots(s){
  if(s.skipperMission?.kind==='pickupAll'){finishPickup(s,'Pickup All Pots cancelled.');return true;}
  if(!skillRank(s.career,'pickupAll')||!skillRank(s.career,'autoHaul')){notify(s,'Buy Pickup All Pots and Auto Haul in the harbor shop first.');return false;}
- if(s.deckJob||!s.pots.length){notify(s,s.deckJob?'Finish the deck operation first.':'No own pots at sea.');return false;}
+ if(s.deckJob||!s.pots.some(p=>!unlocatedPot(p))){notify(s,s.deckJob?'Finish the deck operation first.':s.pots.length?'Find the drifted buoys using the chart before automatic pickup.':'No own pots at sea.');return false;}
  const departure=s.moored?castOffPosition(s):s,plan=departure&&pickupRoute({...s,...departure});if(!plan){notify(s,'Pickup All Pots: no safe route to every buoy.');return false;}
  if(s.moored&&!undock(s))return false;s.career.fishing='crab';const restoreAutoHaul=!!s.career.autoHaul;s.career.autoHaul=true;s.skipperMission={kind:'pickupAll',restoreAutoHaul,stage:'cruise',legs:plan.legs,potId:plan.legs[0].potId};
  s.autopilot={...plan.route.at(-1),route:plan.route,index:0,waypoints:plan.waypoints};s.desiredKnots=vesselStats(s).top*1.94384;notify(s,'Pickup All Pots: collection route plotted. Auto Haul enabled.');return true;
@@ -99,7 +104,7 @@ export function pickupAllPots(s){
 function advancePickupAll(s){
  const m=s.skipperMission;if(m?.kind!=='pickupAll')return;
  if(!s.career.autoHaul){finishPickup(s,'Pickup All Pots cancelled: Auto Haul disabled.');return;}
- if(!s.deckJob&&!m.legs.some(leg=>s.pots.some(p=>p.id===leg.potId&&p.setAt===leg.setAt))){finishPickup(s,'Pickup All Pots complete.');return;}
+ if(!s.deckJob&&!m.legs.some(leg=>s.pots.some(p=>p.id===leg.potId&&p.setAt===leg.setAt))){finishPickup(s,s.pots.some(unlocatedPot)?'Known buoys recovered. Find the drifted buoys using the chart.':'Pickup All Pots complete.');return;}
  if(s.cargo+s.salmon>=vesselStats(s).capacity){finishPickup(s,'Pickup All Pots stopped.');potNotice(s,'Not enough room in the hold to haul this pot.');return;}
  if(s.fuel<=0){finishPickup(s,'Pickup All Pots stopped: unload the hold or replenish fuel before continuing.');return;}
  const leg=m.legs?.find(l=>s.pots.some(p=>p.id===l.potId&&p.setAt===l.setAt)&&s.deckJob?.potId!==l.potId);
@@ -110,25 +115,46 @@ function advancePickupAll(s){
 export function nearPort(s){return distance(s,PORT)<230||distance(s,nearestQuay(s))<230||(s.moored&&Math.hypot(s.x-s.moored.x,s.y-s.moored.y)<2);}
 const HULL_SPEED_RESPONSE=.24;
 export function step(s,dt,overboardRandom=Math.random){if(s.paused)return;if(s.tow){s.hour+=dt/45;if(moveTow(s,dt))finishTow(s);return;}if(stepOverboard(s,dt)){s.hour+=dt/45;return;}const start={x:s.x,y:s.y,heading:s.heading},prior=new Map([...(s.career?.fleet||[]),...(s.remotePlayers||[])].map(b=>[b.id,{x:b.x,y:b.y,heading:b.heading}]));stepSimulation(s,dt,overboardRandom);const hit=s.moored?null:resolveFleetContact(s,start,prior,dt);if(s.intelligentSetRunout>0)s.intelligentSetRunout=Math.max(0,s.intelligentSetRunout-Math.hypot(s.x-start.x,s.y-start.y));if(hit&&s.deckJob?.kind==='unload'&&s.deckJob.elapsed<s.deckJob.approach){s.deckJob=null;Object.assign(s,start,{speed:0});notify(s,'Berth occupied. Docking stopped; choose another berth.');return;}if(hit&&s.message!==`Hull contact with ${hit.name}. Maneuver clear.`)notify(s,`Hull contact with ${hit.name}. Maneuver clear.`);}
-export function autoSetOpportunity(s,stats=vesselStats(s)){const c=s.career;if(!c||!skillRank(c,'autoDeploy')||c.fishing!=='crab'||nearPort(s)||blocksDeck(s))return false;if(s.deckJob)return s.deckJob.kind==='deploy';return !!((c.autoDeploy||c.intelligentAutoSet&&skillRank(c,'intelligentAutoSet')&&intelligentSetSignal(s))&&s.deck>0&&s.money>=stats.baitCost&&s.pots.every(p=>distance(s,p)>=stats.spacing));}
-export function autoHaulApproach(s,stats=vesselStats(s)){const c=s.career;if(!c?.autoHaul||!skillRank(c,'autoHaul')||c.fishing!=='crab'||nearPort(s)||blocksDeck(s)||s.cargo+s.salmon>=stats.capacity)return false;if(s.deckJob)return s.deckJob.kind==='haul';const reach=POT_RANGE+Math.max(45,Math.abs(s.speed)*12);return s.pots.some(p=>{if(s.hour-p.setAt<stats.minSoak||distance(s,p)>reach)return false;const b=potBearing(s,p);return b.along>=-POT_RANGE&&Math.abs(b.starboard)<POT_RANGE*.9&&(stats.hauler==='both'||stats.hauler==='stern'||(stats.hauler==='port'?b.starboard<0:b.starboard>0));});}
+export function autoSetOpportunity(s,stats=vesselStats(s)){const c=s.career;if(!c||!skillRank(c,'autoDeploy')||c.fishing!=='crab'||nearPort(s)||blocksDeck(s)||!deckWorkRate(s,'deploy'))return false;if(s.deckJob)return s.deckJob.kind==='deploy';return !!((c.autoDeploy||c.intelligentAutoSet&&skillRank(c,'intelligentAutoSet')&&intelligentSetSignal(s))&&s.deck>0&&s.money>=stats.baitCost&&s.pots.every(p=>distance(s,p)>=stats.spacing));}
+export function autoHaulApproach(s,stats=vesselStats(s)){const c=s.career;if(!c?.autoHaul||!skillRank(c,'autoHaul')||c.fishing!=='crab'||nearPort(s)||blocksDeck(s)||!deckWorkRate(s,'haul')||s.cargo+s.salmon>=stats.capacity)return false;if(s.deckJob)return s.deckJob.kind==='haul';const reach=POT_RANGE+Math.max(45,Math.abs(s.speed)*12);return s.pots.some(p=>{if(unlocatedPot(p)||s.hour-p.setAt<stats.minSoak||distance(s,p)>reach)return false;const b=potBearing(s,p);return b.along>=-POT_RANGE&&Math.abs(b.starboard)<POT_RANGE*.9&&(stats.hauler==='both'||stats.hauler==='stern'||(stats.hauler==='port'?b.starboard<0:b.starboard>0));});}
 function stepSimulation(s,dt,overboardRandom){
  if(s.paused)return;
  dt=clamp(dt,0,1);if(s.dieselSlick){s.dieselSlick.remaining-=dt;if(s.dieselSlick.remaining<=0)s.dieselSlick=null;}s.autoSetSlowing=false;s.autoHaulSlowing=false;s.hour+=dt/45;const stats=vesselStats(s);s.fuel=Math.min(stats.tank,s.fuel+solarCharge(stats,s.worldHour??s.hour,conditions(s),dt));tickIncidents(s,dt,stats,conditions(s),nearPort(s));if(s.career)tickFleet(s,dt,conditions(s));
- const w=conditions(s),sheltered=nearPort(s);
+ const w=conditions(s),sheltered=nearPort(s),activeJob=s.deckJob?.kind,repairing=activeJob==='damageRepair';
+ tickCrabCondition(s,dt/45);
+ tickPotDrift(s,dt,w,sheltered,(pot,event)=>notify(s,event==='found'?`Pot ${pot.id} buoy sighted. Chart position updated.`:`Pot ${pot.id} buoy drifted ${driftCompass(pot)}. Check the last known position on the chart.`));
+ tickStormSystems(s,dt,w,stats,sheltered,{
+  engine:repairing?0:Math.min(1,Math.abs(s.throttle||0)*1.3),
+  crane:['deploy','haul','netSet','netHaul'].includes(activeJob)?1:0,
+  winch:activeJob==='haul'?1.25:0,tank:s.cargo>0?.72:0,
+ },(key,stage)=>notify(s,stage==='warning'?`${STORM_SYSTEMS[key].name}: heavy-sea strain. Ease off or seek shelter.`:`${STORM_SYSTEMS[key].name} failed. Select a temporary repair.`));
+ if(repairing){
+  const job=s.deckJob;s.throttle=0;s.rudder=0;s.speed*=Math.exp(-dt*HULL_SPEED_RESPONSE);
+  if(Math.abs(s.speed)>.28){
+   const x=s.x+Math.cos(s.heading)*s.speed*dt,y=s.y+Math.sin(s.heading)*s.speed*dt;
+   if(clearWater(x,y,Math.max(14,stats.beam))){s.x=x;s.y=y;}else s.speed=0;
+   return;
+  }
+  s.speed=0;job.elapsed+=dt*Math.max(.2,stats.repair);
+  if(job.elapsed>=job.duration){
+   patchSystem(s,job.component);s.deckJob=s.suspendedDeckWork||null;delete s.suspendedDeckWork;
+   notify(s,`${STORM_SYSTEMS[job.component].name}: temporary repair complete. Permanent repair required in port.`);
+  }
+  return;
+ }
  if(s.deckJob?.kind!=='deice')s.ice=iceLevel(iceLevel(s.ice)+iceRate(w,s.speed,sheltered)*dt);
  if(!s.deckJob&&!s.moored&&!sheltered&&!s.incident&&s.ice>=ICE_STOP){
   s.deckJob={kind:'deice',elapsed:0,duration:DEICE_SECONDS,x:s.x,y:s.y,initialIce:s.ice};
   notify(s,'Ice on deck. Slowing to a stop for the crew.');
  }
  if(s.deckJob?.kind==='undock'){const j=s.deckJob;if(!j.route){j.route=buildCastOffRoute({x:j.x,y:j.y,heading:j.startHeading},{x:j.targetX,y:j.targetY,heading:j.targetHeading});const duration=dockRouteDuration(j.route);j.elapsed*=duration/j.duration;j.duration=duration;}j.elapsed=Math.min(j.duration,j.elapsed+dt);Object.assign(s,dockingPose(j.route,j.elapsed));s.throttle=0;s.rudder=0;if(j.elapsed>=j.duration){s.deckJob=null;s.speed=0;notify(s,'Clear of the quay. Manual helm or autopilot ready.');}return;}
- if(s.deckJob?.kind==='unload'){const j=s.deckJob;if(j.reservationPending){s.speed=0;return;}const others=[...(s.career?.fleet||[]),...(s.remotePlayers||[])];if(j.berth&&others.some(o=>Math.hypot(o.x-j.berth.x,o.y-j.berth.y)<25)){s.deckJob=null;s.speed=0;notify(s,'Berth occupied. Docking stopped; choose another berth.');return;}if(!j.route){j.route=buildDockRoute({x:j.x,y:j.y,heading:j.startHeading,career:s.career},j.berth||BERTH);const oldApproach=j.approach;j.approach=Math.max(.01,dockRouteDuration(j.route));j.elapsed=j.elapsed<oldApproach?j.elapsed*j.approach/oldApproach:j.approach+j.elapsed-oldApproach;j.duration=j.approach+clamp(j.unloadSeconds??22,1,120);}j.elapsed+=dt;Object.assign(s,dockingPose(j.route,Math.min(j.elapsed,j.approach)));s.throttle=0;s.desiredKnots=0;s.rudder=0;s.autopilot=null;if(j.elapsed>=j.duration){const kg=Math.min(j.cargoKg,s.cargo);const crabRevenue=landCrab(s,kg);const fish=Math.min(j.salmonKg||0,s.salmon||0);s.salmon-=fish;const bonus=rareValue(s),receipt=settleLanding(s,(crabRevenue+fish*salmonHoldRate(s))*stats.priceBonus+bonus);s.rareHold={};recordHeraldLanding(s,{boat:s.career.boat,port:nearestQuay(s)===QUAY?'dutch':'matthew',crab:kg,salmon:fish,...(kg+fish<=stats.capacity?{capacity:stats.capacity}:{}),crabRate:kg?crabRevenue/kg:0,gross:receipt.gross,net:receipt.net,bonus});s.totalLanded=(Number.isFinite(s.totalLanded)?s.totalLanded:s.landed||0)+kg+fish;s.landed+=kg+fish;s.totalEarned=(s.totalEarned||0)+receipt.net;s.deckJob=null;s.speed=0;s.moored={x:s.x,y:s.y,heading:s.heading};notify(s,kg||fish||bonus?`${kg} kg crab + ${fish} kg salmon landed.${bonus?` Special catch bonus ${bonus.toLocaleString('en-US')} kr.`:''} Net +${Math.round(receipt.net).toLocaleString('en-US')} kr${receipt.repaid?`; loan repaid ${Math.round(receipt.repaid)} kr`:''}.`:'Secured alongside. Hold empty. Ready for service.');}return;}
+ if(s.deckJob?.kind==='unload'){const j=s.deckJob;if(j.reservationPending){s.speed=0;return;}const others=[...(s.career?.fleet||[]),...(s.remotePlayers||[])];if(j.berth&&others.some(o=>Math.hypot(o.x-j.berth.x,o.y-j.berth.y)<25)){s.deckJob=null;s.speed=0;notify(s,'Berth occupied. Docking stopped; choose another berth.');return;}if(!j.route){j.route=buildDockRoute({x:j.x,y:j.y,heading:j.startHeading,career:s.career},j.berth||BERTH);const oldApproach=j.approach;j.approach=Math.max(.01,dockRouteDuration(j.route));j.elapsed=j.elapsed<oldApproach?j.elapsed*j.approach/oldApproach:j.approach+j.elapsed-oldApproach;j.duration=j.approach+clamp(j.unloadSeconds??22,1,120);}j.elapsed+=dt;Object.assign(s,dockingPose(j.route,Math.min(j.elapsed,j.approach)));s.throttle=0;s.desiredKnots=0;s.rudder=0;s.autopilot=null;if(j.elapsed>=j.duration){const kg=Math.min(j.cargoKg,s.cargo);const catchCondition=landedCrabCondition(s,kg,s.hour);let lots;const crabRevenue=landCrab(s,kg,landed=>{lots=landed;})*catchCondition,contractBonus=creditContract(s,nearestQuay(s)===QUAY?'dutch':'matthew',lots,catchCondition);const fish=Math.min(j.salmonKg||0,s.salmon||0);s.salmon-=fish;const bonus=rareValue(s),receipt=settleLanding(s,(crabRevenue+fish*salmonHoldRate(s))*stats.priceBonus+bonus+contractBonus);s.rareHold={};recordHeraldLanding(s,{boat:s.career.boat,port:nearestQuay(s)===QUAY?'dutch':'matthew',crab:kg,salmon:fish,...(kg+fish<=stats.capacity?{capacity:stats.capacity}:{}),crabRate:kg?crabRevenue/kg:0,gross:receipt.gross,net:receipt.net,bonus});s.totalLanded=(Number.isFinite(s.totalLanded)?s.totalLanded:s.landed||0)+kg+fish;s.landed+=kg+fish;s.totalEarned=(s.totalEarned||0)+receipt.net;s.deckJob=null;s.speed=0;s.moored={x:s.x,y:s.y,heading:s.heading};notify(s,kg||fish||bonus?`${kg} kg crab + ${fish} kg salmon landed.${bonus?` Special catch bonus ${bonus.toLocaleString('en-US')} kr.`:''}${contractBonus?` Contract complete +${contractBonus.toLocaleString('en-US')} kr.`:''} Net +${Math.round(receipt.net).toLocaleString('en-US')} kr${receipt.repaid?`; loan repaid ${Math.round(receipt.repaid)} kr`:''}.`:'Secured alongside. Hold empty. Ready for service.');}return;}
  if(s.deckJob?.kind==='undock')return;
  if(s.moored){if(Math.abs(s.desiredKnots||0)>.01||s.autopilot){if(!undock(s)){s.desiredKnots=0;}return;}else{Object.assign(s,s.moored);s.speed=0;s.throttle=0;s.rudder=0;return;}}
  const deicing=s.deckJob?.kind==='deice';
  if(!deicing)advancePickupAll(s);
  if(s.skipperMission?.kind==='home'&&s.skipperMission.stage==='berth'&&!s.deckJob&&nearPort(s)&&Math.abs(s.speed)<1){s.skipperMission=null;dock(s);return;}
- const power=s.fuel>0&&s.hull>0&&s.incident?.system!=='engine'?1:0,top=stats.top/(1+w.waves*.06);
+ const power=s.fuel>0&&s.hull>0&&s.incident?.system!=='engine'?1:0,top=stats.top/(1+w.waves*.06),engineTop=Math.min(top,engineLimit(s));
  let command=s.desiredKnots||0;
  if(s.autopilot&&!deicing){
   const ap=s.autopilot,target=ap.route?.[ap.index||0]||ap,dx=target.x-s.x,dy=target.y-s.y,d=Math.hypot(dx,dy),pickup=s.skipperMission?.kind==='pickupAll';
@@ -148,8 +174,8 @@ function stepSimulation(s,dt,overboardRandom){
  if(s.incident?.system==='steering')s.rudder=0;if(s.incident?.system==='navigation')command=clamp(command,-3,3);
  const potWork=s.deckJob?.kind==='deploy'||s.deckJob?.kind==='haul';
  const workLimit=potWork?(skillRank(s.career,'maxSpeedHauling')?13:potSpeedLimit(s)-.1):4.9;
- const requested=(s.deckJob?clamp(command,-workLimit,workLimit):command)/1.94384,target=clamp(requested,-top*.35,top)*power;
- s.throttle=clamp(requested/top,-.35,1)*power;s.speed+=(target-s.speed)*(1-Math.exp(-dt*HULL_SPEED_RESPONSE));
+ const requested=(s.deckJob?clamp(command,-workLimit,workLimit):command)/1.94384,target=clamp(requested,-engineTop*.35,engineTop)*power;
+ s.throttle=engineTop>0?clamp(requested/top,-.35,1)*power:0;s.speed+=(target-s.speed)*(1-Math.exp(-dt*HULL_SPEED_RESPONSE));
  if(deicing){
   const j=s.deckJob;
   if(Math.abs(s.speed)<=.28){
@@ -161,11 +187,11 @@ function stepSimulation(s,dt,overboardRandom){
    }
   }
  }
- if(s.deckJob&&!deicing&&!blocksDeck(s)&&!(s.incident?.system==='net'&&s.deckJob.kind.startsWith('net'))){const j=s.deckJob;j.elapsed+=dt*(s.incident?.system==='crew'?.5:1);if(j.kind==='deploy'&&!j.released&&j.elapsed>=j.duration*.9){
+ if(s.deckJob&&!deicing&&!blocksDeck(s)&&!(s.incident?.system==='net'&&s.deckJob.kind.startsWith('net'))){const j=s.deckJob;j.elapsed+=dt*deckWorkRate(s,j.kind)*(s.incident?.system==='crew'?.5:1);if(j.kind==='deploy'&&!j.released&&j.elapsed>=j.duration*.9){
  const drop=releasePoint(s);
  j.released={...drop,at:s.hour,groundHour:s.worldHour??s.hour};
  }if(j.elapsed>=j.duration){
- if(j.kind==='deploy'){if(j.intelligent&&s.career.intelligentAutoSet)s.intelligentSetRunout=300;const drop=j.released||{...releasePoint(s),at:s.hour,groundHour:s.worldHour??s.hour};s.pots.push({id:nextPotNumber([...s.pots,...(s.skipperMission?.kind==='pickupAll'?s.skipperMission.legs.map(leg=>({id:leg.potId})):[])]),x:drop.x,y:drop.y,setAt:drop.at,groundSetAt:drop.groundHour??drop.at,baitRank:j.baitRank??0,crabSpecies:captureCrabSpecies(drop,drop.groundHour??drop.at)});s.nextPot=nextPotNumber(s.pots);notify(s,'Pot deployed. Clear the range ring before setting another.');}
+ if(j.kind==='deploy'){if(j.intelligent&&s.career.intelligentAutoSet)s.intelligentSetRunout=300;const drop=j.released||{...releasePoint(s),at:s.hour,groundHour:s.worldHour??s.hour};const p={id:nextPotNumber([...s.pots,...(s.skipperMission?.kind==='pickupAll'?s.skipperMission.legs.map(leg=>({id:leg.potId})):[])]),x:drop.x,y:drop.y,setAt:drop.at,groundSetAt:drop.groundHour??drop.at,baitRank:j.baitRank??0,crabSpecies:captureCrabSpecies(drop,drop.groundHour??drop.at),stockAtSet:fishingPressureMultiplier(s,drop)};s.pots.push(p);recordStringSet(s,p);s.nextPot=nextPotNumber(s.pots);notify(s,'Pot deployed. Clear the range ring before setting another.');}
  else if(j.kind==='netSet'){s.nets.push({id:s.nextPot++,...salmonTowPoint(s,stats),setAt:s.hour,towKg:0});notify(s,'Salmon net out. Keep moving to fill it.');}
  else if(j.kind==='netHaul'){const net=s.nets.find(n=>n.id===j.netId);if(net){const kg=Math.min(j.catchKg,Math.max(0,stats.capacity-s.cargo-s.salmon));addSalmonCatch(s,kg,net,s.hour);s.lastHaul={kg,species:'salmon'};s.nets=s.nets.filter(n=>n.id!==j.netId);notify(s,`${kg} kg salmon sorted into the hold.`);revealRare(s,j.rareId,'salmon');}}
  else if(j.lineLost){
@@ -176,7 +202,7 @@ function stepSimulation(s,dt,overboardRandom){
    potNotice(s,'The pot line snapped. The pot and its catch were lost.');
   }
  }
- else {const p=s.pots.find(p=>p.id===j.potId);if(p){const kg=Math.min(j.catchKg,Math.max(0,stats.capacity-s.cargo-(s.salmon||0)));addCrabCatch(s,kg,p,s.crabMarketHour??s.worldHour??s.hour);s.lastHaul={kg,potKg:j.catchKg,species:'crab',crabSpecies:captureCrabSpecies(p)};s.deck++;s.pots=s.pots.filter(p=>p.id!==j.potId);s.nextPot=nextPotNumber(s.pots);notify(s,`Pot ${j.potId} emptied. ${kg} kg of crab sorted into the hold.${s.lastHaul.crabSpecies?` ${crabSpeciesName(s.lastHaul.crabSpecies)}.`:''}`);revealRare(s,j.rareId,'crab');}}s.deckJob=null;if((j.kind==='deploy'||j.kind==='haul')&&rollOverboard(s,j.side,overboardRandom,w))return;}}
+ else {const p=s.pots.find(p=>p.id===j.potId);if(p){const kg=Math.min(j.catchKg,Math.max(0,stats.capacity-s.cargo-(s.salmon||0)));recordCrabCondition(s,kg,s.hour);addCrabCatch(s,kg,potSetPoint(p),s.crabMarketHour??s.worldHour??s.hour);recordFishingPressure(s,potSetPoint(p),kg);recordStringHaul(s,potSetPoint(p),kg);s.lastHaul={kg,potKg:j.catchKg,species:'crab',crabSpecies:captureCrabSpecies(p)};s.deck++;s.pots=s.pots.filter(p=>p.id!==j.potId);s.nextPot=nextPotNumber(s.pots);notify(s,`Pot ${j.potId} emptied. ${kg} kg of crab sorted into the hold.${s.lastHaul.crabSpecies?` ${crabSpeciesName(s.lastHaul.crabSpecies)}.`:''}`);revealRare(s,j.rareId,'crab');}}s.deckJob=null;if((j.kind==='deploy'||j.kind==='haul')&&rollOverboard(s,j.side,overboardRandom,w))return;}}
  const previous={x:s.x,y:s.y,heading:s.heading,career:s.career};
  s.heading+=s.rudder*stats.steer*dt*(.07+Math.abs(s.speed)*.024)*(s.speed<0?-1:1);
  const boost=travelBoost(s.speed);s.x+=Math.cos(s.heading)*s.speed*dt*boost;s.y+=Math.sin(s.heading)*s.speed*dt*boost;
@@ -227,7 +253,8 @@ export function handlePot(s,potId=null,{automatic=false,lineRandom=randomCareer}
  const action=potAction(s,p=>potId===null||p.id===potId);
  if(action.inRange&&(!automatic||potId!==null)){
   if(!action.canHaul)return notify(s,`Bring the buoy to the ${stats.hauler==='both'?'port or starboard':stats.hauler} working area.`);
-  const p=action.pot,kg=Math.floor(catchAt(p,s.hour,stats.crabYield)*competingCatchMultiplier(p,s.worldHour??s.hour,s.remotePlayers));
+  if(!deckWorkRate(s,'haul'))return notify(s,'Deck machinery failed. Select a temporary repair.');
+  const p=action.pot,ground=potSetPoint(p),kg=Math.floor(catchAt(ground,s.hour,stats.crabYield)*competingCatchMultiplier(ground,s.worldHour??s.hour,s.remotePlayers));
   if(kg>Math.max(0,stats.capacity-s.cargo-(s.salmon||0))){
    if(s.skipperMission?.kind==='pickupAll')finishPickup(s,'Pickup All Pots stopped.');
    if(automatic)s.career.autoHaul=false;
@@ -241,6 +268,7 @@ export function handlePot(s,potId=null,{automatic=false,lineRandom=randomCareer}
   return notify(s,`Hauling pot ${p.id}. Throwing the hook, retrieving the buoy and lifting at the starboard hauler.`);
  }
  if(potId!==null)return false;
+ if(!deckWorkRate(s,'deploy'))return notify(s,'Deck crane failed. Select a temporary repair.');
  if(s.deck<=0)return notify(s,'All pots are at sea. Return to a buoy to haul.');
  if(s.money<stats.baitCost)return notify(s,`You need ${stats.baitCost} kr for bait.`);
  beginPotDeployment(s,stats,automatic);notify(s,'Deck crew rigging the line and lowering the pot.');
@@ -259,6 +287,26 @@ export function towFee(s){
  return Math.min(Math.max(0,s.money),12000+surcharge);
 }
 export function service(s,type){if(s.deckJob)return notify(s,'Finish the deck operation first.');if((!nearPort(s)&&!(type==='fuel'&&atDieselStation(s)))||Math.abs(s.speed)>1)return notify(s,'Dock in harbor first.');const stats=vesselStats(s),needed=type==='fuel'?stats.tank-s.fuel:100-s.hull,price=(type==='fuel'?energyPrice(stats):160)*stats.serviceCost,amount=Math.max(0,Math.min(needed,s.money/price));if(amount>0)crewActivity(s,type==='fuel'?'fuel':'repair');s.money-=amount*price;if(type==='fuel')s.fuel+=amount;else s.hull+=amount;notify(s,type==='fuel'?`${Math.round(amount)} liters of diesel bunkered.`:'Hull repaired.');}
+export function canPatchDamage(s,key){
+ return Object.hasOwn(STORM_SYSTEMS,key)&&systemStage(s,key)==='failed'&&!s.tow&&!s.overboard&&!s.incident
+   &&(!s.deckJob||!deckWorkRate(s,s.deckJob.kind));
+}
+export function beginDamageRepair(s,key){
+ if(!canPatchDamage(s,key))return false;
+ if(s.deckJob)s.suspendedDeckWork=s.deckJob;
+ s.deckJob={kind:'damageRepair',component:key,elapsed:0,duration:STORM_SYSTEMS[key].repair,x:s.x,y:s.y};
+ s.desiredKnots=0;crewActivity(s,'repair');
+ notify(s,`Slowing to a stop for a temporary ${STORM_SYSTEMS[key].name.toLowerCase()} repair.`);
+ return true;
+}
+export function repairVesselSystem(s,key){
+ if(!Object.hasOwn(STORM_SYSTEMS,key)||!s.moored||!nearPort(s)||Math.abs(s.speed)>1||s.deckJob||s.tow||s.overboard)return false;
+ const price=systemServiceCost(s,key,vesselStats(s).serviceCost);
+ if(!price||s.money<price)return false;
+ s.money-=price;delete s.systemDamage[key];crewActivity(s,'repair');
+ notify(s,`${STORM_SYSTEMS[key].name} permanently repaired for ${price.toLocaleString('en-US')} kr.`);
+ return true;
+}
 export const towDestination=()=>quayPoint(0,-110,QUAY);
 
 export function beginTow(s,route){
@@ -295,7 +343,7 @@ function advanceSalmonTow(s,stats,dt){
  const net=s.nets[0];
  if(!isTowedNet(net)||!stats.salmon||s.deckJob?.kind==='netHaul')return;
  Object.assign(net,salmonTowPoint(s,stats));
- if(s.deckJob||blocksDeck(s)||s.incident?.system==='net')return;
+ if(s.deckJob||blocksDeck(s)||s.incident?.system==='net'||!deckWorkRate(s,'netHaul'))return;
  const limit=towNetLimit(s,stats);
  if(nearPort(s)){recoverSalmonNet(s,stats,net);return;}
  if(s.speed>.5&&dt>0)growSalmonTow(net,s.worldHour??s.hour,dt,s.speed,stats.salmonYield,limit);
@@ -304,7 +352,7 @@ function advanceSalmonTow(s,stats,dt){
 export function handleNet(s){
  const stats=vesselStats(s),net=s.nets[0];
  if(!stats.salmon)return notify(s,'This vessel cannot fish salmon. Buy a salmon-capable hull.');
- if(s.deckJob||blocksDeck(s)||s.incident?.system==='net')return notify(s,'Net equipment busy or under repair.');
+ if(s.deckJob||blocksDeck(s)||s.incident?.system==='net'||!deckWorkRate(s,'netHaul'))return notify(s,'Net equipment busy or under repair.');
  if(isTowedNet(net)){recoverSalmonNet(s,stats,net);return;}
  if(Math.abs(s.speed)*1.94384>=5)return notify(s,'Slow below 5 knots for net work.');
  if(nearPort(s))return notify(s,'Leave harbor before deploying a net.');

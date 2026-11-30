@@ -1,13 +1,28 @@
-import {rackPositions} from './vessel-style.mjs?v=0.18.101';
-import {crewStations} from './crew-stations.mjs?v=0.18.101';
-import {deckSign,workX} from './vessel-profile.mjs?v=0.18.101';
-import {boatById} from './catalog.mjs?v=0.18.101';
-const lerp=(a,b,t)=>a+(b-a)*Math.max(0,Math.min(1,t));
+import {rackPositions} from './vessel-style.mjs?v=0.18.102';
+import {crewStations} from './crew-stations.mjs?v=0.18.102';
+import {deckSign,workX} from './vessel-profile.mjs?v=0.18.102';
+import {boatById} from './catalog.mjs?v=0.18.102';
+const lerp=(a,b,t)=>t<=0?a:t>=1?b:a+(b-a)*t;
 const between=(a,b,t)=>a.map((v,i)=>lerp(v,b[i],t));
 export function deckWorkPose(job,boat=null){if(!job||!['deploy','haul'].includes(job.kind))return null;const p=Math.max(0,Math.min(1,job.elapsed/job.duration)),side=job.layout==='both'&&job.side<0?-1:1,design=boatById(boat?.career?.boat),stern=job.layout==='stern',edge=y=>stern?[-13.5,y,0]:[workX(design,-3.1),y,side*5.6],station=crewStations({...design,hauler:job.layout},{...job,side})[1].target,hand=[station[0],3.1,station[1]];const stored=boat?rackPositions(Math.min(200,(boat.deck||0)+1),design):null,last=stored?.at(-1),slot=last?[last.x,last.y,last.z]:[-4,2.5,0],travelHeight=Math.max(4.7,(stored?.top||0)+1.8,slot[0]>0&&!design.forwardWork?(design.id==='nordvind'?7.5:design.powertrain==='electric'?10.9:14):0),lift=[slot[0],travelHeight,slot[2]];let position,tip=0;const grapple=job.kind==='haul'&&job.grapple,q=grapple?Math.max(0,(p-.3)/.7):p;let hook=null,dragBuoy=null;
  if(grapple&&p<.3){const d=boat?{x:job.x-boat.x,y:job.y-boat.y}:null,b=boatById(boat?.career?.boat),buoy=d?[(d.x*Math.cos(boat.heading)+d.y*Math.sin(boat.heading))*deckSign(b)/(b.length/24),.35,(-d.x*Math.sin(boat.heading)+d.y*Math.cos(boat.heading))/(b.beam/7.6)]:[8,.35,18];if(p<.12){hook=between(hand,buoy,p/.12);hook[1]+=Math.sin(p/.12*Math.PI)*3.;}else{hook=between(buoy,edge(.35),(p-.12)/.18);dragBuoy=[...hook];}return {progress:p,sequence:q,position:[hook[0],-3.2,hook[2]],tip:0,visible:false,craneActive:false,hand,hook,dragBuoy,hatch:0,crabs:false,stage:p<.12?'Throwing hook toward buoy':'Retrieving buoy to hauler'};}
  if(job.kind==='deploy'){position=p<.2?between(slot,lift,p/.2):p<.45?between(lift,edge(travelHeight),(p-.2)/.25):between(edge(travelHeight),edge(-3.2),(p-.45)/.5);}
- else{position=q<.25?between(edge(-3.2),edge(travelHeight),q/.25):q<.35?between(edge(travelHeight),[workX(design,-1.9),travelHeight,-.45],(q-.25)/.1):q<.45?between([workX(design,-1.9),travelHeight,-.45],[workX(design,-1.9),3.9,-.45],(q-.35)/.1):q<.8?[workX(design,-1.9),3.9,-.45]:q<.88?between([workX(design,-1.9),3.9,-.45],[workX(design,-1.9),travelHeight,-.45],(q-.8)/.08):q<.95?between([workX(design,-1.9),travelHeight,-.45],lift,(q-.88)/.07):between(lift,slot,(q-.95)/.05);tip=q>.45&&q<.8?Math.sin((q-.45)/.35*Math.PI)*1.35:0;}
+ else{
+  // Use only pots near the working aisle to size the local lift. A forward stow slot
+  // needs extra bridge clearance later, not a fully extended crane during the whole haul.
+  const holdX=workX(design,-1.9),edgeX=edge(0)[0],lowX=Math.min(edgeX,holdX)-.90,highX=Math.max(edgeX,holdX)+.90;
+  const workingHeight=(stored||[]).reduce((height,pot)=>{
+   const inAisle=pot.x>=lowX&&pot.x<=highX&&(side>0?pot.z>=-1.45:pot.z<=.55);
+   return inAisle?Math.max(height,pot.y+1.72):height;
+  },4.95);
+  const hold=[holdX,3.9,-.45],highHold=[holdX,workingHeight,-.45],stowHold=[holdX,travelHeight,-.45];
+  position=q<.25?between(edge(-3.2),edge(workingHeight),q/.25):
+   q<.35?between(edge(workingHeight),highHold,(q-.25)/.1):
+   q<.45?between(highHold,hold,(q-.35)/.1):
+   q<.8?hold:q<.88?between(hold,stowHold,(q-.8)/.08):
+   q<.95?between(stowHold,lift,(q-.88)/.07):between(lift,slot,(q-.95)/.05);
+  tip=q>.45&&q<.8?Math.sin((q-.45)/.35*Math.PI)*1.35:0;
+ }
  return {progress:p,sequence:q,position,tip,hook,dragBuoy,craneActive:true,visible:job.kind==='haul'||p<.94,hatch:job.kind==='haul'?Math.sin(Math.max(0,Math.min(1,(q-.42)/.53))*Math.PI)*1.35:0,crabs:job.kind==='haul'&&q>.48&&q<.82,stage:job.kind==='deploy'?(p<.2?'Rigging pot':p<.45?'Swinging crane outboard':'Lowering pot'):(q<.25?'Hoisting pot':q<.45?'Swinging over the deck':q<.8?'Emptying into the hold':'Stowing pot')};
 }
 

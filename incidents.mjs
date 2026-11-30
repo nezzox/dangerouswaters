@@ -1,4 +1,6 @@
-import {INCIDENT_INTERVAL_SCALE} from './balance.mjs?v=0.18.101';
+import {landCrab} from './catch-value.mjs?v=0.18.102';
+import {landedCrabCondition} from './crab-condition.mjs?v=0.18.102';
+import {INCIDENT_INTERVAL_SCALE} from './balance.mjs?v=0.18.102';
 const types=[
  ['engine','Engine room',['Fuel filter blockage','Cooling pump failure','Injector fault','Oil pressure loss','Turbo bearing seizure']],
  ['crane','Deck hydraulics',['Hydraulic hose burst','Hauler clutch jam','Crane overload trip','Winch motor failure','Boom pivot seizure']],
@@ -19,7 +21,7 @@ INCIDENTS.push(
 );
 export function randomCareer(c){c.seed=(Math.imul(1664525,c.seed)+1013904223)>>>0;return c.seed/4294967296;}
 function announce(s,message){s.message=message;s.log||=[];const entry={hour:s.hour,text:message,kind:'incident'};s.log.unshift(entry);(s.popupEvents??=[]).push(entry);s.log=s.log.slice(0,8);}
-export function triggerIncident(s,id){if(s.incident)return false;const e=INCIDENTS.find(e=>e.id===id);if(!e)return false;s.incident={id:e.id,system:e.system,name:e.name,remaining:e.duration,duration:e.duration,cost:e.cost,lights:s.lights!==false};s.hull=Math.max(1,s.hull-e.damage);if(e.system==='fuel')s.fuel=Math.max(0,s.fuel-25-(e.duration/4));if(e.loss){s.cargo=Math.floor(s.cargo*(1-e.loss));s.salmon=Math.floor((s.salmon||0)*(1-e.loss));}if(['electric','navigation','steering'].includes(e.system))s.autopilot=null;if(e.system==='electric')s.lights=false;s.activity={id:(s.activity?.id||0)+1,kind:'repair'};announce(s,`${e.name}. Crew responding; repair about ${Math.ceil(e.duration)} seconds. Estimated parts ${e.cost.toLocaleString('en-US')} kr.`);return true;}
+export function triggerIncident(s,id){if(s.incident)return false;const e=INCIDENTS.find(e=>e.id===id);if(!e)return false;s.incident={id:e.id,system:e.system,name:e.name,remaining:e.duration,duration:e.duration,cost:e.cost,lights:s.lights!==false};s.hull=Math.max(1,s.hull-e.damage);if(e.system==='fuel')s.fuel=Math.max(0,s.fuel-25-(e.duration/4));if(e.loss){const lost=s.cargo-Math.floor(s.cargo*(1-e.loss));landedCrabCondition(s,lost,s.hour);landCrab(s,lost);s.salmon=Math.floor((s.salmon||0)*(1-e.loss));}if(['electric','navigation','steering'].includes(e.system))s.autopilot=null;if(e.system==='electric')s.lights=false;s.activity={id:(s.activity?.id||0)+1,kind:'repair'};announce(s,`${e.name}. Crew responding; repair about ${Math.ceil(e.duration)} seconds. Estimated parts ${e.cost.toLocaleString('en-US')} kr.`);return true;}
 export function spillDiesel(s,fraction){
  const loss=Math.round(fraction*100);
  s.fuel*=1-fraction;

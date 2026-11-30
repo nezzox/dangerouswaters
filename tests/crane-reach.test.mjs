@@ -9,3 +9,14 @@ test('a loaded crane clears the taller bridge when moving a pot out of the forec
  const pose=deckWorkPose({kind:'deploy',layout:b.hauler,elapsed:3,duration:10},s);
  assert(pose.position[1]>=14);
 });
+test('hauling stays at working height until it needs to cross the bridge to stow',async()=>{
+ const {rackPositions}=await import('../vessel-style.mjs'),idList=['boat-2-4','boat-2-5','boat-2-6','boat-4-2'];
+ for(const id of idList){
+  const b=BOATS.find(b=>b.id===id),s=createGame();s.career.boat=id;s.deck=18;
+  const slot=rackPositions(19,b).at(-1);assert(slot.x>0,b.name);
+  const position=(progress)=>deckWorkPose({kind:'haul',layout:b.hauler,elapsed:progress*40,duration:40},s).position;
+  for(const p of [.15,.25,.28,.35,.4])assert(position(p)[1]<8,b.name+' reaches over the bridge before stowing');
+  assert(position(.93)[1]>=14,b.name+' failed to clear the bridge when crossing it');
+  assert.deepEqual(position(1),[slot.x,slot.y,slot.z],b.name);
+ }
+});

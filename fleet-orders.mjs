@@ -1,5 +1,5 @@
-import {PARTS,SKILLS,boatById} from './catalog.mjs?v=0.18.101';
-import {droneRequirement,skillRank} from './career.mjs?v=0.18.101';
+import {PARTS,SKILLS,boatById} from './catalog.mjs?v=0.18.102';
+import {skillRank} from './career.mjs?v=0.18.102';
 
 const MAX_ORDERS=40;
 const catalog=new Map([...PARTS.map(p=>({...p,kind:'parts'})),...SKILLS.map(p=>({...p,kind:'skills'}))].map(p=>[p.id,p]));
@@ -11,7 +11,6 @@ export function normalizeFleetOrders(raw){
 export const vesselUpgradeRank=(career,parts,item)=>item.kind==='skills'?skillRank(career,item.key):parts[item.key]||0;
 function prerequisite(boat,career,parts,item){
  if(item.key==='nets'&&!boatById(boat.boat).salmon)return 'A salmon-capable hull is required.';
- if(item.key==='droneSurvey')return droneRequirement({career:{...career,parts}});
  if(item.key==='intelligentAutoSet'){
   if(!skillRank(career,'autoDeploy'))return 'Purchase Auto Set I first.';
   if(!parts.sonar)return 'Install a sonar before enabling Intelligent Auto Set.';
@@ -30,6 +29,7 @@ export function fleetOrderPlans(s,b){
 export function fleetOrderBlock(s,b,item,plan){
  if(!b||b.salePending)return 'Vessel unavailable.';
  if(!item)return 'Unknown item.';
+ if(item.kind==='skills'&&b.captain===null)return 'Hire a captain before ordering personal training.';
  if(b.upgradeOrders?.includes(item.id))return 'Already queued.';
  if(b.upgradeRequest?.status==='approved'&&b.upgradeRequest.itemId===item.id)return 'Already prepaid.';
  const {career,parts}=plan||fleetOrderPlans(s,b);
@@ -51,7 +51,7 @@ export function buyFleetOrders(s,b){
   for(let i=0;i<pending.length;i++){
    const item=fleetUpgradeItem(pending[i]),rank=vesselUpgradeRank(career,parts,item);
    if(rank<item.rank){
-    if(item.rank!==rank+1||prerequisite(b,career,parts,item)||!Number.isFinite(s.money)||s.money<item.price)continue;
+    if(item.kind==='skills'&&b.captain===null||item.rank!==rank+1||prerequisite(b,career,parts,item)||!Number.isFinite(s.money)||s.money<item.price)continue;
     s.money-=item.price;
     (item.kind==='parts'?parts:career.vesselSkills)[item.key]=item.rank;
     if(item.key==='racks'&&b.inventoryTracked)b.deck+=4;

@@ -1,15 +1,20 @@
-import {readSounderPlan,readSurveyArea} from './drone-survey.mjs?v=0.18.101';
-import {DEICE_SECONDS,iceLevel} from './vessel-ice.mjs?v=0.18.101';
-import {normalizePotNumbers} from './pot-numbers.mjs?v=0.18.101';
-import {boatById} from './catalog.mjs?v=0.18.101';
-import {BERTH,restoreBerth} from './harbor.mjs?v=0.18.101';
-import {migrateWorld} from './world.mjs?v=0.18.101';
-import {createGame} from './simulation.mjs?v=0.18.101';
-import {ensureCareer,vesselStats,installedVesselValue} from './career.mjs?v=0.18.101';
-import {normalizeFleetOrders} from './fleet-orders.mjs?v=0.18.101';
-import {INCIDENTS} from './incidents.mjs?v=0.18.101';
+import {readContract,readSpeciesCargo} from './harbor-contracts.mjs?v=0.18.102';
+import {STORM_SYSTEMS,normalizeSystemDamage,systemStage} from './storm-systems.mjs?v=0.18.102';
+import {normalizeCrabCondition} from './crab-condition.mjs?v=0.18.102';
+import {normalizePotDrift} from './storm-buoys.mjs?v=0.18.102';
+import {readSounderPlan} from './fleet-sounder.mjs?v=0.18.102';
+import {retiredDroneRefund,clearRetiredDrone,restoreFishingLog} from './fishing-log.mjs?v=0.18.102';
+import {DEICE_SECONDS,iceLevel} from './vessel-ice.mjs?v=0.18.102';
+import {normalizePotNumbers} from './pot-numbers.mjs?v=0.18.102';
+import {boatById} from './catalog.mjs?v=0.18.102';
+import {BERTH,restoreBerth} from './harbor.mjs?v=0.18.102';
+import {migrateWorld} from './world.mjs?v=0.18.102';
+import {createGame} from './simulation.mjs?v=0.18.102';
+import {ensureCareer,vesselStats,installedVesselValue} from './career.mjs?v=0.18.102';
+import {normalizeFleetOrders} from './fleet-orders.mjs?v=0.18.102';
+import {INCIDENTS} from './incidents.mjs?v=0.18.102';
 const numbers=(obj,keys)=>keys.every(k=>Number.isFinite(obj?.[k]));
-export function validJob(j){if(!j||!['deploy','haul','unload','undock','netSet','netHaul','deice'].includes(j.kind)||!numbers(j,['elapsed','duration','x','y'])||j.elapsed<0||j.duration<=0||j.elapsed>=j.duration)return null;if(j.kind==='unload'&&(!numbers(j,['startHeading','cargoKg','approach'])||j.approach<=0||j.approach>=j.duration))return null;if(j.kind==='haul'&&!numbers(j,['potId','catchKg']))return null;if(j.kind==='netHaul'&&!numbers(j,['netId','catchKg']))return null;if(j.kind==='undock'&&(!numbers(j,['startHeading','targetX','targetY','targetHeading'])||Math.hypot(j.targetX-j.x,j.targetY-j.y)>141||j.duration>300))return null;if(j.kind==='deice'&&(!Number.isFinite(j.initialIce)||j.initialIce<=0||j.initialIce>1||j.duration!==DEICE_SECONDS))return null;const job={...j};if(job.kind==='undock')delete job.route;if(['cargoKg','salmonKg','catchKg'].some(k=>job[k]!==undefined&&(!Number.isFinite(job[k])||job[k]<0)))return null;if(job.released&&!numbers(job.released,['x','y','at']))delete job.released;if(job.surveyTarget&&!numbers(job.surveyTarget,['x','y']))delete job.surveyTarget;if(job.kind==='unload'){delete job.route;if(!Number.isFinite(job.unloadSeconds))delete job.unloadSeconds;}return job;}
+export function validJob(j){if(!j||!['deploy','haul','unload','undock','netSet','netHaul','deice','damageRepair'].includes(j.kind)||!numbers(j,['elapsed','duration','x','y'])||j.elapsed<0||j.duration<=0||j.elapsed>=j.duration)return null;if(j.kind==='unload'&&(!numbers(j,['startHeading','cargoKg','approach'])||j.approach<=0||j.approach>=j.duration))return null;if(j.kind==='haul'&&!numbers(j,['potId','catchKg']))return null;if(j.kind==='netHaul'&&!numbers(j,['netId','catchKg']))return null;if(j.kind==='undock'&&(!numbers(j,['startHeading','targetX','targetY','targetHeading'])||Math.hypot(j.targetX-j.x,j.targetY-j.y)>141||j.duration>300))return null;if(j.kind==='deice'&&(!Number.isFinite(j.initialIce)||j.initialIce<=0||j.initialIce>1||j.duration!==DEICE_SECONDS))return null;if(j.kind==='damageRepair'&&(!Object.hasOwn(STORM_SYSTEMS,j.component)||j.duration!==STORM_SYSTEMS[j.component].repair))return null;const job={...j};if(job.kind==='undock')delete job.route;if(['cargoKg','salmonKg','catchKg'].some(k=>job[k]!==undefined&&(!Number.isFinite(job[k])||job[k]<0)))return null;if(job.released&&!numbers(job.released,['x','y','at']))delete job.released;if(job.surveyTarget&&!numbers(job.surveyTarget,['x','y']))delete job.surveyTarget;if(job.kind==='unload'){delete job.route;if(!Number.isFinite(job.unloadSeconds))delete job.unloadSeconds;}return job;}
 function restoreFleetHandoff(s){
  const c=s.career,active=s.fleetCommand;
  if(!active||typeof active.id!=='string'||!/^fleet-\d+$/.test(active.id)||c.fleet.some(b=>b.id===active.id))delete s.fleetCommand;
@@ -17,11 +22,9 @@ function restoreFleetHandoff(s){
  for(const b of c.fleet){
   b.upgradeOrders=normalizeFleetOrders(b.upgradeOrders);
   b.fleetSurvey=readSounderPlan(b.fleetSurvey);
-  b.fleetScan=readSurveyArea(b.fleetScan);
   if(!numbers(b.fleetTowTarget,['x','y']))b.fleetTowTarget=null;
   b.nets=Array.isArray(b.nets)?b.nets.filter(n=>numbers(n,['id','x','y','setAt'])).slice(0,1):[];
   for(const n of b.nets)if(Object.hasOwn(n,'towKg'))n.towKg=Number.isFinite(n.towKg)?Math.max(0,Math.min(500,n.towKg)):0;
-  b.droneSurvey=readSurveyArea(b.droneSurvey);
   if(!b.inventoryTracked)continue;
   b.deck=Number.isFinite(b.deck)?Math.max(0,Math.min(200,Math.floor(b.deck))):0;
   b.lostPots=Number.isFinite(b.lostPots)?Math.max(0,Math.min(200,Math.floor(b.lostPots))):0;
@@ -33,11 +36,29 @@ function restoreFleetHandoff(s){
  }
 }
 export function restoreSeason(raw){if(!raw||raw.version!==1||!numbers(raw,['x','y','heading','hour','money','fuel','hull','cargo','capacity','deck','nextPot','engine','hold','gear'])||!Array.isArray(raw.pots)||raw.pots.length>200||!raw.pots.every(p=>numbers(p,['x','y','id','setAt']))||Math.abs(raw.money)>1e12||raw.fuel<0||raw.fuel>1e6||raw.hull<0||raw.hull>100||raw.capacity<900||raw.capacity>1e6||raw.deck<0||raw.deck>200||raw.cargo<0||!['engine','hold','gear'].every(k=>raw[k]>=0&&raw[k]<=3))return null;
+ const droneRefund=retiredDroneRefund(raw);
  const s=ensureCareer({...createGame(),...raw,worldVersion:raw.worldVersion||0,paused:true,weatherMode:'live',realWeather:null,weatherStatus:null,throttle:0,speed:0,rudder:0,weatherOverride:null,activity:null,desiredKnots:0,lights:raw.lights!==false,deckJob:validJob(raw.deckJob),autopilot:null,skipperMission:null,autoHaulSlowing:false,autoSetSlowing:false,intelligentSetRunout:Number.isFinite(raw.intelligentSetRunout)?Math.max(0,Math.min(300,raw.intelligentSetRunout)):0,message:'Welcome back aboard.',log:[],popupEvents:[],lastHaul:null});const e=INCIDENTS.find(e=>e.id===raw.incident?.id);s.incident=e&&numbers(raw.incident,['remaining','cost'])&&raw.incident.remaining>0?{...raw.incident,system:e.system,name:e.name,remaining:Math.min(raw.incident.remaining,e.duration),cost:e.cost}:null;s.moored=null;if(raw.moored&&numbers(raw.moored,['x','y','heading'])){const berth=restoreBerth(raw.moored);if(berth){s.moored={...berth};Object.assign(s,berth);}else if(Math.hypot(raw.moored.x-61.9,raw.moored.y-79)<.1){s.moored={...BERTH};Object.assign(s,BERTH);}}
+ s.harborContract=readContract(raw.harborContract);
+ s.crabSpeciesCargo=readSpeciesCargo(raw.crabSpeciesCargo,s.cargo);
+ for(const boat of s.career.fleet)boat.crabSpeciesCargo=readSpeciesCargo(boat.crabSpeciesCargo,boat.cargo);
  restoreFleetHandoff(s);
  for(const net of s.nets)if(Object.hasOwn(net,'towKg'))net.towKg=Number.isFinite(net.towKg)?Math.max(0,Math.min(500,net.towKg)):0;
  s.ice=iceLevel(raw.ice);
- s.droneSurvey=readSurveyArea(raw.droneSurvey);
+ for(const b of [s,...s.career.fleet,...s.career.storedBoats]){
+  b.systemDamage=normalizeSystemDamage(b.systemDamage);normalizeCrabCondition(b,s.hour);
+  b.buoyStormExposure=Number.isFinite(b.buoyStormExposure)?Math.max(0,Math.min(125,b.buoyStormExposure)):0;
+  for(const p of b.pots||[])normalizePotDrift(p);
+  const repair=b.fieldRepair;
+  if(repair){b.fieldRepair=Object.hasOwn(STORM_SYSTEMS,repair.key)&&systemStage(b,repair.key)==='failed'&&Number.isFinite(repair.elapsed)&&repair.elapsed>=0&&repair.elapsed<STORM_SYSTEMS[repair.key].repair?{key:repair.key,elapsed:repair.elapsed}:null;}
+ }
+ const suspended=validJob(raw.suspendedDeckWork);
+ delete s.suspendedDeckWork;
+ if(s.deckJob?.kind==='damageRepair'){
+  if(systemStage(s,s.deckJob.component)!=='failed')s.deckJob=suspended&&['deploy','haul','netSet','netHaul'].includes(suspended.kind)?suspended:null;
+  else if(suspended&&['deploy','haul','netSet','netHaul'].includes(suspended.kind))s.suspendedDeckWork=suspended;
+ }
+ clearRetiredDrone(s);restoreFishingLog(s,raw);
+ if(droneRefund){s.money+=droneRefund;s.message=`Drone Survey retired. Refunded ${droneRefund.toLocaleString('en-US')} kr.`;s.log.push({hour:s.hour,text:s.message});}
  if(s.deckJob?.kind==='deploy'&&(s.deckJob.surveyPrep||s.deckJob.surveyTarget)){
   if(!s.deckJob.released){s.deck++;s.money+=Math.max(0,Number.isFinite(s.deckJob.baitCost)?s.deckJob.baitCost:150);s.deckJob=null;}
   else {delete s.deckJob.surveyPrep;delete s.deckJob.surveyTarget;delete s.deckJob.surveyLimit;}

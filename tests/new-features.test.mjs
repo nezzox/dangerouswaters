@@ -96,6 +96,7 @@ test('a captain can hand over an idle vessel in the same harbor',()=>{
  assert(switchOwnedBoat(s,captain.id).ok);
  assert.equal(s.career.boat,b.id);
  assert.equal(s.career.parts.sonar,1);
- assert.equal(s.career.fleet.length,0);
- assert.equal(s.career.storedBoats[0].boat,'nordvind');
+ assert.equal(s.career.fleet.length,1);
+ assert.equal(s.career.fleet[0].boat,'nordvind');
+ assert.equal(s.career.fleet[0].captain.id,captain.captain.id);
 });

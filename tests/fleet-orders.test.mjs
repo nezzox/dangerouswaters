@@ -102,7 +102,7 @@ test('a stale harbor phase or saved berth never pays at sea or while casting off
  b.castOff=null;tickFleet(s,1,waves);assert.equal(s.money,money-price('part-engine-1'));assert.equal(b.parts.engine,1);
 });
 
-test('hull skills work under AI and helm control, supersede shared baseline, and persist',()=>{
+test('personal skills follow the captain at takeover and persist separately from company training',()=>{
  let {s,b,other}=setup();
  arrive(b);
  s.career.skills.highSpeedHaul=1;
@@ -111,10 +111,11 @@ test('hull skills work under AI and helm control, supersede shared baseline, and
  assert(fleetStats(s,b).maxSpeedHauling);
  assert(!fleetStats(s,other).maxSpeedHauling);
  assert.equal(potSpeedLimit(s),7);
- assert(takeFleetCommand(s,b.id).ok);assert.equal(potSpeedLimit(s),13);
- s=restoreSeason(JSON.parse(seasonJSON(s)));assert.equal(potSpeedLimit(s),13);
+ const skipper=b.captain.id;
+ assert(takeFleetCommand(s,b.id).ok);assert.equal(potSpeedLimit(s),7);
+ s=restoreSeason(JSON.parse(seasonJSON(s)));assert.equal(potSpeedLimit(s),7);
  assert(takeFleetCommand(s,other.id).ok);assert.equal(potSpeedLimit(s),7);
- assert(fleetStats(s,s.career.fleet.find(ship=>ship.id===b.id)).maxSpeedHauling);
+ assert(fleetStats(s,s.career.fleet.find(ship=>ship.captain.id===skipper)).maxSpeedHauling);
 });
 
 

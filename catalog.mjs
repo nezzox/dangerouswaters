@@ -8,7 +8,7 @@ export const SKILL_SYSTEMS=[
  ['sort','Catch sorting','Crew',3200,'Haul/sort cycle 7% faster per rank'],
  ['repair','Damage control','Safety',6000,'Incident repairs 15% faster per rank'],
  ['fuel','Economical helm','Navigation',5000,'Fuel use reduced by 4% per rank'],
- ['crab','Crab grounds knowledge','Fishing',5500,'Unlock crab ground potential forecasts; higher ranks narrow uncertainty and add 6% yield per rank; rank IV shows migration direction; rank V reveals dense crab cores on the chart'],
+ ['crab','Crab grounds knowledge','Fishing',5500,'Unlock crab ground potential forecasts; higher ranks narrow uncertainty and add 6% yield per rank; rank IV shows migration direction'],
  ['salmon','Salmon reading','Fishing',6500,'Unlock salmon ground potential forecasts; higher ranks narrow uncertainty and add 8% yield per rank'],
  ['price','Market negotiation','Business',8000,'Catch prices +2.5% per rank'],
  ['bait','Bait preparation','Fishing',3000,'Better bait increases the crab pot fill rate by 5% per rank, up to +25%. The bonus is applied when the pot is set.'],
@@ -38,7 +38,6 @@ SKILL_SYSTEMS.push({key:'highSpeedHaul',name:'Haul at high speed',group:'Crew',b
 SKILL_SYSTEMS.push({key:'maxSpeedHauling',name:'Max Speed Hauling',group:'Crew',base:200000,maxRank:1,description:'Set and haul crab pots at up to 13 knots.'});
 SKILL_SYSTEMS.push({key:'pickupAll',name:'Pickup All Pots',group:'Automation',base:1500000,maxRank:1,description:'Requires Auto Haul. Plots a continuous working-side route through all your own pots, oldest first, and enables Auto Haul. Stops when the hold is full.'});
 // The English currency uses the game's fixed 10 SEK per USD conversion.
-PART_SYSTEMS.push({key:'droneSurvey',name:'Drone Survey',group:'Electronics',base:5000000,maxRank:1,description:'Launch a drone to highlight the strongest nearby crab area on the chart. Does not set pots.'});
 const ranks=(systems,prefix)=>systems.flatMap(d=>Array.from({length:d.maxRank||5},(_,i)=>({id:`${prefix}-${d.key}-${i+1}`,key:d.key,rank:i+1,maxRank:d.maxRank||5,name:d.maxRank===1?d.name:`${d.name} ${['I','II','III','IV','V'][i]}`,group:d.group,price:Math.round(d.base*(i+1)**2.15/100)*100,description:d.description,requires:i?`${prefix}-${d.key}-${i}`:null})));
 export const SKILLS=ranks(SKILL_SYSTEMS,'skill'),PARTS=ranks(PART_SYSTEMS,'part');
 const DESIGNS=[
