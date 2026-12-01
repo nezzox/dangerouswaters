@@ -1,6 +1,17 @@
 // Published history. Add each new release here alongside release-notes.json.
 export const releases=[
  {
+  "version": "0.18.111",
+  "notes": {
+   "en": [
+    "Propulsion wears more slowly in sustained heavy seas, giving you more time before the service warning or engine failure. Existing wear is unchanged."
+   ],
+   "sv": [
+    "Framdrivningen slits långsammare i hård sjö, så du får mer tid innan servicevarning och motorstopp. Befintligt slitage ändras inte."
+   ]
+  }
+ },
+ {
   "version": "0.18.110",
   "notes": {
    "en": [

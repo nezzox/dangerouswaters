@@ -15,10 +15,19 @@ test('waves strain loaded parts, warn before failure, never damage a sheltered v
  const s=sea(),messages=[];
  for(let i=0;i<800;i++)tickStormSystems(s,1,storm,{protection:1},true,{engine:1},(...x)=>messages.push(x));
  assert.deepEqual(s.systemDamage,undefined);
- for(let i=0;i<800;i++)tickStormSystems(s,1,storm,{protection:1},false,{engine:1},(...x)=>messages.push(x));
+ for(let i=0;i<1200;i++)tickStormSystems(s,1,storm,{protection:1},false,{engine:1},(...x)=>messages.push(x));
  assert.equal(systemStage(s,'engine'),'failed');
  assert.deepEqual(messages.map(x=>x[1]),['warning','failed']);
  assert.equal(systemStage(s,'crane'),undefined);
+});
+test('propulsion wear needs sustained heavy-sea exposure before service or failure',()=>{
+ const s=sea(),events=[];
+ const run=seconds=>{for(let i=0;i<seconds;i++)tickStormSystems(s,1,storm,{protection:1},false,{engine:1},(...x)=>events.push(x));};
+ run(720);assert.equal(systemStage(s,'engine'),undefined);
+ run(120);assert.equal(systemStage(s,'engine'),'warning');
+ run(240);assert.equal(systemStage(s,'engine'),'warning');
+ run(120);assert.equal(systemStage(s,'engine'),'failed');
+ assert.deepEqual(events,[['engine','warning'],['engine','failed']]);
 });
 test('existing storm wear persists without increasing in calm water or alongside',()=>{
  const s=sea();s.career.nextIncident=1e8;

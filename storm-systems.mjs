@@ -1,6 +1,6 @@
 // Game balance, not a physical fatigue or repair model.
 export const STORM_SYSTEMS=Object.freeze({
- engine:{name:'Propulsion',repair:55,price:42000,wearSeconds:520},
+ engine:{name:'Propulsion',repair:55,price:42000,wearSeconds:2080},
  crane:{name:'Deck crane',repair:44,price:30000,wearSeconds:390},
  winch:{name:'Pot winch',repair:33,price:22000,wearSeconds:340},
  tank:{name:'Tank circulation',repair:38,price:26000,wearSeconds:650},
