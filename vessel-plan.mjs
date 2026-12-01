@@ -1,0 +1,56 @@
+import {CATAMARAN_HULL_STATIONS,fishingHullProfile,LANDING_RAMP_HALF_WIDTH} from './vessel-profile.mjs?v=0.18.115';
+import {workLights} from './deck-effects.mjs?v=0.18.115';
+import {rackPositions} from './vessel-style.mjs?v=0.18.115';
+
+const color=rgb=>`rgb(${rgb.map(v=>Math.round(v*255)).join(',')})`;
+function outline(ctx,stations){
+ ctx.beginPath();
+ for(const [x,z] of stations)ctx.lineTo(x,z);
+ for(let i=stations.length-1;i>=0;i--)ctx.lineTo(stations[i][0],-stations[i][1]);
+ ctx.closePath();
+}
+export function drawFishingPlan(ctx,design,{deck=0,lights=false,rank=0,pose=null,activeSide=1}={}){
+ const profile=fishingHullProfile(design);if(!profile)return false;
+ const {cabin,stations,hull,trim,house}=profile;
+ ctx.save();ctx.lineJoin='round';ctx.lineWidth=.11;
+ ctx.fillStyle=color(profile.deck);ctx.strokeStyle=color(trim);
+ outline(ctx,stations);ctx.fill();ctx.stroke();
+ if(design.hullStyle==='catamaran'){
+  for(const side of [-1,1]){
+   ctx.beginPath();for(const [x,z,w] of CATAMARAN_HULL_STATIONS)ctx.lineTo(x,side*z+w*.8);
+   for(const [x,z,w] of [...CATAMARAN_HULL_STATIONS].reverse())ctx.lineTo(x,side*z-w*.8);
+   ctx.closePath();ctx.fillStyle=color(hull);ctx.fill();ctx.stroke();
+  }
+  ctx.fillStyle=color(profile.deck);ctx.fillRect(-10.2,-3.15,19.5,6.3);
+ }else if(design.hullStyle==='landing'){
+  ctx.fillStyle=color(hull);ctx.fillRect(10.65,-LANDING_RAMP_HALF_WIDTH,1.52,LANDING_RAMP_HALF_WIDTH*2);
+  ctx.strokeStyle=color(trim);ctx.beginPath();ctx.moveTo(12.15,-LANDING_RAMP_HALF_WIDTH);ctx.lineTo(12.15,LANDING_RAMP_HALF_WIDTH);ctx.stroke();
+ }
+ const {aft,bow,z,halfWidth}=cabin;
+ ctx.fillStyle=color(house);ctx.fillRect(aft,z-halfWidth,bow-aft,halfWidth*2);
+ ctx.fillStyle='#254454';ctx.fillRect(bow-.48,z-halfWidth+.12,.37,halfWidth*2-.24);
+ for(const [x,,lateral] of profile.exhausts){ctx.fillStyle='#343332';ctx.fillRect(x-.17,lateral-.16,.34,.32);}
+ ctx.fillStyle='#6d5e43';ctx.strokeStyle='#ac9564';
+ for(const {x,y,z:lateral} of rackPositions(deck,design)){
+  if(y>3.1)continue;
+  ctx.fillRect(x-.46,lateral-.42,.92,.84);ctx.strokeRect(x-.46,lateral-.42,.92,.84);
+ }
+ ctx.strokeStyle='#cc9550';ctx.lineWidth=.16;
+ for(const side of design.hauler==='both'?[-1,1]:[1]){
+  const working=activeSide===side&&pose?.craneActive;
+  const [x,,z]=working?pose.position:[-4.3,0,side*2.72];
+  ctx.beginPath();ctx.moveTo(-2,side*2.08);ctx.lineTo(x,z);ctx.stroke();
+  if(working&&pose.visible){ctx.fillStyle='#72613d';ctx.fillRect(x-.4,z-.36,.8,.72);}
+ }
+ const radius=1.6+.32*rank;
+ for(const lamp of workLights(design)){
+  const [x,,z]=lamp.origin;
+  ctx.fillStyle=lights?'#f4d395':'#5f686a';ctx.fillRect(x-.10,z-.10,.20,.20);
+  if(lights){
+   const wash=ctx.createRadialGradient(x-.32,z,.05,x-.32,z,radius);
+   wash.addColorStop(0,'rgba(250,193,111,.42)');wash.addColorStop(1,'rgba(250,193,111,0)');
+   ctx.fillStyle=wash;ctx.fillRect(x-radius-.35,z-radius,radius*2,radius*2);
+  }
+ }
+ ctx.restore();return true;
+}

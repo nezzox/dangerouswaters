@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Dangerous Waters · Twin Crane QA</title>
+<style>body{margin:0;padding:16px;background:#0b1920;color:#e3ddcf;font:15px system-ui}main{display:flex;flex-wrap:wrap;gap:12px}figure{margin:0}canvas{display:block;max-width:100%;height:auto}button{margin:4px;padding:8px}</style>
+<h1>Twin crane visual check</h1>
+<p>Isolated renderer. Port and starboard must lift the same rack slot without the opposite crane moving.</p>
+<button id="side">Switch side</button>
+<pre id="status">Preparing renderer…</pre>
+<main><figure><canvas id="scene"></canvas><figcaption>Main camera</figcaption></figure><figure><canvas id="deck" width="320" height="180"></canvas><figcaption>Live wheelhouse view</figcaption></figure></main>
+<script type="module">
+import {createScene} from '../scene.mjs?v=0.18.115';
+import {createGame} from '../simulation.mjs?v=0.18.115';
+import {boatById} from '../catalog.mjs?v=0.18.115';
+import {hasDualCranes} from '../crane-style.mjs?v=0.18.115';
+
+const canvas=document.querySelector('#scene'),deck=document.querySelector('#deck'),status=document.querySelector('#status');
+const scene=createScene(canvas,{preview:true}),gl=canvas.getContext('webgl2');
+if(!scene)throw Error('WebGL 2 unavailable');
+scene.setZoom(.55);
+const params=new URLSearchParams(location.search),b=boatById(params.get('boat')||'boat-3-1');
+if(!hasDualCranes(b))throw Error('Select a twin-crane hull');
+const s=createGame(),weather={waves:1,wind:12,windDirection:255,wavePeriod:7,front:.25,fog:.05,rain:0,temperature:5,snow:0},job={kind:'deploy',layout:b.hauler,side:params.get('side')==='-1'?-1:1,elapsed:0,duration:7};
+s.career.boat=b.id;
+Object.assign(s,{x:-32000,y:-44000,hour:11,heading:1.55,paused:false,speed:1,deck:Math.min(b.pots-1,12),deckJob:job});
+document.querySelector('#side').onclick=()=>{s.deckJob={...s.deckJob,side:-s.deckJob.side,elapsed:0};};
+const fixed=params.has('progress')?Number(params.get('progress')):null;
+let start=null,frames=0;
+function frame(now){
+ start??=now;frames++;
+ const t=(now-start)/1000,p=fixed??t/job.duration%1;
+ s.deckJob.elapsed=p*s.deckJob.duration;
+ scene.presentDeckMonitor();
+ scene.draw(s,weather,t,800,540,1,null,null,frames%3===0?deck:null);
+ status.textContent=`${b.name} · ${s.deckJob.side<0?'port':'starboard'} · ${scene.crewStatus} · GL ${gl.getError()}`;
+ status.dataset.ready='true';
+ requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>

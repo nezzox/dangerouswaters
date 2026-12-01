@@ -1,4 +1,5 @@
-import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.114';
+import {MORE_SPECIAL_CATCHES} from './special-catch-variants.mjs?v=0.18.115';
+import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.115';
 // Saved money/prices remain in legacy SEK units. Fixed game conversion: 10 SEK = 1 USD.
 // Translation is applied at the presentation boundary; save data and simulation never change language.
 let language='en';
@@ -392,6 +393,11 @@ Object.assign(sv,{'LEADERBOARD':'TOPPLISTA','WORLD ID':'VÄRLDS-ID','JOIN WORLD'
 sv['PLAYERS']='SPELARE';sv['No free harbor berth.']='Ingen ledig kajplats.';
 Object.assign(sv,{'GET UNSTUCK':'KOM LOSS','Vessel moved clear. Ready to steer.':'Båten är flyttad till fritt vatten.','No clear water nearby.':'Inget fritt vatten i närheten.','Berth occupied. Docking stopped; choose another berth.':'Kajplatsen är upptagen. Dockningen avbröts.'});
 Object.assign(sv,{
+ 'Change captain':'Byt kapten','Current captain:':'Nuvarande kapten:','Choose a replacement for':'Välj ny kapten till',
+ 'Confirm replacement':'Bekräfta kaptensbyte',
+ 'Returning with gear and catch. You can choose a replacement after unloading.':'På väg tillbaka med redskap och fångst. Du kan välja ny kapten efter lossning.',
+ 'The current captain leaves only when you confirm a replacement. Installed parts stay on the vessel.':'Den nuvarande kaptenen lämnar först när du bekräftar bytet. Installerade delar stannar på båten.',
+ 'replaces':'ersätter','as captain.':'som kapten.',
  'Captain recruitment':'Rekrytera kapten','Captain reassignment':'Flytta kapten','Choose captain':'Välj kapten',
  '← BACK TO ACQUISITION':'← TILLBAKA TILL BÅTKÖP','HIRE CAPTAIN':'ANSTÄLL KAPTEN',
  'Recruit for':'Rekrytera till','Hiring fee':'Anställningsavgift',
@@ -422,6 +428,20 @@ Object.assign(sv,{
  'Opportunist':'Opportunist','Rotates through a wider set of grounds and negotiates a better landing price.':'Varierar fiskevatten oftare och förhandlar fram bättre lossningspris.',
  'Practical':'Praktisk','Keeps a modest reserve and runs a quick working deck.':'Håller en rimlig reserv och får däcksarbetet att gå snabbt.',
  'Salmon specialist':'Laxspecialist','Searches farther out and does best aboard a salmon-capable vessel.':'Söker sig längre ut och gör bäst ifrån sig på en laxbåt.',
+});
+for(const [,name,description,,svName,svDescription] of MORE_SPECIAL_CATCHES){sv[name]=svName;sv[description]=svDescription;}
+sv['fictional collector variants. Each type has the listed chance per successfully retrieved pot (crab) or net (salmon). At most one special specimen per retrieval. No skill increases these odds.']='fiktiva samlarfångster. Varje sort har den angivna chansen per framgångsrik halning av tina (krabba) eller nät (lax). Högst ett specialfynd per halning. Inga färdigheter höjer chansen.';
+Object.assign(sv,{
+ 'Twin-hull crabber':'Krabbkatamaran','Deck barge crabber':'Krabbpråm med öppet arbetsdäck',
+ 'Side-wheelhouse crabber':'Krabbbåt med sidoplacerad styrhytt','Bow-ramp crabber':'Krabbbåt med bogramp',
+ 'Bow-first docking at service quays':'Tilläggning med fören mot servicekajen',
+ 'Moored bow-in':'Förtöjd med fören mot kajen',
+ 'Lining up bow-first':'Riktar fören mot kajen',
+ 'Berthing bow-first':'Lägger till med fören mot kajen',
+ 'Backing away from the quay':'Backar ut från kajen',
+ 'Secured bow-first. Hold empty. Ready for service.':'Förtöjd med fören mot kajen. Tomt lastrum. Klar för service.',
+ 'alternating cranes halve the pot-setting cycle':'växelvisa kranar halverar tiden att sätta en tina',
+ 'Ten sizes per vessel family. Prices include a commissioned, fueled hull.':'Tio storlekar per båtserie. Priset inkluderar en körklar, fulltankad båt.'
 });
 const lookup=new Map(Object.entries(sv).map(([key,value])=>[key.toLowerCase(),value]));
 const escape=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');

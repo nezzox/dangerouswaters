@@ -1,5 +1,5 @@
-import {REFRIGERATION_PER_RANK} from './balance.mjs?v=0.18.114';
-import {systemStage} from './storm-systems.mjs?v=0.18.114';
+import {REFRIGERATION_PER_RANK} from './balance.mjs?v=0.18.115';
+import {systemStage} from './storm-systems.mjs?v=0.18.115';
 const freshHours=5*24,fullDecayHours=10*24;
 // Coalesce catches in the same game hour, and keep only bounded data in a save.
 const maxLots=128,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));

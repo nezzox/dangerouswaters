@@ -5,7 +5,7 @@ import {STARTER,BOATS} from '../catalog.mjs';
 import {workX,deckFrame} from '../vessel-profile.mjs';
 import {identity,transform,project} from '../math3d.mjs';
 
-test('secondary view follows the actual working side of all 131 hulls',()=>{
+test('secondary view follows the actual working side of every hull',()=>{
  for(const b of [STARTER,...BOATS]){
   for(const side of b.hauler==='both'?[-1,1]:[1]){
    const camera=deckMonitorCamera(identity(),b,side);
@@ -18,6 +18,26 @@ test('secondary view follows the actual working side of all 131 hulls',()=>{
   }
   const odd=deckMonitorCamera(deckFrame(transform(14,3,-8,1,.2,.3),b),b,1);
   assert.notDeepEqual(odd.eye,deckMonitorCamera(identity(),b,1).eye,b.id);
+ }
+});
+test('an island bridge frames the starboard deck from its own off-center wheelhouse',()=>{
+ const b=BOATS.find(b=>b.hullStyle==='island');
+ const camera=deckMonitorCamera(identity(),b,1);
+ assert(camera.eye[2]>1.5);
+ const p=project(camera.vp,[-5,2,1.5],320,180);
+ assert(p.visible&&p.x>=0&&p.x<=320&&p.y>=0&&p.y<=180);
+});
+test('full-size fitted hulls keep both crane consoles and active hoists in the live view',()=>{
+ for(const b of BOATS.filter(b=>b.hullStyle)){
+  const scale=[b.length/24,1+(b.length-24)*.012,b.beam/7.6],frame=identity();
+  for(let i=0;i<3;i++)frame[5*i]=scale[i];
+  for(const side of b.hauler==='both'?[-1,1]:[1]){
+   const camera=deckMonitorCamera(frame,b,side);
+   for(const at of [[-5,1.77,side*3],[-1.7,2.85,side*2.1],[-3.1,4,side*5.6]]){
+    const p=project(camera.vp,at.map((v,i)=>v*scale[i]),320,180);
+    assert(p.visible&&p.x>=0&&p.x<=320&&p.y>=0&&p.y<=180,b.name+' '+side+' '+at);
+   }
+  }
  }
 });
 test('camera cadence is 20 fps at a 60 Hz render rate and never catches up in a burst',()=>{

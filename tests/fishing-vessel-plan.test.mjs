@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {BOATS,STARTER} from '../catalog.mjs';
+import {drawFishingPlan} from '../vessel-plan.mjs';
+
+test('Canvas fallback can draw every new hull with full equipment and anchored lights',()=>{
+ const ops=[];
+ const matrix=(method,...args)=>{assert(args.every(Number.isFinite),method);ops.push([method,...args]);};
+ const ctx={
+  save(){},restore(){},beginPath(){},closePath(){},stroke(){},fill(){},
+  lineTo(...args){matrix('line',...args);},moveTo(...args){matrix('move',...args);},
+  fillRect(...args){matrix('rect',...args);},strokeRect(...args){matrix('stroke',...args);},
+  createRadialGradient(...args){matrix('gradient',...args);return {addColorStop(){}};}
+ };
+ assert.equal(drawFishingPlan(ctx,STARTER),false);
+ const patterns=new Set();
+ for(const b of BOATS.filter(b=>b.hullStyle)){
+  ops.length=0;
+  assert.equal(drawFishingPlan(ctx,b,{deck:b.pots,lights:true,rank:5}),true,b.id);
+  assert(ops.some(x=>x[0]==='gradient'),b.id);
+  assert(ops.some(x=>x[0]==='stroke'),b.id);
+  if(b.rank===1)patterns.add(JSON.stringify(ops.slice(0,12)));
+ }
+ assert.equal(patterns.size,4);
+});

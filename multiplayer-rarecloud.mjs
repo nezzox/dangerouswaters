@@ -1,7 +1,7 @@
 // RareCloud room state; fast human vessel positions can travel peer-to-peer.
-import {rivalGear} from './rival.mjs?v=0.18.114';
-import {createHeraldInbox} from './herald.mjs?v=0.18.114';
-import {positionInterval,vesselPosition} from './multiplayer-pacing.mjs?v=0.18.114';
+import {rivalGear} from './rival.mjs?v=0.18.115';
+import {createHeraldInbox} from './herald.mjs?v=0.18.115';
+import {positionInterval,vesselPosition} from './multiplayer-pacing.mjs?v=0.18.115';
 
 const unpack=(sample,member,sentAt)=>Array.isArray(sample)&&sample.length===3&&sample.every(Number.isFinite)?
  {...member,x:sample[0],y:sample[1],heading:sample[2],positionSample:sample,sentAt}:member;

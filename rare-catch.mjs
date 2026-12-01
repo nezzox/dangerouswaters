@@ -1,3 +1,4 @@
+import {MORE_SPECIAL_CATCHES} from './special-catch-variants.mjs?v=0.18.115';
 // Fictional collector variants, not a biological species list. Prices use saved SEK units.
 const variants=[
  ['crab','Amber King','Honey-colored shell with dark amber joints.',0],
@@ -27,7 +28,7 @@ const variants=[
  ['salmon','White Leviathan','An immense ivory-colored collector salmon.',4]
 ];
 const odds=[10000,20000,40000,70000,100000],prices=[25000,60000,150000,400000,1000000],tiers=['Rare','Exceptional','Epic','Legendary','Mythic'];
-export const RARE_CATCHES=variants.map(([species,name,description,tier],i)=>Object.freeze({id:`rare-${i+1}`,species,name,description,odds:odds[tier],value:prices[tier]*10,tier:tiers[tier]}));
+export const RARE_CATCHES=[...variants,...MORE_SPECIAL_CATCHES].map(([species,name,description,tier],i)=>Object.freeze({id:`rare-${i+1}`,species,name,description,odds:odds[tier],value:prices[tier]*10,tier:tiers[tier]}));
 export const rareById=id=>RARE_CATCHES.find(r=>r.id===id)||null;
 const clean=raw=>Object.fromEntries(RARE_CATCHES.filter(r=>Number.isFinite(raw?.[r.id])&&raw[r.id]>0).map(r=>[r.id,Math.min(100000,Math.floor(raw[r.id]))]));
 export function ensureRareState(s){s.career??={};s.career.rareSeed=(s.career.rareSeed>>>0)||((s.career.seed^0xa341316c)>>>0)||1;s.career.rareCollection=clean(s.career.rareCollection);s.rareHold=clean(s.rareHold);for(const b of s.career.fleet||[])b.rareHold=clean(b.rareHold);return s;}

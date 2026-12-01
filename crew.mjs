@@ -1,7 +1,8 @@
-import {rackFootprints,potBounds} from './vessel-style.mjs?v=0.18.114';
-import {workX} from './vessel-profile.mjs?v=0.18.114';
-import {crewStations,crewAction} from './crew-stations.mjs?v=0.18.114';
-import {walkableDeck,routeOnDeck,canStand,CREW_SPACING,CABIN_DOOR} from './deck-layout.mjs?v=0.18.114';
+import {rackFootprints,potBounds} from './vessel-style.mjs?v=0.18.115';
+import {fishingHullProfile,workX} from './vessel-profile.mjs?v=0.18.115';
+import {hasDualCranes} from './crane-style.mjs?v=0.18.115';
+import {crewStations,crewAction} from './crew-stations.mjs?v=0.18.115';
+import {walkableDeck,routeOnDeck,canStand,CREW_SPACING,crewCabin} from './deck-layout.mjs?v=0.18.115';
 const jobs={
  secure:{label:'Lashing pots to transport racks',duration:12,targets:[]},
  undock:{label:'Letting go mooring lines',duration:30,targets:[[-10.8,2.8],[-3.8,2.8],[-.45,1.1]]},
@@ -17,8 +18,67 @@ const jobs={
 };
 const homes=[[-6,1.5],[-4,1.5],[-.45,1.65]];
 export function createCrew(){return {members:homes.map(([x,z],i)=>({x,z,heading:i?Math.PI:0,velocity:0,phase:i*2.1,moving:false,working:false,route:[],home:[x,z],role:i,idle:0,patrol:0,hidden:false,resting:false,restUntil:0,nextRest:65+i*22,blocked:0,sick:null,sickTime:0})),pots:8,job:null,elapsed:0,cruise:0,rough:0,nextSick:150,sickCount:0,door:0,workTime:0,label:'Deck crew standing by',lastActivity:0};}
-function assign(crew,m,target,avoid=false){if(!canStand(target[0],target[1],crew.pots,m.hidden||m.resting,crew.design||{})){let nearest=null;for(const {x,z} of walkableDeck(crew.pots,crew.design||{})){const d=Math.hypot(x-target[0],z-target[1]);if(!nearest||d<nearest.d)nearest={x,z,d};}if(nearest)target=[nearest.x,nearest.z];}m.target=target;m.route=routeOnDeck([m.x,m.z],target,crew.pots,avoid?crew.members.filter(p=>p!==m&&!p.hidden):[],m.hidden||m.resting||m.exiting,crew.design||{});m.blocked=0;}
-export function commandCrew(crew,kind,options={}){const job=jobs[kind];if(!job)return false;crew.design=options.design||crew.design||{};crew.pots=options.deck??crew.pots;const fishing=['deploy','haul','netSet','netHaul','secure'].includes(kind);let stations=fishing?crewStations(crew.design,{...options.operation,kind}):null;if(stations){if(kind==='secure')for(let i=0;i<2;i++)stations[i]={task:'watch',target:crew.members[i].home,face:null};const candidates=[];for(const p of rackFootprints(crew.pots,crew.design)){const b=potBounds(p);for(const [x,z]of [[b.max[0]+.3,p.z],[b.min[0]-.3,p.z],[p.x,b.max[2]+.3],[p.x,b.min[2]-.3]])if(canStand(x,z,crew.pots,false,crew.design)&&!stations.slice(0,2).some(s=>Math.hypot(s.target[0]-x,s.target[1]-z)<CREW_SPACING+.1))candidates.push({task:'lash',target:[x,z],face:[p.x,p.z],distance:Math.hypot(x+4,z-1.25)});}candidates.sort((a,b)=>a.distance-b.distance);const reachable=candidates.find(c=>routeOnDeck([crew.members[2].x,crew.members[2].z],c.target,crew.pots,[],false,crew.design).length);if(reachable)stations[2]=reachable;}
+function syncLayout(crew,options){
+ const design=options.design||crew.design||{},count=options.deck??crew.pots;
+ const key=[design.id,design.hullStyle,count].join('/');
+ if(crew.layoutKey===key)return;
+ const newHull=crew.design?.id!==design.id||crew.design?.hullStyle!==design.hullStyle;
+ const ready=hasDualCranes(design)&&newHull?crewStations(design,{kind:'deploy'}):null;
+ crew.layoutKey=key;crew.design=design;crew.pots=count;
+ for(const m of crew.members){
+  if(newHull){
+   const station=ready&&m.role<2?ready[m.role]:null;
+   m.home=station?.target||homes[m.role];
+   // A new hull has its own watch: stage the two operators beside their own
+   // controls rather than making them cross loaded racks during the first lift.
+   if(station&&canStand(...m.home,count,false,design)){
+    [m.x,m.z]=m.home;
+    m.heading=Math.atan2(station.face[1]-m.z,station.face[0]-m.x);
+    m.route=[];m.target=null;m.hidden=false;m.resting=false;m.exiting=false;
+   }
+  }
+  const door=m.hidden||m.resting||m.exiting;
+  if(!canStand(m.x,m.z,count,door,design)){
+   let closest=null;
+   for(const node of walkableDeck(count,design)){
+    const d=Math.hypot(m.x-node.x,m.z-node.z);
+    if((!closest||d<closest.d)&&!crew.members.some(p=>p!==m&&!p.hidden&&Math.hypot(p.x-node.x,p.z-node.z)<CREW_SPACING))closest={...node,d};
+   }
+   if(closest){m.x=closest.x;m.z=closest.z;m.route=[];m.hidden=false;}
+  }
+  if(m.target)assign(crew,m,m.target);
+ }
+}
+function assign(crew,m,target,avoid=false){
+ const people=avoid?crew.members.filter(p=>p!==m&&!p.hidden):[],door=m.hidden||m.resting||m.exiting,design=crew.design||{};
+ if(!canStand(...target,crew.pots,door,design)){
+  let nearest=null;
+  for(const {x,z} of walkableDeck(crew.pots,design)){
+   const d=Math.hypot(x-target[0],z-target[1]);
+   if((!nearest||d<nearest.d)&&people.every(p=>Math.hypot(p.x-x,p.z-z)>=CREW_SPACING+.03))nearest={x,z,d};
+  }
+  if(nearest)target=[nearest.x,nearest.z];
+ }
+ m.target=target;
+ m.route=Math.hypot(m.x-target[0],m.z-target[1])<.015?[]:routeOnDeck([m.x,m.z],target,crew.pots,people,door,design);
+ m.blocked=0;
+}
+export function commandCrew(crew,kind,options={}){
+ const job=jobs[kind];if(!job)return false;
+ syncLayout(crew,options);
+ const fishing=['deploy','haul','netSet','netHaul','secure'].includes(kind);
+ let stations=fishing?crewStations(crew.design,{...options.operation,kind}):null;
+ if(stations){
+  if(kind==='secure')for(let i=0;i<2;i++)stations[i]={task:'watch',target:crew.members[i].home,face:null};
+  const candidates=[],[lashX,lashZ]=fishingHullProfile(crew.design)?stations[2].target:[-4,1.25];
+  for(const p of rackFootprints(crew.pots,crew.design)){
+   const b=potBounds(p);
+   for(const [x,z]of [[b.max[0]+.3,p.z],[b.min[0]-.3,p.z],[p.x,b.max[2]+.3],[p.x,b.min[2]-.3]])if(canStand(x,z,crew.pots,false,crew.design)&&!stations.slice(0,2).some(s=>Math.hypot(s.target[0]-x,s.target[1]-z)<CREW_SPACING+.1))candidates.push({task:'lash',target:[x,z],face:[p.x,p.z],distance:Math.hypot(x-lashX,z-lashZ)});
+  }
+  candidates.sort((a,b)=>a.distance-b.distance);
+  const reach=crew.members[2],reachable=candidates.find(c=>routeOnDeck([reach.x,reach.z],c.target,crew.pots,[],reach.hidden||reach.resting||reach.exiting,crew.design).length);
+  if(reachable)stations[2]=reachable;
+ }
  if(kind==='deice')stations=[[-3.2,2.85,3.5],[-7.3,-2.8,-3.5],[-10.4,2.65,3.5]].map(([x,z,edge])=>({
   task:'ice',target:[workX(crew.design,x),z],face:[workX(crew.design,x-.15),edge]
  }));
@@ -26,34 +86,35 @@ export function commandCrew(crew,kind,options={}){const job=jobs[kind];if(!job)r
 function finishWork(crew){crew.securePending=!!crew.job?.live&&['deploy','haul','netHaul'].includes(crew.job.kind);crew.job=null;crew.label='Clearing the deck';for(const m of crew.members){m.working=false;m.task=null;m.face=null;assign(crew,m,m.home);}}
 
 function tick(crew,dt,waves,options){
- if(crew.layoutKey!==((options.design?.id||'')+'/'+(options.deck??crew.pots))){crew.layoutKey=(options.design?.id||'')+'/'+(options.deck??crew.pots);crew.design=options.design||{};crew.pots=options.deck??crew.pots;for(const m of crew.members){if(!m.hidden&&!canStand(m.x,m.z,crew.pots,false,crew.design)){let best=null;for(const {x,z} of walkableDeck(crew.pots,crew.design))if(!crew.members.some(p=>p!==m&&Math.hypot(p.x-x,p.z-z)<CREW_SPACING)){const d=Math.hypot(m.x-x,m.z-z);if(!best||d<best.d)best={x,z,d};}if(best){m.x=best.x;m.z=best.z;m.route=[];}}if(m.target)assign(crew,m,m.target);}}
+ syncLayout(crew,options);
+ const cabin=crewCabin(crew.design),profile=fishingHullProfile(crew.design),cabinX=x=>workX(crew.design,x);
+ const approach=cabin.faceX-.85,sickTarget=profile?[-10.6,Math.min(2.9,profile.stations[1][1]-.65)]:[-10.9,2.9];
  if(crew.job?.live&&options.operation===null)finishWork(crew);if(crew.securePending&&!options.operation){crew.securePending=false;commandCrew(crew,'secure',{design:crew.design,deck:crew.pots});}
  if(crew.job&&crew.members.slice(0,2).every(m=>m.working))for(const m of crew.members)if(m.pendingWorkTarget){const target=m.pendingWorkTarget;m.pendingWorkTarget=null;assign(crew,m,target);}
  crew.elapsed+=dt;const speed=Math.abs(options.speed||0),cruising=!crew.job&&speed>2;
- if(crew.pots!==(options.deck??crew.pots)){crew.pots=options.deck;for(const m of crew.members)if(m.target)assign(crew,m,m.target);}
  crew.cruise=cruising?crew.cruise+dt:0;crew.rough=waves>4&&speed>1&&!crew.job?crew.rough+dt:0;
  const pace=2.1*Math.min(2,options.pace||1)/(1+waves*.11);
  for(const m of crew.members){
   if(!crew.job&&!m.sick){
    if(m.hidden&&m.resting&&m.restUntil>0&&crew.elapsed>=m.restUntil){m.exiting=true;m.resting=false;assign(crew,m,m.home);}
-   if(cruising&&crew.cruise>m.nextRest&&!m.resting&&!m.hidden&&crew.members.filter(p=>p.resting).length<2&&!crew.members.some(p=>p.exiting||(p.resting&&!p.hidden))){m.resting=true;m.restUntil=0;m.nextRest=crew.cruise+120+m.role*19;assign(crew,m,[workX(crew.design,.75),CABIN_DOOR.z]);}
-   if(!m.resting&&!m.hidden&&!m.route.length){m.idle+=dt;if(m.idle>10+m.role*3){m.idle=0;m.patrol++;const stops=[[-9.5,1.5],[-4,2.5],[-.35,1.1],m.home];assign(crew,m,stops[(m.patrol+m.role)%stops.length],true);}}
+   if(cruising&&crew.cruise>m.nextRest&&!m.resting&&!m.hidden&&crew.members.filter(p=>p.resting).length<2&&!crew.members.some(p=>p.exiting||(p.resting&&!p.hidden))){m.resting=true;m.restUntil=0;m.nextRest=crew.cruise+120+m.role*19;assign(crew,m,[cabin.insideX,cabin.z]);}
+   if(!m.resting&&!m.hidden&&!m.route.length){m.idle+=dt;if(m.idle>10+m.role*3){m.idle=0;m.patrol++;const stops=[[-9.5,1.5],[-4,2.5],[cabin.faceX-.35,profile?cabin.z-.3:1.1],m.home];assign(crew,m,stops[(m.patrol+m.role)%stops.length],true);}}
   }
-  if(!crew.job&&crew.rough>=crew.nextSick&&!crew.members.some(p=>p.sick)&&!m.hidden&&!m.resting&&m.role===crew.sickCount%3){m.sick='walking';crew.sickCount++;crew.nextSick=crew.rough+240+m.role*31;assign(crew,m,[-10.9,2.9]);}
+  if(!crew.job&&crew.rough>=crew.nextSick&&!crew.members.some(p=>p.sick)&&!m.hidden&&!m.resting&&m.role===crew.sickCount%3){m.sick='walking';crew.sickCount++;crew.nextSick=crew.rough+240+m.role*31;assign(crew,m,sickTarget);}
   if(m.sick==='retching'){m.sickTime+=dt;m.heading=Math.PI/2;if(m.sickTime>=7){m.sick=null;m.sickTime=0;assign(crew,m,m.home);}}
   if(!m.route.length&&m.target&&Math.hypot(m.x-m.target[0],m.z-m.target[1])>.25){m.blocked+=dt;if(m.blocked>.65)assign(crew,m,m.target,true);}
   m.moving=false;const targetPace=m.route.length?Math.min(pace,Math.max(.35,Math.hypot(m.route.at(-1)[0]-m.x,m.route.at(-1)[1]-m.z)*2.5)):0;m.velocity+=(targetPace-m.velocity)*(1-Math.exp(-dt*6));let budget=m.velocity*dt;
-  while(m.route.length&&budget>0){if((m.resting||m.exiting)&&workX(crew.design,m.x)>-.85&&Math.abs(m.z-CABIN_DOOR.z)<.5&&crew.door<.9)break;const [x,z]=m.route[0],dx=x-m.x,dz=z-m.z,d=Math.hypot(dx,dz);if(d<.015){m.route.shift();continue;}const travel=Math.min(d,budget),nx=m.x+dx/d*travel,nz=m.z+dz/d*travel,visible=workX(crew.design,nx)<.3;
+  while(m.route.length&&budget>0){if((m.resting||m.exiting)&&cabinX(m.x)>approach&&Math.abs(m.z-cabin.z)<.5&&crew.door<.9)break;const [x,z]=m.route[0],dx=x-m.x,dz=z-m.z,d=Math.hypot(dx,dz);if(d<.015){m.route.shift();continue;}const travel=Math.min(d,budget),nx=m.x+dx/d*travel,nz=m.z+dz/d*travel,visible=cabinX(nx)<cabin.hideX;
    if(visible&&crew.members.some(p=>p!==m&&!p.hidden&&Math.hypot(p.x-nx,p.z-nz)<CREW_SPACING)){m.blocked+=dt;break;}
    if(!canStand(nx,nz,crew.pots,m.hidden||m.resting||m.exiting,crew.design||{})){m.blocked+=dt;break;}
-   const turn=Math.atan2(dz,dx)-m.heading;m.heading+=Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,dt*9);m.x=nx;m.z=nz;if(workX(crew.design,m.x)<-.9)m.exiting=false;m.hidden=!visible;m.phase+=travel*3.8;budget-=travel;m.moving=true;m.blocked=0;if(travel===d)m.route.shift();
+   const turn=Math.atan2(dz,dx)-m.heading;m.heading+=Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,dt*9);m.x=nx;m.z=nz;if(cabinX(m.x)<cabin.faceX-.9)m.exiting=false;m.hidden=!visible;m.phase+=travel*3.8;budget-=travel;m.moving=true;m.blocked=0;if(travel===d)m.route.shift();
   }
   if(m.blocked>.65&&m.target)assign(crew,m,m.target,true);
-  if(m.resting&&workX(crew.design,m.x)>.6&&!m.route.length){if(!m.hidden)m.hidden=true;if(!m.restUntil||m.restUntil<crew.elapsed)m.restUntil=crew.elapsed+40+m.role*12;}
-  if(m.sick==='walking'&&!m.route.length&&Math.hypot(m.x+10.9,m.z-2.9)<.2){m.sick='retching';m.sickTime=0;}
+  if(m.resting&&Math.abs(m.x-cabin.insideX)<.2&&Math.abs(m.z-cabin.z)<.25&&!m.route.length){if(!m.hidden)m.hidden=true;if(!m.restUntil||m.restUntil<crew.elapsed)m.restUntil=crew.elapsed+40+m.role*12;}
+  if(m.sick==='walking'&&!m.route.length&&m.target&&Math.hypot(m.x-m.target[0],m.z-m.target[1])<.2){m.sick='retching';m.sickTime=0;}
   m.working=!!crew.job&&!m.pendingWorkTarget&&!m.hidden&&!m.route.length&&!m.moving&&m.target&&Math.hypot(m.x-m.target[0],m.z-m.target[1])<.25;if(m.working)m.heading=m.face?Math.atan2(m.face[1]-m.z,m.face[0]-m.x):crew.job.kind==='repair'&&m.role===2?-Math.PI/2:Math.PI/2;
  }
- const doorWanted=crew.members.some(m=>(m.exiting||(m.resting&&m.restUntil===0))&&workX(crew.design,m.x)>-1.2&&Math.abs(m.z-CABIN_DOOR.z)<1.1);crew.door+=(Number(doorWanted)-crew.door)*(1-Math.exp(-dt*6));
+ const doorWanted=crew.members.some(m=>(m.exiting||(m.resting&&m.restUntil===0))&&cabinX(m.x)>cabin.faceX-1.2&&Math.abs(m.z-cabin.z)<1.1);crew.door+=(Number(doorWanted)-crew.door)*(1-Math.exp(-dt*6));
  if(crew.job&&crew.members.every(m=>!m.route.length&&!m.hidden)){crew.workTime+=dt;if(!crew.job.live&&crew.workTime>=crew.job.duration)finishWork(crew);}
  if(!crew.job){const resting=crew.members.filter(m=>m.hidden).length;crew.label=crew.members.some(m=>m.sick==='retching')?'A deckhand is seasick':resting?`${resting} resting in the cabin · watch on deck`:waves>3.5?'Bracing in heavy seas':'Deck crew standing by';}
 }

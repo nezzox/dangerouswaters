@@ -1,4 +1,4 @@
-import {HIGHWATER_SEARCHLIGHT,vesselExterior} from './vessel-profile.mjs?v=0.18.114';
+import {HIGHWATER_SEARCHLIGHT,vesselExterior,fishingHullProfile} from './vessel-profile.mjs?v=0.18.115';
 
 const unit=v=>{const n=Math.hypot(...v);return v.map(x=>x/n);};
 const search=(center,axis,direction,power,cone)=>({center,origin:center.map((n,i)=>n+.026*axis[i]),direction:unit(direction),power,cone});
@@ -11,7 +11,17 @@ const highwaterFloods=[-1,1].map(s=>flood([6.17,5.08,s*1.59],[5.49,4.99,s*1.59],
 const standard=[search([7.24,5.3,0],[1,0,0],[1,-.20,0],7.5,.91),
  ...[-1,1].map(s=>search([0,5.4,s*2.82],[0,0,s],[.23,-.4,s],4.7,.79)),...aftFloods];
 const highwater=[search(HIGHWATER_SEARCHLIGHT,[-1,0,0],[-1,-.20,0],7.5,.91),...highwaterFloods];
-export const workLights=design=>design?.forwardWork?highwater:standard;
+export function workLights(design){
+ const profile=fishingHullProfile(design);
+ if(!profile)return design?.forwardWork?highwater:standard;
+ const {aft,bow,z,halfWidth,sill,roof}=profile.cabin;
+ const center=[bow-.26,roof+.52,z], searchlight=search(center,[1,0,0],[1,-.28,0],7.5,.91);
+ return [searchlight,...[-1,1].map(side=>{
+  const lateral=z+side*halfWidth*.66;
+  const mount=Math.max(4.09,sill+.04);
+  return flood([aft+.02,mount,lateral],[aft-.48,mount-.07,lateral],[-1,-.8,side*.13-(profile.hullStyle==='island'?.32:0)]);
+ })];
+}
 
 export function bridgeHeights(profile){
  const compact=[1,5,8].includes(profile.family),stepped=[6,9,10,11,12,13].includes(profile.family)&&!profile.electric;
@@ -20,6 +30,8 @@ export function bridgeHeights(profile){
 }
 export function exhaustOutlets(design={}){
  if(design.powertrain==='electric')return [];
+ const fitted=fishingHullProfile(design);
+ if(fitted)return fitted.exhausts;
  const profile=vesselExterior(design);
  if(!profile)return [[.3,7.36,-1.5]];
  const {compact,top}=bridgeHeights(profile);

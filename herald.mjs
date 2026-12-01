@@ -1,6 +1,6 @@
-import {SECRET_RATE} from './sea-finds.mjs?v=0.18.114';
-import {BOATS,STARTER} from './catalog.mjs?v=0.18.114';
-import {formatMoney} from './i18n.mjs?v=0.18.114';
+import {SECRET_RATE} from './sea-finds.mjs?v=0.18.115';
+import {BOATS,STARTER} from './catalog.mjs?v=0.18.115';
+import {formatMoney} from './i18n.mjs?v=0.18.115';
 
 const boats=new Map([STARTER,...BOATS].map(b=>[b.id,b]));
 export const HERALD_PORTS={dutch:'Dutch Harbor',matthew:'St Matthew Harbor'};

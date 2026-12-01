@@ -1,13 +1,14 @@
-import {volkovPotsOnDeck} from './volkov-pots.mjs?v=0.18.114';
-import {CAPTAIN_FEE,captainOffer,finishCaptainHire,legacyCaptain,normalizeCaptain,restoreCaptainMarket,useCaptain} from './captains.mjs?v=0.18.114';
-import {iceLevel} from './vessel-ice.mjs?v=0.18.114';
-import {chooseBerth, nearestQuay, quayPoint, QUAY} from './harbor.mjs?v=0.18.114';
-import {MATTHEW_QUAY} from './world.mjs?v=0.18.114';
-import {ensureRareState,rareCount} from './rare-catch.mjs?v=0.18.114';
-import {INCIDENT_INTERVAL_SCALE,INCIDENT_SCHEDULE_VERSION,SOUNDER_MEMORY_CELLS} from './balance.mjs?v=0.18.114';
-import {SKILLS,PARTS,BOATS,SKILL_SYSTEMS,PART_SYSTEMS,boatById} from './catalog.mjs?v=0.18.114';
+import {volkovPotsOnDeck} from './volkov-pots.mjs?v=0.18.115';
+import {CAPTAIN_FEE,captainOffer,finishCaptainHire,legacyCaptain,normalizeCaptain,restoreCaptainMarket,useCaptain} from './captains.mjs?v=0.18.115';
+import {iceLevel} from './vessel-ice.mjs?v=0.18.115';
+import {chooseBerth, nearestQuay, quayPoint, restoreBerth, QUAY} from './harbor.mjs?v=0.18.115';
+import {MATTHEW_QUAY} from './world.mjs?v=0.18.115';
+import {ensureRareState,rareCount} from './rare-catch.mjs?v=0.18.115';
+import {INCIDENT_INTERVAL_SCALE,INCIDENT_SCHEDULE_VERSION,SOUNDER_MEMORY_CELLS} from './balance.mjs?v=0.18.115';
+import {SKILLS,PARTS,BOATS,SKILL_SYSTEMS,PART_SYSTEMS,boatById} from './catalog.mjs?v=0.18.115';
 const finite=(n,f=0)=>Number.isFinite(n)?n:f,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-export const inHarbor=s=>Math.hypot(s.x-160,s.y-80)<230||Math.hypot(s.x-MATTHEW_QUAY.x,s.y-MATTHEW_QUAY.y)<230;
+export const inHarbor=s=>Math.hypot(s.x-160,s.y-80)<230||Math.hypot(s.x-MATTHEW_QUAY.x,s.y-MATTHEW_QUAY.y)<230
+ ||!!(s.moored&&Math.hypot(s.x-s.moored.x,s.y-s.moored.y)<.5&&restoreBerth(s.moored,s.career?.boat??s.boat));
 export const shopReady=s=>inHarbor(s)&&(!s.career?.requiresDock||!!s.moored)&&Math.abs(s.speed)<1&&!s.deckJob&&!s.incident&&!s.tow&&!s.overboard;
 const ranks=(raw,systems)=>Object.fromEntries(systems.filter(d=>finite(raw?.[d.key])>0).map(d=>[d.key,clamp(Math.floor(raw[d.key]),0,d.maxRank||5)]));
 // Personal training supplements the company baseline; it does not add ranks twice.
@@ -57,7 +58,7 @@ export function tradeValue(s){
 }
 function vesselSnapshot(s){
  return {boat:s.career.boat,parts:{...s.career.parts},engine:s.engine,hold:s.hold,gear:s.gear,
-  capacity:s.capacity,deck:s.deck,volkovDeck:volkovPotsOnDeck(s),fuel:s.fuel,hull:s.hull,ice:iceLevel(s.ice),lostPots:s.lostPots||0,systemDamage:s.systemDamage,fishing:s.career.fishing};
+  capacity:s.capacity,deck:s.deck,nextDeploySide:s.nextDeploySide,volkovDeck:volkovPotsOnDeck(s),fuel:s.fuel,hull:s.hull,ice:iceLevel(s.ice),lostPots:s.lostPots||0,systemDamage:s.systemDamage,fishing:s.career.fishing};
 }
 function emptyVessel(s){
  return !s.cargo&&!s.salmon&&!rareCount(s)&&!s.pots.length&&!s.nets.length;
@@ -66,8 +67,8 @@ function activateVessel(s,vessel,berth){
  delete s.fleetCommand;
  const harbor=nearestQuay(s);
  const position=berth||{...quayPoint(0,-110,harbor),heading:harbor.heading};
- const {boat,parts={},skills={},engine=0,hold=0,gear=0,capacity,deck,fuel,hull,ice,lostPots=0,systemDamage={}}=vessel;
- Object.assign(s,position,{engine,hold,gear,capacity,deck,volkovDeck:volkovPotsOnDeck(vessel),fuel,hull,ice:iceLevel(ice),lostPots,systemDamage,buoyStormExposure:0,crabAges:[],crabTankHours:0,
+ const {boat,parts={},skills={},engine=0,hold=0,gear=0,capacity,deck,nextDeploySide=1,fuel,hull,ice,lostPots=0,systemDamage={}}=vessel;
+ Object.assign(s,position,{engine,hold,gear,capacity,deck,nextDeploySide,volkovDeck:volkovPotsOnDeck(vessel),fuel,hull,ice:iceLevel(ice),lostPots,systemDamage,buoyStormExposure:0,crabAges:[],crabTankHours:0,
   speed:0,desiredKnots:0,throttle:0,rudder:0,autopilot:null,skipperMission:null,
   intelligentSetRunout:0,moored:berth?{...berth}:null});
  const personal=s.career.vesselSkills;
@@ -129,7 +130,8 @@ export function switchOwnedBoat(s,id){
  const next=s.career.storedBoats[index]||captain;
  if(!next)return result(false,'Unknown stored vessel.');
  const berth=chooseBerth({...s,career:{...s.career,boat:next.boat}},
-  [...s.career.fleet.filter(b=>b!==captain),...(s.remotePlayers||[])]);
+  [...s.career.fleet.filter(b=>b!==captain),...(s.remotePlayers||[]),
+   ...(captain?[{...s,boat:s.career.boat}]:[])]);
  if(!berth)return result(false,'No berth available.');
  const previous={...vesselSnapshot(s),id};
  if(captain){

@@ -1,6 +1,11 @@
-import {workX} from './vessel-profile.mjs?v=0.18.114';
-export function crewStations(design={},job={}){const stern=design.hauler==='stern',side=design.hauler==='port'||design.hauler==='both'&&job.side<0?-1:1;
- const stations=[{task:'crane',target:stern?[-7.15,2.55]:[-2.3,side*2.1],face:stern?[-8.1,1.6]:[-1.7,side*2.1]}, {task:job.kind?.startsWith('net')?'net':'winch',target:job.kind?.startsWith('net')?[-7.75,.85]:stern?[-10,1.15]:[-3.8,side*2.65],face:job.kind?.startsWith('net')?[-7.75,-1]:stern?[-10,0]:[-3,side*2.7]}, {task:'lash',target:[-4,1.25],face:[-4,0]}];if(design.forwardWork){
+import {hasDualCranes,workingCraneSide} from './crane-style.mjs?v=0.18.115';
+import {workX} from './vessel-profile.mjs?v=0.18.115';
+export function crewStations(design={},job={}){const stern=design.hauler==='stern',side=workingCraneSide(design.hauler,job.side);
+ const stations=[{task:'crane',target:stern?[-7.15,2.55]:[-2.3,side*2.1],face:stern?[-8.1,1.6]:[-1.7,side*2.1]}, {task:job.kind?.startsWith('net')?'net':'winch',target:job.kind?.startsWith('net')?[-7.75,.85]:stern?[-10,1.15]:[-3.8,side*2.65],face:job.kind?.startsWith('net')?[-7.75,-1]:stern?[-10,0]:[-3,side*2.7]}, {task:'lash',target:[-4,1.25],face:[-4,0]}];
+ if(hasDualCranes(design)&&job.kind==='deploy'){
+  for(const [i,operator] of [1,-1].entries())stations[i]={task:operator===side?'crane':'watch',target:[-2.3,operator*2.1],face:[-1.7,operator*2.1]};
+ }
+ if(design.forwardWork){
   for(const station of stations){
    station.target[0]=workX(design,station.target[0]);
    station.face[0]=workX(design,station.face[0]);

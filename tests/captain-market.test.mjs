@@ -113,3 +113,31 @@ test('a captain cannot be dismissed at sea, and a stale candidate never changes 
  assert(!hireFleetCaptain(s,b.id,'not-an-offer').ok);
  assert.equal(b.captain,null);assert.equal(s.money,cash);
 });
+
+test('change captain recalls first and replaces the captain atomically only after landing',async()=>{
+ const {replaceFleetCaptain,recallFleetCaptain}=await import('../fleet.mjs');
+ let s=createGame();s.money=1e8;
+ let b=buyStaffed(s);const id=b.id,original=b.captain.id,cash=s.money;
+ Object.assign(b,{phase:'return',x:2000,y:600,cargo:180,salmon:0});
+ b.parts.winch=2;b.upgradeOrders=['part-engine-1','skill-work-1'];
+ const next=captainCandidates(s)[0];
+ assert(!replaceFleetCaptain(s,id,next.id).ok);
+ assert(recallFleetCaptain(s,id).ok);assert.equal(b.captain.id,original);
+ assert.equal(s.money,cash);
+ Object.assign(s,{x:4300,y:-5500});
+ Object.assign(b,{x:180,y:100,phase:'landing',timer:50,started:true});
+ tickFleet(s,1,{waves:0});assert.equal(b.phase,'service');assert.equal(b.cargo,0);
+ b.upgradeOrders=['part-engine-1','skill-work-1'];
+ s=reload(s);b=s.career.fleet.find(ship=>ship.id===id);
+ const balance=s.money;
+ assert(!replaceFleetCaptain(s,id,'stale').ok);assert.equal(b.captain.id,original);assert.equal(s.money,balance);
+ s.money=CAPTAIN_FEE-1;
+ assert(!replaceFleetCaptain(s,id,next.id).ok);assert.equal(b.captain.id,original);assert.equal(s.money,CAPTAIN_FEE-1);
+ s.money=balance;
+ assert(replaceFleetCaptain(s,id,next.id).ok);
+ assert.equal(b.captain.id,next.id);assert.deepEqual(b.skills,next.skills);assert.equal(b.parts.winch,2);
+ assert.deepEqual(b.upgradeOrders,['part-engine-1']);
+ assert.equal(s.money,balance-CAPTAIN_FEE);
+ assert.equal(b.pausedByCompany,false);
+ assert.equal(reload(s).career.fleet[0].captain.id,next.id);
+});

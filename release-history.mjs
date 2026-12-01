@@ -1,6 +1,23 @@
 // Published history. Add each new release here alongside release-notes.json.
 export const releases=[
  {
+  "version": "0.18.115",
+  "notes": {
+   "en": [
+    "Four new fishing vessel families: Soundcat catamarans, Breakwater barges, Islander side-wheelhouse vessels and Rampart bow-ramp vessels. Each family has ten models.",
+    "Rampart docks bow-first and reverses away from the quay before turning.",
+    "Twin-crane vessels alternate port and starboard when setting pots, cutting the crane cycle in half without changing pot spacing.",
+    "Change Captain is available directly from your fleet. There are also 50 new special catches to discover."
+   ],
+   "sv": [
+    "Fyra nya båtserier med tio modeller vardera: katamaranen Soundcat, pråmen Breakwater, Islander med hytten på sidan och Rampart med bogramp.",
+    "Rampart lägger till med fören mot kajen och backar ut innan båten svänger.",
+    "Båtar med dubbla kranar lägger varannan tina på babord och varannan på styrbord. Kranens cykeltid halveras utan att avståndet mellan tinorna ändras.",
+    "Byt kapten direkt från flottan och upptäck 50 nya specialfångster."
+   ]
+  }
+ },
+ {
   "version": "0.18.114",
   "notes": {
    "en": [

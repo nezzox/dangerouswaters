@@ -46,7 +46,7 @@ test('bent Dutch Harbor quay moves the outer berth clear and restores its old co
  const {restoreSeason,seasonJSON}=await import('../saves.mjs');
  const former={...quayPoint(68,-12),heading:BERTH.heading},outer=BERTHS[1];
  assert.deepEqual({x:outer.x,y:outer.y},quayPoint(68,-17));
- for(const boat of BOATS){
+ for(const boat of BOATS.filter(b=>!b.bowDock)){
   const s=createGame();s.career.boat=boat.id;Object.assign(s,former,{moored:former,cargo:12});
   const restored=restoreSeason(JSON.parse(seasonJSON(s)));
   assert.deepEqual(restored.moored,outer);

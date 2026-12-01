@@ -1,15 +1,55 @@
-import {HULL_STATIONS,hullWidthAt} from './fenders.mjs?v=0.18.114';
-export const insideHullWater=([x,y,z],design={})=>x>=-12&&x<=12.2&&Math.abs(z)<hullWidthAt(x,design)*(.55+.45*Math.max(0,Math.min(1,(y+1.3)/1.65)))-.035&&y>=-1.3;
+import {HULL_STATIONS,hullWidthAt,splineStation} from './fenders.mjs?v=0.18.115';
+import {fishingHullProfile,FISHING_HULL_STYLES,CATAMARAN_HULL_STATIONS} from './vessel-profile.mjs?v=0.18.115';
+
+const submergedFraction=y=>Math.max(0,Math.min(1,(y+1.3)/1.65));
+export const hullWaterKind=design=>{
+ const index=FISHING_HULL_STYLES.indexOf(design?.hullStyle);
+ return index<0?(design?.rampBow?1:0):index+2;
+};
+export function insideHullWater([x,y,z],design={}){
+ if(x < -12||x>12.2||y < -1.3)return false;
+ const profile=fishingHullProfile(design),abs=Math.abs(z),width=hullWidthAt(x,design),t=submergedFraction(y);
+ if(profile?.hullStyle==='catamaran'&&y<1.17){
+  const center=splineStation(CATAMARAN_HULL_STATIONS,x,1),half=splineStation(CATAMARAN_HULL_STATIONS,x,2)*(.62+.38*t);
+  return Math.abs(abs-center)<half-.035;
+ }
+ const keel=profile?.hullStyle==='barge'?.90:profile?.hullStyle==='catamaran'?1:profile?.stations?.length ? .78 : .55;
+ const beam=profile&&profile.hullStyle!=='catamaran'?.98:1;
+ return abs<width*(keel+(beam-keel)*t)-.035;
+}
 export const createDeckWater=()=>({port:0,starboard:0});
 // A thin draining sheet is separate from the ocean; driven only by rail overtopping.
 export function stepDeckWater(water,port,starboard,dt){dt=Math.max(0,Math.min(dt,1.5));for(const [key,excess] of [['port',port],['starboard',starboard]]){const target=Math.min(.09,Math.max(0,excess)*.055),rate=target>water[key]?4:.65;water[key]+=(target-water[key])*(1-Math.exp(-dt*rate));if(water[key]<.00001)water[key]=0;}return water;}
+
 const f=n=>Number(n).toFixed(7);
+const spline=(name,stations,component=1,minWidth=.06)=>`
+float ${name}(float x){${stations.slice(0,-1).map((row,i)=>{
+ const x=row[0],w=row[component],b=stations[i+1][0],v=stations[i+1][component],
+  before=stations[Math.max(0,i-1)],after=stations[Math.min(stations.length-1,i+2)],
+  m0=(v-before[component])/(b-before[0]),m1=(after[component]-w)/(after[0]-x);
+ return `if(x<=${f(b)}){float t=clamp((x-(${f(x)}))/${f(b-x)},0.,1.);return max(${f(minWidth)},(2.*t*t*t-3.*t*t+1.)*${f(w)}+(t*t*t-2.*t*t+t)*${f((b-x)*m0)}+(-2.*t*t*t+3.*t*t)*${f(v)}+(t*t*t-t*t)*${f((b-x)*m1)});}`;
+}).join('')}return ${f(stations.at(-1)[component])};}`;
 export const hullWaterGLSL=`uniform float uHullRamp;uniform mat4 uHullInverse;uniform vec3 uHullOrigin;uniform vec2 uDeckWater;
-float hullHalfWidth(float x){if(uHullRamp>.5&&x>=8.)return 2.7;${HULL_STATIONS.slice(0,-1).map(([x,w],i)=>{const [b,v]=HULL_STATIONS[i+1],before=HULL_STATIONS[Math.max(0,i-1)],after=HULL_STATIONS[Math.min(HULL_STATIONS.length-1,i+2)],m0=(v-before[1])/(b-before[0]),m1=(after[1]-w)/(after[0]-x);return `if(x<=${f(b)}){float t=clamp((x-(${f(x)}))/${f(b-x)},0.,1.);return max(.06,(2.*t*t*t-3.*t*t+1.)*${f(w)}+(t*t*t-2.*t*t+t)*${f((b-x)*m0)}+(-2.*t*t*t+3.*t*t)*${f(v)}+(t*t*t-t*t)*${f((b-x)*m1)});}`;}).join('')}return .06;}
+${spline('legacyHull',HULL_STATIONS)}
+${FISHING_HULL_STYLES.map(hullStyle=>spline(hullStyle+'Hull',fishingHullProfile({hullStyle}).stations)).join('')}
+${spline('demiCenter',CATAMARAN_HULL_STATIONS,1)}
+${spline('demiRadius',CATAMARAN_HULL_STATIONS,2,.055)}
+float hullHalfWidth(float x){
+ ${FISHING_HULL_STYLES.map((hullStyle,i)=>`if(uHullRamp==${i+2}.) return ${hullStyle}Hull(x);`).join('')}
+ if(uHullRamp==1.&&x>=8.)return 2.7;
+ return legacyHull(x);
+}
 vec3 hullLocalPoint(vec3 relative){return (uHullInverse*vec4(relative,0.)).xyz;}
 bool insideHullLocal(vec3 p){
- float width=hullHalfWidth(p.x)*mix(.55,1.,clamp((p.y+1.3)/1.65,0.,1.));
- return p.x>=-12.&&p.x<=12.2&&abs(p.z)<width-.035&&p.y>=-1.3;
+ float t=clamp((p.y+1.3)/1.65,0.,1.),lateral=abs(p.z);
+ float keel=uHullRamp==3.?.9:uHullRamp==2.?1.:uHullRamp>=4.?.78:.55;
+ float beam=uHullRamp>=3.?.98:1.;
+ float width=hullHalfWidth(p.x)*mix(keel,beam,t);
+ if(uHullRamp==2.&&p.y<1.17){
+  lateral=abs(lateral-demiCenter(p.x));
+  width=demiRadius(p.x)*mix(.62,1.,t);
+ }
+ return p.x>=-12.&&p.x<=12.2&&lateral<width-.035&&p.y>=-1.3;
 }
 bool insideHullWater(vec3 world){if(any(greaterThan(abs(world.xz-uHullOrigin.xz),vec2(34.))))return false;return insideHullLocal(hullLocalPoint(world-uHullOrigin));}
 float containOceanCrest(vec3 relative){
