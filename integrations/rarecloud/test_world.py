@@ -131,8 +131,8 @@ class WorldTests(unittest.TestCase):
         self.assertFalse(self.registry.update_market("ABC123",room,host))
 
     def test_rival_fishes_a_parallel_string_and_preserves_a_room_roundtrip(self):
-        from rival import Rival, TRIPS, locate
-        trip=TRIPS[0]
+        from rival import Rival, SLOT_HOURS, SLOTS, locate
+        trip=locate(0)[0]
         _,ax,ay,_=trip['pots'][0]
         _,bx,by,_=trip['pots'][2]
         from math import hypot
@@ -145,5 +145,5 @@ class WorldTests(unittest.TestCase):
         self.assertIsNone(r.advance(.35,{'owner':gear},'ABC123'))
         self.assertGreater(hypot(r.ox,r.oy),165)
         self.assertLess(hypot(r.ox,r.oy),175)
-        self.assertEqual(Rival(r.save()).wire(),r.wire())
-        self.assertIs(locate(trip['legs'][-1][0]+2)[0],TRIPS[1])
+        self.assertEqual(Rival(r.save()).wire(r.hours),r.wire(r.hours))
+        self.assertEqual(locate(SLOT_HOURS+2)[0]['id'],SLOTS[1][0])

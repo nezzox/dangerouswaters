@@ -120,23 +120,24 @@ class TransportTest(unittest.IsolatedAsyncioTestCase):
 
 
     async def test_one_rival_shared_with_private_replay_and_no_legacy_packets(self):
-        from rival import TRIPS
+        from rival import locate
         from hashlib import sha256
-        trip=TRIPS[0]
+        trip=locate(0)[0]
         legs=trip["legs"]
+        eligible={pot[3] for pot in trip["pots"][::10]}
         i=next(i for i,leg in enumerate(legs)
-               if leg[3]=="haul" and sha256(f"ABC123:0:{i}".encode()).digest()[0]<87)
+               if leg[3]=="haul" and leg[0] in eligible and sha256(f"ABC123:0:{i}".encode()).digest()[0]<87)
         start,x,y,_=legs[i-1]
         pot="5/111.22/-55.123"
         async with connect(self.url) as a,connect(self.url) as b,connect(self.url) as c:
-            await self.send(a,"join",room="ABC123",token="a"*32,key=self.key,create=True,rival=True)
+            await self.send(a,"join",room="ABC123",token="a"*32,key=self.key,create=True,rival=2)
             alice=await self.read(a,"joined")
             self.assertEqual(alice["rival"],[0,0,0])
             self.assertEqual(alice["thefts"],[])
-            await self.send(b,"join",room="ABC123",token="b"*32,key=self.key,create=False,rival=True)
+            await self.send(b,"join",room="ABC123",token="b"*32,key=self.key,create=False,rival=2)
             bob=await self.read(b,"joined")
             self.assertEqual(bob["rival"],alice["rival"])
-            await self.send(c,"join",room="ABC123",token="c"*32,key=self.key,create=False)
+            await self.send(c,"join",room="ABC123",token="c"*32,key=self.key,create=False,rival=True)
             legacy=await self.read(c,"joined")
             self.assertNotIn("rival",legacy)
             await self.send(a,"member",data=boat("Alice"))
@@ -149,8 +150,9 @@ class TransportTest(unittest.IsolatedAsyncioTestCase):
             for ws in a,b,c:
                 self.assertNotIn("rivalPots",(await self.read(ws,"member"))["data"])
             room=self.registry.rooms["ABC123"]
-            room.rival.hours=start-.1
-            room.rival.line_trip=0
+            room.market_hour=start-.1
+            room.rival.hours=45
+            room.rival.line_trip=1_000_000
             hour=room.last_leader_hour+.22
             data=boat("Alice")
             data["hour"]=hour
@@ -165,8 +167,8 @@ class TransportTest(unittest.IsolatedAsyncioTestCase):
             await self.read(a,"left")
             await self.read(c,"left")
             async with connect(self.url) as resumed:
-                await self.send(resumed,"join",room="ABC123",token="b"*32,key=self.key,create=False,rival=True)
+                await self.send(resumed,"join",room="ABC123",token="b"*32,key=self.key,create=False,rival=2)
                 payload=await self.read(resumed,"joined")
                 self.assertEqual(payload["rival"],common)
                 self.assertEqual(payload["thefts"],[pot])
-        self.assertAlmostEqual(self.registry.db.execute("SELECT hours FROM rival_clock WHERE code='ABC123'").fetchone()[0],common[0])
+        self.assertAlmostEqual(self.registry.db.execute("SELECT hours FROM rival_clock WHERE code='ABC123'").fetchone()[0],45.22)

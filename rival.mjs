@@ -1,25 +1,56 @@
-import route from './rival-route.json?v=0.18.116' with {type:'json'};
-import {boatById} from './catalog.mjs?v=0.18.116';
-import {potSetPoint} from './storm-buoys.mjs?v=0.18.116';
-import {nextPotNumber} from './pot-numbers.mjs?v=0.18.116';
+import route from './rival-route.json?v=0.18.117' with {type:'json'};
+import {boatById} from './catalog.mjs?v=0.18.117';
+import {potSetPoint} from './storm-buoys.mjs?v=0.18.117';
+import {nextPotNumber} from './pot-numbers.mjs?v=0.18.117';
 
-export const RIVAL_DESIGN={...boatById('boat-9-7'),rival:true,length:100,beam:21,roll:.62,hauler:'starboard',potCapacity:48};
+export const RIVAL_DESIGN={...boatById('boat-9-7'),rival:true,length:100,beam:21,roll:.62,hauler:'starboard',potCapacity:100};
 export const RIVAL_NAME='Viktor Volkov';
-const trips=route.trips,total=trips.reduce((sum,t)=>sum+t.legs.at(-1)[0],0);
-const cycleKg=trips.reduce((sum,t)=>sum+t.kg,0),cycleEarned=trips.reduce((sum,t)=>sum+t.kg*t.rate,0);
+const {trips,slots,slotHours}=route,tripsById=new Map(trips.map(t=>[t.id,t]));
+const history=[[0,0]];
+for(const [id,rate] of slots){
+ const [landed,earned]=history.at(-1),kg=tripsById.get(id).kg;
+ history.push([landed+kg,earned+kg*rate]);
+}
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v)),ease=t=>t*t*(3-2*t);
 const mixHeading=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t;
 const bounds=trip=>[trip.legs.findIndex(row=>row[3]==='entry'),trip.legs.findIndex(row=>row[3]==='exit')];
 
-export function rivalTrip(hours){
- const cycles=Math.floor(hours/total);let time=hours%total,index=0,landed=cycles*cycleKg,earned=cycles*cycleEarned;
- for(const trip of trips){const end=trip.legs.at(-1)[0];
-  if(time<end){const [entry,exit]=bounds(trip);return {trip,time,index:cycles*trips.length+index,entry,exit,landed,earned};}
-  time-=end;landed+=trip.kg;earned+=trip.kg*trip.rate;index++;
- }
+// The relay applies this same hotspot track before authorizing proximity events.
+const tours=new Map();
+function materializeTrip(base,ordinal){
+ if(tours.has(ordinal))return tours.get(ordinal);
+ const coreAt=time=>{
+  const hour=ordinal*slotHours+time,phase=hour/36,i=Math.floor(phase)%base.cores.length,
+    a=base.cores[i],b=base.cores[(i+1)%base.cores.length],p=ease(phase-Math.floor(phase)),wiggle=hour/175+base.id*1.7;
+  return [a[0]+(b[0]-a[0])*p+42*Math.sin(wiggle)-base.cores[0][0],a[1]+(b[1]-a[1])*p+42*Math.cos(wiggle)-base.cores[0][1]];
+ };
+ const before=base.pots[0][0],after=base.pots.at(-1)[0],pots=base.pots.map(([set,x,y,haul])=>{
+  const [dx,dy]=coreAt(set);return [set,x+dx,y+dy,haul];
+ });
+ let set=0,haul=0,returning=false;
+ const legs=base.legs.map(([time,x,y,mode])=>{
+  if(mode==='set')return [time,...pots[set++].slice(1,3),mode];
+  if(mode==='haul')returning=true;
+  if(mode==='haul')return [time,...pots[haul++].slice(1,3),mode];
+  if(!['entry','turn','soak','exit'].includes(mode))return [time,x,y,mode];
+  const sample=mode==='entry'?before:mode==='exit'?after:returning?(pots[Math.min(haul,99)][0]):clamp(time,before,after);
+  const [dx,dy]=coreAt(sample);return [time,x+dx,y+dy,mode];
+ });
+ const trip={...base,pots,legs};
+ if(tours.size>=4)tours.delete(tours.keys().next().value);
+ tours.set(ordinal,trip);return trip;
+}
+
+export function rivalTrip(hours=0){
+ hours=Number.isFinite(hours)?Math.max(0,hours):0;
+ const index=Math.floor(hours/slotHours),repeat=slots.length-2,
+  slot=index<2?index:2+(index-2)%repeat,cycles=Math.max(0,Math.floor((index-2)/repeat));
+ const [id,rate]=slots[slot],rank=3+index%2,trip=materializeTrip(tripsById.get(id),index),[entry,exit]=bounds(trip);
+ const [landed,earned]=history[slot],[totalKg,totalMoney]=history.at(-1),[initialKg,initialMoney]=history[2];
+ return {trip,time:hours%slotHours,index,entry,exit,rank,rate,landed:landed+(totalKg-initialKg)*cycles,earned:earned+(totalMoney-initialMoney)*cycles};
 }
 export function rivalPose(hours=0,ox=0,oy=0){
- const {trip,time,index,entry,exit,landed,earned}=rivalTrip(hours);
+ const {trip,time,index,entry,exit,rate,landed,earned}=rivalTrip(hours);
  const {legs,pots}=trip,i=legs.findIndex(leg=>time<leg[0]),[end,x,y,mode]=legs[i],[start,ax,ay]=legs[i-1]??[0,...route.start];
  const p=clamp((time-start)/(end-start),0,1),berth=route.berthHeading;
  const scale=['castoff','docking'].includes(mode)?ease(p):p;
@@ -36,23 +67,34 @@ export function rivalPose(hours=0,ox=0,oy=0){
  const gear=pots.flatMap(([set,x,y,haul],n)=>time>=set&&time<haul?[{id:n+1,x:x+ox,y:y+oy}]:[]);
  const working=mode==='set'||mode==='haul';
  const load=working?.48:loaded?.12:.79;
+ let deckJob=null;
+ if(working){
+  const setting=mode==='set',stamp=setting?0:3,n=pots.findIndex(pot=>pot[stamp]>time);
+  if(n>=0){
+   const workStart=Math.max(start,pots[n-1]?.[stamp]??start);
+   const completion=clamp((time-workStart)/(pots[n][stamp]-workStart),0,1);
+   const duration=32;
+   deckJob={kind:setting?'deploy':'haul',side:1,elapsed:completion*duration,duration,potId:n+1,catchKg:setting?0:trip.potKg[n]};
+  }
+ }
  return {id:'rival-volkov',name:RIVAL_NAME,ship:'Chyorny Volk',boat:RIVAL_DESIGN.id,rival:true,color:'#25272b',
   length:RIVAL_DESIGN.length,beam:RIVAL_DESIGN.beam,x:ax+(x-ax)*scale+weight*ox,y:ay+(y-ay)*scale+weight*oy,
-  heading,mode,index,landed:landed+(loaded?trip.kg:0),earned:earned+(loaded?trip.kg*trip.rate:0),pots:gear,
-  throttle:load,speed:loaded||mode==='turn-in'?0:working?4.7:8,
-  deckJob:working?{kind:mode==='set'?'deploy':'haul',side:1,elapsed:p*32,duration:32,catchKg:Math.round(trip.kg/pots.length)}:null,
+  heading,mode,index,landed:landed+(loaded?trip.kg:0),earned:earned+(loaded?trip.kg*rate:0),pots:gear,
+  throttle:load,speed:loaded||mode==='turn-in'||mode==='soak'?0:working?4.7:mode==='travel'?30*1852/3600:4.1,
+  deckJob,
   stage:i};
 }
 
 // Choose one bounded offset for the whole voyage, in a pre-validated open water
 // corridor. Follow only recognizable rows, not isolated buoys.
 export function chooseRivalLine(trip,gear){
- const [,ax,ay]=trip.pots[0],[,bx,by]=trip.pots.at(-1),d=Math.hypot(bx-ax,by-ay),fx=(bx-ax)/d,fy=(by-ay)/d;
+ const [,ax,ay]=trip.pots[0],[,bx,by]=trip.pots[9],d=Math.hypot(bx-ax,by-ay),fx=(bx-ax)/d,fy=(by-ay)/d;
  const lane=gear.map(([,x,y])=>[(x-ax)*fx+(y-ay)*fy,(y-ay)*fx-(x-ax)*fy])
   .filter(([u,v])=>u>=-100&&u<=d+100&&Math.abs(v)<=185).sort((a,b)=>a[0]-b[0]);
  for(let i=0;i<lane.length;i++)for(let j=i+1;j<lane.length;j++){
   const [a,v]=lane[i],[b,w]=lane[j];if(b-a<85||Math.abs(v-w)>Math.min(50,(b-a)*.35))continue;
   const avg=(v+w)/2,offset=avg+(avg<0?-115:115);
+  if(Math.abs(offset)>220)continue;
   return [-fy*offset,fx*offset];
  }
  return null;
@@ -85,14 +127,17 @@ export function applyRivalTheft(s,key){
 }
 export function stepSoloRival(s,elapsed,random=Math.random,allowTheft=true){
  const r=s.soloRival??=readSoloRival();
- const previous=rivalPose(r.hours,r.ox,r.oy);
- r.hours+=Math.min(.5,Math.max(0,elapsed));
- const after=rivalTrip(r.hours),entryAt=after.trip.legs[after.entry-1][0];
- if(after.index!==r.lineTrip&&after.time>=entryAt){r.lineTrip=after.index;const offset=chooseRivalLine(after.trip,rivalGear(s));[r.ox,r.oy]=offset||[0,0];}
- else if(after.index!==r.lineTrip){r.ox=0;r.oy=0;}
- const current=rivalPose(r.hours,r.ox,r.oy);
- // One lottery per sampled haul leg, never a fresh chance every frame.
- if(allowTheft&&current.mode==='haul'&&current.stage!==previous.stage&&r.hours-r.lastTheft>=30&&random()<.34){
+ const market=Math.max(0,s.crabMarketHour??s.worldHour??s.hour),delta=clamp(elapsed,0,.5);
+ const previous=rivalPose(Math.max(0,market-delta),r.ox,r.oy);
+ r.hours+=delta;
+ const after=rivalTrip(market),entryAt=after.trip.legs[after.entry-1][0],lineTrip=1e6+after.index;
+ if(lineTrip!==r.lineTrip){
+  [r.ox,r.oy]=[0,0];
+  if(after.time>=entryAt){r.lineTrip=lineTrip;[r.ox,r.oy]=chooseRivalLine(after.trip,rivalGear(s))||[0,0];}
+ }
+ const current=rivalPose(market,r.ox,r.oy);
+ // Sample every tenth haul to preserve the original ten theft rolls per trip.
+ if(allowTheft&&current.mode==='haul'&&current.deckJob?.potId%10===1&&current.stage!==previous.stage&&r.hours-r.lastTheft>=30&&random()<.34){
   const found=rivalGear(s).filter(row=>row[3]>=1).map(([key,x,y])=>[key,Math.hypot(current.x-x,current.y-y)]).filter(([,d])=>d<160).sort((a,b)=>a[1]-b[1])[0];
   if(found&&applyRivalTheft(s,found[0]))r.lastTheft=r.hours;
  }

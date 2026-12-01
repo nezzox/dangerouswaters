@@ -1,9 +1,9 @@
-import {sounderCellCenter,forgetSounderCell} from './fishing-log.mjs?v=0.18.116';
-import {clearWater,inWorld,WORLD_BOUNDS} from './world.mjs?v=0.18.116';
-import {groundsAt} from './fishing-grounds.mjs?v=0.18.116';
-import {RARE_CATCHES,awardRareCatch} from './rare-catch.mjs?v=0.18.116';
-import {buoyFindAt,buoyFindById} from './buoy-loot.mjs?v=0.18.116';
-import {grantVolkovPot} from './volkov-pots.mjs?v=0.18.116';
+import {sounderCellCenter,forgetSounderCell} from './fishing-log.mjs?v=0.18.117';
+import {clearWater,inWorld,WORLD_BOUNDS} from './world.mjs?v=0.18.117';
+import {groundsAt} from './fishing-grounds.mjs?v=0.18.117';
+import {RARE_CATCHES,awardRareCatch} from './rare-catch.mjs?v=0.18.117';
+import {buoyFindAt,buoyFindById} from './buoy-loot.mjs?v=0.18.117';
+import {grantVolkovPot} from './volkov-pots.mjs?v=0.18.117';
 
 export const SECRET_RADIUS=1250,SECRET_RATE=2000,SEA_FIND_RANGE=80;
 const sight=950,plate={id:'nameplate',value:6500,name:{en:'Brass nameplate',sv:'Namnskylt i mässing'},description:{en:'Dutch Harbor can trace the old vessel and pays for its return.',sv:'Dutch Harbor kan spåra den gamla båten och betalar för att få tillbaka skylten.'}};

@@ -38,6 +38,10 @@ imported privately by digest; never export credentials or raw migration data
 into the game or Git. Do not disable Firebase Auth while legacy claims remain.
 The earlier client release can be restored without deleting either server's data.
 
-The rival relay requires `rival.py` and the root `rival-route.json` next to the deployed
-`world.py` and `relay.py`. Clients without the rival handshake keep the original wire
-format. One authoritative clock and theft ledger serve all upgraded players per room.
+The rival relay requires `rival.py` and the generated root `rival-route.json`
+next to `world.py` and `relay.py`. Cut these over together with the web client:
+the v2 rival handshake uses the shared market clock to choose the same third
+or fourth price-ranked ground for all clients. Older clients stay in the room
+but do not receive v2 rival poses or new theft events. Saved player seasons,
+room ownership, the rival theft cooldown and pending theft replay are preserved.
+One authoritative clock and theft ledger serve the upgraded players.

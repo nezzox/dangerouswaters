@@ -1,6 +1,19 @@
 // Published history. Add each new release here alongside release-notes.json.
 export const releases=[
  {
+  "version": "0.18.117",
+  "notes": {
+   "en": [
+    "Blinking buoys can yield 100 new finds worth $1 to $100,000. Cash them in at Dutch Harbor. The most valuable finds are the rarest.",
+    "Viktor Volkov sets 100 pots per trip in the two darkest sonar bands, targets the third- or fourth-best paying crab ground, and cruises at 30 knots between grounds."
+   ],
+   "sv": [
+    "Blinkande bojar kan ge 100 nya fynd värda mellan 1 och 100 000 dollar. Lös in dem i Dutch Harbor. De dyraste fynden är mest sällsynta.",
+    "Viktor Volkov lägger 100 tinor per tur i ekolodets två mörkaste nyanser, fiskar på platsen med tredje eller fjärde högst krabbpris och kör i 30 knop mellan områdena."
+   ]
+  }
+ },
+ {
   "version": "0.18.116",
   "notes": {
    "en": [

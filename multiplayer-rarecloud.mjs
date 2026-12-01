@@ -1,7 +1,7 @@
 // RareCloud room state; fast human vessel positions can travel peer-to-peer.
-import {rivalGear} from './rival.mjs?v=0.18.116';
-import {createHeraldInbox} from './herald.mjs?v=0.18.116';
-import {positionInterval,vesselPosition} from './multiplayer-pacing.mjs?v=0.18.116';
+import {rivalGear} from './rival.mjs?v=0.18.117';
+import {createHeraldInbox} from './herald.mjs?v=0.18.117';
+import {positionInterval,vesselPosition} from './multiplayer-pacing.mjs?v=0.18.117';
 
 const unpack=(sample,member,sentAt)=>Array.isArray(sample)&&sample.length===3&&sample.every(Number.isFinite)?
  {...member,x:sample[0],y:sample[1],heading:sample[2],positionSample:sample,sentAt}:member;
@@ -99,7 +99,7 @@ export function createRareCloudMultiplayer(presence,{url,key,Socket=globalThis.W
   room=r;status='connecting';
   opening=new Promise(resolve=>{
    r.timeout=setTimeout(()=>{if(room===r)reset();resolve(false);},18000);
-   ws.onopen=()=>{if(room===r)ws.send(JSON.stringify({type:'join',room:r.code,token:credential,create,market:true,rival:true,...(key&&{key})}));};
+   ws.onopen=()=>{if(room===r)ws.send(JSON.stringify({type:'join',room:r.code,token:credential,create,market:true,rival:2,...(key&&{key})}));};
    ws.onclose=()=>{if(room===r){room=null;opening=null;if(status!=='not-found')status='offline';peers=[];dispose(r);}if(!r.following)resolve(false);};
    ws.onmessage=ev=>{
     if(epoch!==generation||room!==r||typeof ev.data!=='string'||ev.data.length>13_000_000)return;

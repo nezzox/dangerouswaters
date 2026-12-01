@@ -77,7 +77,7 @@ async def start(host,port,registry,stage_key,origins=None,verify_owner=None,publ
             create=first.get("create",False)
             credential=first.get("token")
             wants_market=first.get("market") is True
-            wants_rival=first.get("rival") is True
+            wants_rival=first.get("rival") == 2
             legacy_uid=None
             if create is True and registry.pending(code):
                 if verify_owner and isinstance(first.get("legacyToken"),str):
@@ -110,7 +110,7 @@ async def start(host,port,registry,stage_key,origins=None,verify_owner=None,publ
             if wants_rival:
                 rival_sockets.add(ws)
                 room.rival_enabled.add(uid)
-                rival_join=dict(rival=room.rival.wire(),thefts=registry.stolen(code,uid))
+                rival_join=dict(rival=room.rival.wire(room.market_hour),thefts=registry.stolen(code,uid))
             await send(ws,"joined",id=uid,host=room.host,members=room.snapshot(),positions=room.positions,marketHour=room.market_hour,**rival_join)
             throttle,size_allowance,last=36.0,1024*1024,time.monotonic()
             async for raw in ws:
@@ -134,7 +134,7 @@ async def start(host,port,registry,stage_key,origins=None,verify_owner=None,publ
                         if registry.update_market(code,room,uid):
                             theft=registry.advance_rival(code,room,room.market_hour-(previous if previous is not None else room.market_hour))
                             if room.rival_enabled:
-                                await broadcast(code,"rival",rival_only=True,data=room.rival.wire())
+                                await broadcast(code,"rival",rival_only=True,data=room.rival.wire(room.market_hour))
                             if theft:
                                 owner,pot=theft
                                 target_ws=sockets.get((code,owner))

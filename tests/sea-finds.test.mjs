@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame,step,dock,handlePot,beginSeaFindRecovery} from '../simulation.mjs';
 import {seaFindCatchRate,seaFindGroundAt,trackSeaFindGround,tickSeaFinds,resolveSeaFind,takeSeaFindPayments} from '../sea-finds.mjs';
+import {BUOY_FINDS} from '../buoy-loot.mjs';
 import {addCrabCatch,crabHoldValue} from '../catch-value.mjs';
 import {potCatchAt} from '../pot-soak.mjs';
 import {restoreSeason,seasonJSON} from '../saves.mjs';
@@ -56,17 +57,25 @@ test('logbook generates different unmarked open-water grounds from the recorded 
  for(const s of [a,b]){assert(beginSeaFindRecovery(s));for(let i=0;s.deckJob&&i<200;i++)step(s,1,()=>1);assert.equal(s.seaFinds.last.kind,'logbook');assert(s.seaFinds.ground);}
  assert.notDeepEqual(a.seaFinds.ground,b.seaFinds.ground);
 });
-test('the marked-pot route can yield all 20 small finds, including junk, and a Volkov buoy grants one pot',()=>{
- const ids=new Set();
- for(let i=0;i<20;i++){
-  const s=boat();buoy(s,'marked',.28+.72*(i+.5)/20);
+test('all 120 marked buoy finds are recoverable by crane and paid once in Dutch Harbor',()=>{
+ const total=BUOY_FINDS.reduce((n,f)=>n+f.weight,0);let span=0;
+ for(const f of BUOY_FINDS){
+  let s=boat();buoy(s,'marked',.28+.72*(span+f.weight/2)/total);span+=f.weight;
   assert(beginSeaFindRecovery(s));
-  const result=resolveSeaFind(s);
-  assert.equal(result.kind,'item');ids.add(result.id);
-  if(i===0){assert.equal(result.id,'old-shoe');assert.equal(takeSeaFindPayments(s),0);}
-  assert.equal(resolveSeaFind(s),null);
+  for(let i=0;s.deckJob&&i<200;i++)step(s,1,()=>1);
+  assert.equal(s.seaFinds.last.kind,'item');assert.equal(s.seaFinds.last.id,f.id);
+  s=restoreSeason(JSON.parse(seasonJSON(s)));s.paused=false;
+  assert.equal(s.seaFinds.last.id,f.id);assert.equal(resolveSeaFind(s),null);
+  Object.assign(s,{x:180,y:100,speed:0,throttle:0,desiredKnots:0});
+  const balance=s.money;
+  dock(s);assert.equal(s.deckJob?.kind,'unload');
+  for(let i=0;s.deckJob&&i<400;i++)step(s,1,()=>1);
+  assert(s.moored);assert.equal(s.money-balance,f.value,f.id);
+  if(f.value)assert.equal(s.seaFinds.last,null);
+  assert.equal(takeSeaFindPayments(s),0);
  }
- assert.equal(ids.size,20);
+});
+test('a Volkov buoy still grants one specialist pot',()=>{
  const s=boat();buoy(s,'volkov');assert(beginSeaFindRecovery(s));
  assert.equal(resolveSeaFind(s).kind,'volkov');assert.equal(s.deck,9);assert.equal(s.volkovDeck,1);
 });

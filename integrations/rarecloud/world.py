@@ -192,7 +192,7 @@ class Registry:
     def advance_rival(self,code,room,delta):
         if not room.rival_enabled:
             return None
-        theft = room.rival.advance(delta,room.rival_gear,code)
+        theft = room.rival.advance(delta,room.rival_gear,code,room.market_hour)
         with self.db:
             if theft:
                 uid, key = theft
