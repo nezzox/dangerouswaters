@@ -1,5 +1,5 @@
-import {PARTS,SKILLS,boatById} from './catalog.mjs?v=0.18.112';
-import {skillRank,upgradePrerequisite} from './career.mjs?v=0.18.112';
+import {PARTS,SKILLS,boatById} from './catalog.mjs?v=0.18.113';
+import {skillRank,upgradePrerequisite} from './career.mjs?v=0.18.113';
 
 const MAX_ORDERS=40;
 const catalog=new Map([...PARTS.map(p=>({...p,kind:'parts'})),...SKILLS.map(p=>({...p,kind:'skills'}))].map(p=>[p.id,p]));

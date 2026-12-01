@@ -1,4 +1,4 @@
-import {upgradeBenefit} from './upgrade-benefits.mjs?v=0.18.112';
+import {upgradeBenefit} from './upgrade-benefits.mjs?v=0.18.113';
 // Most disciplines/systems have five ranks; intelligent automation is a separate single purchase.
 export const SKILL_SYSTEMS=[
  ['autoDeploy','Automatic pot setting','Automation',4500],
@@ -27,7 +27,7 @@ export const PART_SYSTEMS=[
  ['tank','Energy storage','Storage',12000],['hold','Insulated hold','Storage',16000],
  ['racks','Pot racks','Storage',10000],['crane','Hydraulic crane','Deck',20000],
  ['propeller','Efficient propeller','Propulsion',15000],['rudder','Rudder assembly','Propulsion',11000],
- ['sonar','Bottom sounder','Electronics',21000],['nets','Salmon net system','Deck',22000],
+ ['sonar','Bottom sounder','Electronics',21000],['sounderMemory','Autolog Memory','Electronics',12500],['nets','Salmon net system','Deck',22000],
  ['chiller','Refrigeration','Storage',24000],['pumps','Emergency pumps','Safety',15000],
  ['radio','Safety communications','Electronics',17000],['stabilizer','Roll stabilizers','Hull',25000],
  ['winch','Pot winch','Deck',18000],['freezer','Bait freezer','Storage',11000],

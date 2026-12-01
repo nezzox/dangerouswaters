@@ -1,17 +1,13 @@
-import {SECRET_RATE,seaFindCatchRate,seaFindGroundAt} from './sea-finds.mjs?v=0.18.112';
-import {landSpecies,recordSpecies} from './harbor-contracts.mjs?v=0.18.112';
-import {crabGroundAt} from './fishing-grounds.mjs?v=0.18.112';
-import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.112';
-import {geoToWorld} from './world.mjs?v=0.18.112';
+import {marketCycle,crabMarketClockHour} from './crab-market-clock.mjs?v=0.18.113';
+export {marketCycle,crabMarketHoursRemaining} from './crab-market-clock.mjs?v=0.18.113';
+import {SECRET_RATE,seaFindCatchRate,seaFindGroundAt} from './sea-finds.mjs?v=0.18.113';
+import {landSpecies,recordSpecies} from './harbor-contracts.mjs?v=0.18.113';
+import {crabGroundAt} from './fishing-grounds.mjs?v=0.18.113';
+import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.113';
+import {geoToWorld} from './world.mjs?v=0.18.113';
 const harbor=geoToWorld(-166.524,53.9034);
 // Gameplay reward for longer voyages: base rate inside 20 km, up to 5x at 1,620 km.
-const marketHours=10*24;
 const marketSpecies=Object.keys(CRAB_SPECIES);
-export function marketCycle(hour){return Math.max(0,Math.floor((Number.isFinite(hour)?hour:0)/marketHours));}
-export function crabMarketHoursRemaining(hour){
- const now=Number.isFinite(hour)?Math.max(0,hour):0;
- return (marketCycle(now)+1)*marketHours-now;
-}
 export function crabMarketRate(species,hour){
  const rank=marketSpecies.indexOf(species);
  if(rank<0)return 65;
@@ -37,10 +33,10 @@ export function crabPriceAt(point,hour=point.worldHour??point.hour??point.setAt?
 export function crabHoldValue(holder){const base=Math.max(0,holder.cargo||0)*65;return Number.isFinite(holder.crabValue)?Math.max(0,Math.min(Math.max(0,holder.cargo||0)*SECRET_RATE,holder.crabValue)):base;}
 // Quotes are gross: vessel bonuses apply, while debt and rare-catch settlement are separate.
 export function crabGroundQuote(state,ground,priceBonus=1){
- return crabPriceAt({...ground,crabSpecies:ground.species,groundId:ground.id},state.crabMarketHour??state.worldHour??state.hour)*priceBonus;
+ return crabPriceAt({...ground,crabSpecies:ground.species,groundId:ground.id},crabMarketClockHour(state))*priceBonus;
 }
 export function crabCargoQuote(state,priceBonus=1){
- const rate=state.cargo>0?crabHoldValue(state)/state.cargo:crabPriceAt({...state,secretCrab:seaFindGroundAt(state,state)},state.crabMarketHour??state.worldHour??state.hour);
+ const rate=state.cargo>0?crabHoldValue(state)/state.cargo:crabPriceAt({...state,secretCrab:seaFindGroundAt(state,state)},crabMarketClockHour(state));
  return rate*priceBonus;
 }
 export function addCrabCatch(holder,kg,point,hour){const value=crabHoldValue(holder),added=kg*crabPriceAt(point,hour);recordSpecies(holder,captureCrabSpecies(point,hour),kg,added);holder.cargo+=kg;holder.crabValue=value+added;}

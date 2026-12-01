@@ -1,9 +1,11 @@
-import {crabSounderBand,SONAR_BAND_COLORS} from './sonar-bands.mjs?v=0.18.112';
-import {inWorld,isLand} from './world.mjs?v=0.18.112';
+import {crabMarketClockHour,marketCycle} from './crab-market-clock.mjs?v=0.18.113';
+import {SOUNDER_MEMORY_CELLS} from './balance.mjs?v=0.18.113';
+import {crabSounderBand,SONAR_BAND_COLORS} from './sonar-bands.mjs?v=0.18.113';
+import {inWorld,isLand} from './world.mjs?v=0.18.113';
 
 export const SOUNDER_CELL=32,SOUNDER_REFRESH_HOURS=.15;
 export const FISHING_PRESSURE_RECOVERY_HOURS=6*24;
-const PRESSURE_CELL=480,PRESSURE_MAX=1500,MAX_PRESSURE=1800,MAX_READINGS=3500,MAX_STRINGS=30,MAX_POINTS=100;
+const PRESSURE_CELL=480,PRESSURE_MAX=1500,MAX_PRESSURE=1800,MAX_STRINGS=30,MAX_POINTS=100;
 const clean=(n,max)=>Math.round(Math.max(0,Math.min(max,n)));
 const valid=p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y)&&inWorld(p.x,p.y);
 const finiteTime=n=>Number.isFinite(n)&&n>=0;
@@ -23,9 +25,59 @@ function clearCellKey(key,cell){
 }
 const remaining=(p,hour)=>p?p.kg*Math.max(0,1-Math.max(0,hour-p.hour)/FISHING_PRESSURE_RECOVERY_HOURS):0;
 
+const marketRoom=s=>typeof s.worldId==='string'&&/^[A-Z0-9]{6}$/.test(s.worldId)?s.worldId:null;
+const validCycle=n=>Number.isSafeInteger(n)&&n>=0;
+export function syncFishingPressureMarket(s){
+ const previous=s.fishingPressureMarket,room=marketRoom(s);
+ // On refresh, wait for the same relay's authoritative clock rather than
+ // resetting shared pressure against the player's unrelated local clock.
+ if(!Number.isFinite(s.crabMarketHour)&&room&&previous?.room===room)return previous.cycle;
+ const nextRoom=Number.isFinite(s.crabMarketHour)?room:null,cycle=marketCycle(crabMarketClockHour(s));
+ if(!previous||previous.room!==nextRoom||previous.cycle!==cycle){
+  if(previous){
+   s.fishingPressure={};
+   s.fishingPressureEpoch=((s.fishingPressureEpoch||0)+1)%1_000_000_000;
+  }
+  s.fishingPressureMarket={room:nextRoom,cycle};
+ }
+ return cycle;
+}
+export function currentSounderRecord(s,record){
+ if(!record)return false;
+ syncFishingPressureMarket(s);
+ return (record.pressureEpoch??0)===(s.fishingPressureEpoch??0);
+}
+const groundPressureCells=new WeakMap();
+const catchPressure=kg=>Math.max(.18,1-kg/1250);
+export function groundFishingPressure(s,g){
+ syncFishingPressureMarket(s);
+ const cells=s.fishingPressure;
+ if(!cells)return 1;
+ let cached=groundPressureCells.get(cells);
+ if(!cached||cached.hour!==s.hour){
+  const samples=[];
+  for(const [key,r] of Object.entries(cells)){
+   const kg=remaining(r,s.hour);if(!(kg>0))continue;
+   const [x,y]=key.split(',').map(Number);
+   samples.push({x:(x+.5)*PRESSURE_CELL,y:(y+.5)*PRESSURE_CELL,kg});
+  }
+  cached={hour:s.hour,samples};groundPressureCells.set(cells,cached);
+ }
+ const cos=Math.cos(g.angle),sin=Math.sin(g.angle);
+ let total=0;
+ for(const {x,y,kg} of cached.samples){
+  const dx=x-g.x,dy=y-g.y;
+  if(Math.abs(dx)>g.rx||Math.abs(dy)>g.rx)continue;
+  const u=(cos*dx+sin*dy)/g.rx,v=(-sin*dx+cos*dy)/g.ry;
+  if(u*u+v*v<=1)total+=kg;
+ }
+ return catchPressure(total);
+}
+
 // Stock pressure belongs to the season, including its owned AI boats. Multiplayer's
 // live overlapping-pot competition is separate from this persistent local ledger.
 export function fishingPressureMultiplier(s,p){
+ syncFishingPressureMarket(s);
  if(!s.fishingPressure)return 1;
  const {x,y}=pointOf(p),[ix,iy]=indices({x,y},PRESSURE_CELL);
  let pressure=0;
@@ -33,30 +85,55 @@ export function fishingPressureMultiplier(s,p){
   const weight=Math.max(0,1-Math.hypot(x-(a+.5)*PRESSURE_CELL,y-(b+.5)*PRESSURE_CELL)/(PRESSURE_CELL*1.35));
   if(weight)pressure+=remaining(s.fishingPressure[[a,b].join(',')],s.hour)*weight;
  }
- return Math.max(.18,1-pressure/1250);
+ return catchPressure(pressure);
 }
 export function recordFishingPressure(s,p,kg){
  if(!Number.isFinite(kg)||kg<=0||!finiteTime(s.hour))return;
  const point=pointOf(p);if(!valid(point))return;
+ syncFishingPressureMarket(s);
  const key=indices(point,PRESSURE_CELL).join(','),cells=s.fishingPressure??={};
  cells[key]={kg:Math.min(PRESSURE_MAX,remaining(cells[key],s.hour)+kg),hour:s.hour};
+ groundPressureCells.delete(cells);
  if(Object.keys(cells).length>MAX_PRESSURE)limit(cells,MAX_PRESSURE);
 }
 
+const memoryRank=value=>Number.isSafeInteger(value)?Math.max(0,Math.min(SOUNDER_MEMORY_CELLS.length-1,value)):0;
+// The private season archive retains the largest capacity previously used at the helm.
+const archiveRank=s=>Math.max(memoryRank(s.sounderMemoryLevel),memoryRank(s.career?.parts?.sounderMemory));
+export const sounderMemoryCapacity=s=>SOUNDER_MEMORY_CELLS[archiveRank(s)];
+const sounderOrder=new WeakMap();
+function orderedSounderKeys(cells){
+ let order=sounderOrder.get(cells);
+ if(!order){
+  order=new Set(Object.keys(cells).sort((a,b)=>cells[a].hour-cells[b].hour));
+  sounderOrder.set(cells,order);
+ }
+ return order;
+}
+export function sounderMemoryUsed(s){return s.sounderLog?orderedSounderKeys(s.sounderLog).size:0;}
+export function forgetSounderCell(s,key){
+ if(!s.sounderLog)return;
+ delete s.sounderLog[key];sounderOrder.get(s.sounderLog)?.delete(key);
+}
+function trimSounderArchive(s,order,max){
+ while(order.size>max)forgetSounderCell(s,order.values().next().value);
+}
 export function recordSounderTransit(s,from,measure,radius=0){
  if(!s.sonarAutolog||!s.career?.parts?.sonar||s.paused||s.moored||s.tow||s.deckJob?.kind==='undock'||s.deckJob?.kind==='unload'||!valid(s)||isLand(s.x,s.y))return;
  const meters=distance(from,s);
  if(meters<.02||meters>80||!Number.isFinite(meters))return; // ignore jumps and stationary returns
- const cells=s.sounderLog??={};let added=false;
+ syncFishingPressureMarket(s);
+ const pressureEpoch=s.fishingPressureEpoch||0,cells=s.sounderLog??={},order=orderedSounderKeys(cells);let changed=false;
  const log=p=>{
   const key=sounderCellKey(p),prior=cells[key];
   // Repeat passes may refresh an ageing record; don't resample every animation frame.
-  if((prior&&s.hour-prior.hour<SOUNDER_REFRESH_HOURS)||!valid(p)||isLand(p.x,p.y))return;
+  if((prior&&(prior.pressureEpoch??0)===pressureEpoch&&s.hour-prior.hour<SOUNDER_REFRESH_HOURS)||!valid(p)||isLand(p.x,p.y))return;
   const reading=measure(s,p);
   if(Number.isFinite(reading?.strength)){
-   added||=!prior;
+   changed=true;
    const band=Number.isInteger(reading.band)&&reading.band>=0&&reading.band<SONAR_BAND_COLORS.length?reading.band:crabSounderBand(reading.strength,p,s.worldHour??s.hour);
-   cells[key]={strength:clean(reading.strength,100),hour:s.hour,band};
+   cells[key]={strength:clean(reading.strength,100),hour:s.hour,band,...(pressureEpoch?{pressureEpoch}:{})};
+   order.delete(key);order.add(key);
   }
  };
  log({x:s.x,y:s.y});
@@ -66,7 +143,7 @@ export function recordSounderTransit(s,from,measure,radius=0){
   log({x:s.x+dx*offset,y:s.y+dy*offset});
   log({x:s.x-dx*offset,y:s.y-dy*offset});
  }
- if(added)limit(cells,MAX_READINGS);
+ if(changed){s.sounderMemoryLevel=archiveRank(s);trimSounderArchive(s,order,sounderMemoryCapacity(s));}
 }
 
 function normalizePoint(p){
@@ -116,9 +193,15 @@ export function restoreFishingLog(s,raw){
   return records;
  };
  s.fishingPressure=dictionary(raw.fishingPressure,PRESSURE_CELL,'kg',PRESSURE_MAX,MAX_PRESSURE);
- s.sounderLog=dictionary(raw.sounderLog,SOUNDER_CELL,'strength',100,MAX_READINGS);
+ const market=raw.fishingPressureMarket;
+ s.fishingPressureMarket=validCycle(market?.cycle)&&(market.room===null||typeof market.room==='string'&&/^[A-Z0-9]{6}$/.test(market.room))?{room:market.room,cycle:market.cycle}:undefined;
+ s.fishingPressureEpoch=validCycle(raw.fishingPressureEpoch)&&raw.fishingPressureEpoch<1_000_000_000?raw.fishingPressureEpoch:0;
+ s.sounderMemoryLevel=memoryRank(raw.sounderMemoryLevel);
+ s.sounderLog=dictionary(raw.sounderLog,SOUNDER_CELL,'strength',100,SOUNDER_MEMORY_CELLS.at(-1));
+ trimSounderArchive(s,orderedSounderKeys(s.sounderLog),sounderMemoryCapacity(s));
  for(const [key,record] of Object.entries(s.sounderLog)){
-  const band=raw.sounderLog[key].band;
+  const {band,pressureEpoch}=raw.sounderLog[key];
+  if(validCycle(pressureEpoch)&&pressureEpoch<1_000_000_000)record.pressureEpoch=pressureEpoch;
   if(Number.isInteger(band)&&band>=0&&band<SONAR_BAND_COLORS.length)record.band=band;
   // Old records know only the season hour; never recolor new records against today's ground.
   else record.band=crabSounderBand(record.strength,sounderCellCenter(key),record.hour);

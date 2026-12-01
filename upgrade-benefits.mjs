@@ -1,6 +1,6 @@
-import {REFRIGERATION_PER_RANK} from './balance.mjs?v=0.18.112';
-import {SONAR_GRADES} from './sonar-bands.mjs?v=0.18.112';
-import {LIGHTING_PROFILES} from './light-upgrades.mjs?v=0.18.112';
+import {REFRIGERATION_PER_RANK,SOUNDER_MEMORY_CELLS} from './balance.mjs?v=0.18.113';
+import {SONAR_GRADES} from './sonar-bands.mjs?v=0.18.113';
+import {LIGHTING_PROFILES} from './light-upgrades.mjs?v=0.18.113';
 
 // Totals at the rank shown, compared with an untrained/unmodified vessel.
 const skillRates={
@@ -66,6 +66,11 @@ export function upgradeBenefit(kind,key,rank){
   if(key==='tank')return [`+${rank*150} L diesel or kWh battery capacity.`,`+${rank*150} liter diesel eller kWh batterikapacitet.`];
   if(key==='hold')return [`+${rank*250} kg catch capacity.`,`+${rank*250} kg lastkapacitet för fångst.`];
   if(key==='racks')return [`+${rank*4} pot spaces and as many extra pots supplied.`,`+${rank*4} tinplatser och lika många extra tinor ingår.`];
+  if(key==='sounderMemory'){
+   const cells=SOUNDER_MEMORY_CELLS[rank];
+   return [`Keeps up to ${cells.toLocaleString('en-US')} chart cells in the private Autolog trail. The expanded archive stays with your season after you use it.`,
+    `Sparar upp till ${cells.toLocaleString('sv-SE')} kartrutor i det privata Autolog-spåret. Det utökade minnet följer din säsong när du har använt det.`];
+  }
   if(key==='chiller'){
    const slowdown=Math.round(rank*REFRIGERATION_PER_RANK*100);
    return add(rate(rank,[2,'sale price for ordinary catch','pris vid försäljning av vanlig fångst']),

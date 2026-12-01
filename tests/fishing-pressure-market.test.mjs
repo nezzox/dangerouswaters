@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createGame,step} from '../simulation.mjs';
+import {groundsAt,groundReport,crabHotspot,sortGroundReports} from '../fishing-grounds.mjs';
+import {fishingPressureMultiplier,groundFishingPressure,recordFishingPressure,recordSounderTransit,sounderCellKey,currentSounderRecord} from '../fishing-log.mjs';
+import {restoreSeason,seasonJSON} from '../saves.mjs';
+
+test('fishing intelligence and chart forecasts account for crab removed within a ground, without affecting salmon',()=>{
+ const s=createGame();s.hour=12;
+ const [ground,other]=groundsAt(s.hour),rank=5;
+ const report=(g,species)=>groundReport(g,species,rank,s.hour,groundFishingPressure(s,g));
+ const clean=report(ground,'crab'),cleanOther=report(other,'crab'),salmon=report(ground,'salmon');
+ for(let i=0;i<8;i++)recordFishingPressure(s,crabHotspot(ground,5,s.hour),70);
+ const depleted=report(ground,'crab');
+ assert(depleted.high<clean.high&&depleted.low<clean.low);
+ assert.deepEqual(report(other,'crab'),cleanOther);
+ assert.deepEqual(report(ground,'salmon'),salmon);
+ assert.deepEqual(sortGroundReports([{crab:depleted,id:0},{crab:clean,id:1}],'crab-potential').map(x=>x.id),[1,0]);
+ assert.deepEqual(groundReport(ground,'crab',rank,s.hour,groundFishingPressure(restoreSeason(JSON.parse(seasonJSON(s))),ground)),depleted);
+});
+test('solo pressure resets as prices turn over, while the chart trail and deployed pots remain',()=>{
+ const s=createGame();Object.assign(s,{hour:239.99,x:2007,y:600,paused:false,sonarAutolog:true,weatherOverride:'calm'});
+ s.career.parts.sonar=1;s.career.nextIncident=1e8;
+ recordFishingPressure(s,s,1100);
+ recordSounderTransit(s,{x:2000,y:600},()=>({strength:40,band:2}));
+ const key=sounderCellKey(s),reading=s.sounderLog[key];
+ assert.equal(currentSounderRecord(s,reading),true);
+ assert(fishingPressureMultiplier(s,s)<1);
+ step(s,1,()=>1);
+ assert(s.hour>=240);
+ assert.equal(fishingPressureMultiplier(s,s),1);
+ assert.deepEqual(s.fishingPressure,{});
+ assert.deepEqual(s.sounderLog[key],reading);
+ assert.equal(currentSounderRecord(s,reading),false);
+ recordFishingPressure(s,s,200);
+ assert(fishingPressureMultiplier(s,s)<1);
+});
+test('multiplayer pressure follows the shared price clock, not the player hour, including after reload',()=>{
+ const s=createGame();Object.assign(s,{hour:239.99,worldId:'ABC123',crabMarketHour:479.9,x:2007,y:600});
+ recordFishingPressure(s,s,1100);
+ const value=fishingPressureMultiplier(s,s);
+ assert(value<1);
+ s.hour=240;
+ assert(fishingPressureMultiplier(s,s)<1);
+ const resumed=restoreSeason(JSON.parse(seasonJSON(s)));
+ assert(fishingPressureMultiplier(resumed,resumed)<1);
+ resumed.crabMarketHour=479.95;
+ assert(fishingPressureMultiplier(resumed,resumed)<1);
+ resumed.crabMarketHour=480;
+ assert.equal(fishingPressureMultiplier(resumed,resumed),1);
+ assert.deepEqual(resumed.fishingPressure,{});
+});

@@ -1,4 +1,4 @@
-import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.112';
+import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.113';
 // Saved money/prices remain in legacy SEK units. Fixed game conversion: 10 SEK = 1 USD.
 // Translation is applied at the presentation boundary; save data and simulation never change language.
 let language='en';
@@ -22,6 +22,9 @@ const sv={
  "MONEY":"PENGAR",
  "WEIGHT":"VIKT",
  "Dock services":"Kajservice",
+ "Crab forecasts account for your fleet’s fishing pressure. Grounds restock and hotspot patterns refresh when crab prices change.":"Krabbprognosen räknar in fisket från dig och din flotta. Bestånden återställs och mönstret av krabbtäta fläckar förnyas när priserna ändras.",
+ "Autolog Memory":"Autolog-minne",
+ "Install Bottom sounder I first.":"Installera Ekolod I först.",
  "Bonuses show the total at that rank, compared with rank 0.":"Bonusarna visar den totala effekten på varje nivå, jämfört med nivå 0.",
  "What would you like to take care of before casting off?":"Vad vill du åtgärda innan du kastar loss?",
  "Available dock services":"Tillgängliga kajtjänster",

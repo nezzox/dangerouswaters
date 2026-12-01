@@ -1,6 +1,6 @@
-import {SONAR_GRADES} from './sonar-bands.mjs?v=0.18.112';
-import {crabAbundance} from './fishing-grounds.mjs?v=0.18.112';
-import {clearWater,inWorld} from './world.mjs?v=0.18.112';
+import {SONAR_GRADES} from './sonar-bands.mjs?v=0.18.113';
+import {crabAbundance} from './fishing-grounds.mjs?v=0.18.113';
+import {clearWater,inWorld} from './world.mjs?v=0.18.113';
 
 export const FLEET_SOUNDER_RADIUS=1592;
 const GRID=100,MIN_SPACING=80,MIN_SIGNAL=.16;
@@ -11,7 +11,7 @@ const safe=p=>valid(p)&&clearWater(p.x,p.y,45);
 
 // Rank samples of the same migrating abundance field that feeds the pot yield.
 // A signal is a relative habitat estimate, not a guaranteed catch percentage.
-export function scanSounderTargets(origin,hour,pots,allow=()=>true,spacing=MIN_SPACING,grade=5){
+export function scanSounderTargets(origin,hour,pots,allow=()=>true,spacing=MIN_SPACING,grade=5,cycle){
  if(!valid(origin)||!Number.isFinite(hour)||!Number.isInteger(pots)||pots<1)return [];
  const samples=[];
  // A captain surveys a local circuit; wider installed sonar extends coverage beyond that circuit.
@@ -20,7 +20,7 @@ export function scanSounderTargets(origin,hour,pots,allow=()=>true,spacing=MIN_S
  for(let x=-extent;x<=extent;x+=GRID)for(let y=-extent;y<=extent;y+=GRID){
   const p={x:origin.x+x,y:origin.y+y};
   if(Math.hypot(x,y)>radius||!allow(p))continue;
-  const score=crabAbundance(p.x,p.y,hour);
+  const score=crabAbundance(p.x,p.y,hour,cycle);
   if(score>=MIN_SIGNAL&&safe(p))samples.push({...p,score});
  }
  samples.sort((a,b)=>b.score-a.score||distance(a,origin)-distance(b,origin));

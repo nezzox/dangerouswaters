@@ -1,6 +1,21 @@
 // Published history. Add each new release here alongside release-notes.json.
 export const releases=[
  {
+  "version": "0.18.113",
+  "notes": {
+   "en": [
+    "Autolog Memory adds five electronics grades, expanding your private chart trail from the unchanged 3,500-cell base to as many as 15,000 cells.",
+    "Fishing Intelligence now accounts for your fishing and your fleet’s. Crab grounds restock when prices change, and each zone has one to three drifting hotspots.",
+    "Blinking buoy status, chart and recovery controls now sit with Auto Set and Auto Haul."
+   ],
+   "sv": [
+    "Autolog Memory har fem nivåer under Electronics. Grundminnet är kvar på 3 500 kartrutor och kan byggas ut till 15 000.",
+    "Fishing Intelligence räknar nu med fisket från dig och din flotta. Krabbgrunden fylls på vid prisskiftet, och varje zon har en till tre rörliga hotspots.",
+    "Bojstatus, kartknapp och bärgning ligger nu i samma kort som Auto Set och Auto Haul."
+   ]
+  }
+ },
+ {
   "version": "0.18.112",
   "notes": {
    "en": [

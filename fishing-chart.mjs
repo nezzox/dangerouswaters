@@ -1,12 +1,12 @@
-import {crabSounderBand,SONAR_BAND_COLORS} from './sonar-bands.mjs?v=0.18.112';
-import {clipChartWater} from './chart-water.mjs?v=0.18.112';
-import {SOUNDER_CELL,sounderCellCenter,saveRecentString} from './fishing-log.mjs?v=0.18.112';
-import {getLanguage,translateText} from './i18n.mjs?v=0.18.112';
+import {crabSounderBand,SONAR_BAND_COLORS} from './sonar-bands.mjs?v=0.18.113';
+import {clipChartWater} from './chart-water.mjs?v=0.18.113';
+import {SOUNDER_CELL,sounderCellCenter,saveRecentString,sounderMemoryCapacity,sounderMemoryUsed} from './fishing-log.mjs?v=0.18.113';
+import {getLanguage,translateText} from './i18n.mjs?v=0.18.113';
 
 export function initFishingChart({state,save,focus,redraw,fit}){
  const toggle=document.getElementById('sonar-autolog'),form=document.getElementById('pot-string-form'),
        name=document.getElementById('pot-string-name'),submit=document.getElementById('pot-string-save'),
-       list=document.getElementById('pot-string-list'),status=document.getElementById('pot-string-status');
+       list=document.getElementById('pot-string-list'),status=document.getElementById('pot-string-status'),memory=document.getElementById('sonar-memory');
  let lastState=null,signature='',selected=null;
  toggle.onclick=()=>{
   const s=state();if(!s.career.parts.sonar)return;
@@ -26,6 +26,11 @@ export function initFishingChart({state,save,focus,redraw,fit}){
    toggle.disabled=!s.career.parts.sonar;
    toggle.setAttribute('aria-pressed',String(on));
    toggle.textContent=translateText(on?'AUTOLOG · ON':'AUTOLOG · OFF');
+   if(memory&&!toggle.disabled){
+    const locale=sv?'sv-SE':'en-US',used=sounderMemoryUsed(s).toLocaleString(locale),capacity=sounderMemoryCapacity(s).toLocaleString(locale);
+    const text=sv?`Autolog-minne: ${used} / ${capacity} kartrutor`:`Autolog memory: ${used} / ${capacity} chart cells`;
+    if(memory.textContent!==text)memory.textContent=text;
+   }
    if(!form.closest('details').open)return;
    submit.disabled=!s.recentPotString?.length;
    const rows=s.potStrings||[],next=JSON.stringify([sv,selected,rows.map(row=>{
@@ -51,7 +56,7 @@ export function initFishingChart({state,save,focus,redraw,fit}){
   },
   draw(ctx,point,scale,width,height,dpr,chartFont){
    const s=state();
-   if(scale>=.018&&s.sounderLog&&Object.keys(s.sounderLog).length){
+   if(scale>=.018&&sounderMemoryUsed(s)){
     const size=SOUNDER_CELL*scale,half=size*.5;
     ctx.save();clipChartWater(ctx,point,width,height);
     // Warm sea-green for weak returns; richest measured passes are dark emerald.
