@@ -1,4 +1,4 @@
-import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.106';
+import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.107';
 
 const species=Object.keys(CRAB_SPECIES), ports=['dutch','matthew'];
 const cycleHours=96, premium=.30;
@@ -18,9 +18,21 @@ export function activeContract(state){
  const contract=state.harborContract;
  return contract&&state.hour<contract.deadline&&!contract.completed?contract:null;
 }
-export function acceptContract(state,port){
+export function contractCountdown(state){
+ const contract=activeContract(state);
+ if(!contract)return '';
+ const remaining=Math.ceil((contract.deadline-state.hour)*60);
+ const hours=Math.floor(remaining/60),minutes=remaining%60;
+ return hours?`${hours}h ${String(minutes).padStart(2,'0')}m`:`${minutes}m`;
+}
+export function availableContract(state,port){
  const offer=contractOffer(state,port),current=state.harborContract;
- if(!offer||activeContract(state)||current?.completed&&current.cycle===offer.cycle||offer.deadline-state.hour<6)return false;
+ if(!offer||activeContract(state)||current?.completed&&current.cycle===offer.cycle||offer.deadline-state.hour<6)return null;
+ return offer;
+}
+export function acceptContract(state,port){
+ const offer=availableContract(state,port);
+ if(!offer)return false;
  state.harborContract={...offer,delivered:0,basis:0,completed:false};return true;
 }
 export function creditContract(state,port,landing,quality=1){

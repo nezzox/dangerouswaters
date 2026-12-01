@@ -1,6 +1,19 @@
 // Published history. Add each new release here alongside release-notes.json.
 export const releases=[
  {
+  "version": "0.18.107",
+  "notes": {
+   "en": [
+    "Opening or closing Harbor Services no longer pauses an active voyage or overrides a manual pause.",
+    "Harbor Services shows a badge when a contract is ready to accept and counts down the remaining game time after you accept it."
+   ],
+   "sv": [
+    "Att öppna eller stänga Harbor Services pausar inte längre en aktiv färd och häver inte en manuell paus.",
+    "Harbor Services visar när ett hamnkontrakt går att acceptera och räknar sedan ned speltiden som är kvar."
+   ]
+  }
+ },
+ {
   "version": "0.18.106",
   "notes": {
    "en": [

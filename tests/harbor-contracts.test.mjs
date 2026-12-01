@@ -67,3 +67,31 @@ test('discarded catch cannot count towards a later contract or stay in its value
  assert.equal(s.crabSpeciesCargo.snow.kg,96);
  assert.equal(crabHoldValue(s),gross*.96);
 });
+
+test('available offer matches what can be accepted in the current cycle',async()=>{
+ const {availableContract}=await import('../harbor-contracts.mjs');
+ const s={hour:90};
+ assert.deepEqual(availableContract(s,'dutch'),contractOffer(s,'dutch'));
+ s.hour=90.01;assert.equal(availableContract(s,'dutch'),null);
+ s.hour=96;assert.equal(availableContract(s,'unknown'),null);
+ assert(acceptContract(s,'dutch'));
+ assert.equal(availableContract(s,'matthew'),null);
+ s.harborContract.completed=true;
+ assert.equal(availableContract(s,'matthew'),null);
+ s.hour=192;
+ assert.deepEqual(availableContract(s,'matthew'),contractOffer(s,'matthew'));
+});
+
+test('active contract countdown uses in-game time and disappears after expiration or completion',async()=>{
+ const {contractCountdown}=await import('../harbor-contracts.mjs'),s={hour:0};
+ assert.equal(contractCountdown(s),'');
+ assert(acceptContract(s,'dutch'));
+ assert.equal(contractCountdown(s),'96h 00m');
+ s.hour=94.5;assert.equal(contractCountdown(s),'1h 30m');
+ s.hour=95.999;assert.equal(contractCountdown(s),'1m');
+ s.hour=96;assert.equal(contractCountdown(s),'');
+ s.hour=190;assert(acceptContract(s,'matthew')===false);
+ s.hour=185;assert(acceptContract(s,'matthew'));
+ s.harborContract.completed=true;
+ assert.equal(contractCountdown(s),'');
+});

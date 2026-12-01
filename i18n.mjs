@@ -1,4 +1,4 @@
-import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.106';
+import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.107';
 // Saved money/prices remain in legacy SEK units. Fixed game conversion: 10 SEK = 1 USD.
 // Translation is applied at the presentation boundary; save data and simulation never change language.
 let language='en';
@@ -7,6 +7,9 @@ export function setLanguage(value){language=value==='sv'?'sv':'en';return langua
 export const toInternalMoney=amount=>amount*10;
 export function formatMoney(amount,locale=language){const sv=locale==='sv',n=amount/10,fraction=Math.abs(n-Math.round(n))>.000001;return new Intl.NumberFormat(sv?'sv-SE':'en-US',{style:'currency',currency:'USD',currencyDisplay:'narrowSymbol',minimumFractionDigits:fraction?2:0,maximumFractionDigits:2}).format(n);}
 const sv={
+ "Harbor Services: contract time remaining":"Hamntjänster: tid kvar på kontraktet",
+ "Contract time remaining (game time)":"Tid kvar på kontraktet (speltid)",
+ "Harbor Services: contract available":"Hamntjänster: kontrakt tillgängligt",
  "Sonar Autolog range":"Ekolodsloggens räckvidd",
  "The captain must be idle in this harbor before you take command.":"Kaptenen måste ligga i den här hamnen innan du kan ta över båten.",
  "Severe hull breach":"Allvarlig skrovskada",

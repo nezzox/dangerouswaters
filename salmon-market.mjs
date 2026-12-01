@@ -1,4 +1,4 @@
-import {crabGroundAt,salmonAbundance} from './fishing-grounds.mjs?v=0.18.106';
+import {crabGroundAt,salmonAbundance} from './fishing-grounds.mjs?v=0.18.107';
 
 // In-game prices in SEK per kg, balanced around the previous 42 kr/kg base.
 const species=[
