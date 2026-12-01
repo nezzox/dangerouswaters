@@ -1,5 +1,5 @@
-import {BOATS,STARTER} from './catalog.mjs?v=0.18.109';
-import {formatMoney} from './i18n.mjs?v=0.18.109';
+import {BOATS,STARTER} from './catalog.mjs?v=0.18.110';
+import {formatMoney} from './i18n.mjs?v=0.18.110';
 
 const boats=new Map([STARTER,...BOATS].map(b=>[b.id,b]));
 export const HERALD_PORTS={dutch:'Dutch Harbor',matthew:'St Matthew Harbor'};
@@ -8,13 +8,13 @@ const idPattern=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 export function readHerald(raw,now=Date.now()){
  if(!idPattern.test(raw?.id||'')||typeof raw.name!=='string'||!raw.name.trim()||raw.name.length>24||
     /[\x00-\x1f\x7f]/.test(raw.name)||!boats.has(raw.boat)||!Object.hasOwn(HERALD_PORTS,raw.port))return null;
- const {id,name,boat,port,crab,salmon,crabRate,gross,net,bonus,sentAt,capacity,fleet,crew}=raw;
- if(![crab,salmon,crabRate,gross,net,bonus].every(n=>Number.isFinite(n)&&n>=0&&n<=1e10)||
-    crab+salmon>2e6||(!crab&&!salmon&&!bonus)||crabRate>1400||net>gross||bonus>gross||
+ const {id,name,boat,port,crab,salmon,crabRate,gross,net,bonus,sentAt,capacity,fleet,crew,contractBonus=0}=raw;
+ if(![crab,salmon,crabRate,gross,net,bonus,contractBonus].every(n=>Number.isFinite(n)&&n>=0&&n<=1e10)||
+    crab+salmon>2e6||(!crab&&!salmon&&!bonus)||crabRate>1400||net>gross||bonus+contractBonus>gross+1e-6||(contractBonus>0&&!crab)||
     (Object.hasOwn(raw,'capacity')&&(!Number.isFinite(capacity)||capacity<900||capacity>1e6||crab+salmon>capacity))||
     (Object.hasOwn(raw,'fleet')&&fleet!==true)||(Object.hasOwn(raw,'crew')&&(!fleet||!Number.isFinite(crew)||crew<0||crew>gross-net+1e-6))||
     !Number.isFinite(sentAt)||sentAt<now-ageLimit||sentAt>now+30_000)return null;
- return {id,name,boat,port,crab,salmon,crabRate,gross,net,bonus,sentAt,...(capacity===undefined?{}:{capacity}),...(fleet?{fleet,...(crew===undefined?{}:{crew})}:{})};
+ return {id,name,boat,port,crab,salmon,crabRate,gross,net,bonus,sentAt,...(contractBonus?{contractBonus}:{}),...(capacity===undefined?{}:{capacity}),...(fleet?{fleet,...(crew===undefined?{}:{crew})}:{})};
 }
 export function createHeraldInbox(){
  let baseline=false,latest=new Map();
@@ -38,39 +38,46 @@ export function createHeraldInbox(){
    }
    latest=next;baseline=true;
   },
-  take(now=Date.now()){
-   for(const [id,issue] of pending){pending.delete(id);if(readHerald(issue,now))return issue;}
+  take(now=Date.now(),keepLocalContracts=false){
+   for(const [id,issue] of pending){pending.delete(id);if((keepLocalContracts&&issue.contractBonus)||readHerald(issue,now))return issue;}
    return null;
   },
  };
 }
 
-// A landing goes to exactly one publisher. A connected room with no peers is still solo.
+// A connected room without peers is solo. Show contract receipts locally without waiting for the relay.
 export function recordHeraldLanding(state,facts){
  if(!facts.crab&&!facts.salmon&&!facts.bonus)return;
  const issue={...facts,name:state.playerName||'Skipper'};
+ if(facts.contractBonus)issue.id=crypto.randomUUID();
+ const local=()=>{
+  (state.soloLandings??=[]).push({...issue,sentAt:Date.now()});
+  if(state.soloLandings.length>16)state.soloLandings.shift();
+ };
  if(state.multiplayerOnline&&state.worldId&&state.multiplayerHasPeers!==false){
+  if(facts.contractBonus)local();
   issue.worldId=state.worldId;
   if(!issue.fleet){state.lastLanding=issue;return;}
   (state.fleetLandings??=[]).push(issue);
   if(state.fleetLandings.length>16)state.fleetLandings.shift();
- }else{
-  (state.soloLandings??=[]).push({...issue,sentAt:Date.now()});
-  if(state.soloLandings.length>16)state.soloLandings.shift();
- }
+ }else local();
 }
 export function createSoloHerald(){
  let previous,inbox=createHeraldInbox();
  return {
   sync(state){
    if(previous!==state){previous=state;inbox=createHeraldInbox();}
-   for(const issue of state.soloLandings?.splice(0)||[])inbox.offer({...issue,id:crypto.randomUUID()});
+   for(const issue of state.soloLandings?.splice(0)||[])inbox.offer({...issue,id:issue.id??crypto.randomUUID()});
   },
-  take(){return inbox.take();},
+  take(){return inbox.take(Date.now(),true);},
  };
 }
 
 const copy={
+ contract:[
+  ['@ Delivers on a Harbor Contract','Harbor Contract Filled at the Wharf','The Last Load Seals the Contract for @'],
+  ['The weigh station tallied the final kilos and signed off on the order.','The last of the promised crab reached the dock before the deadline.','The buyer marked the order complete and added the agreed premium.'],
+  ['The skipper can cross that order off the chartroom wall.','Across the waterfront, a promise kept counts for something.','The crew earned a proper mention in the dock ledger.']],
  light:[
   ['A Lot of Empty Hold for @','The Dock Crew Barely Broke a Sweat','A Long Run for a Short Unload','@ Comes Home Well Short of a Load','The Scales Had a Quiet Morning','More Room Than Catch for @'],
   ['Not even half the hold made it across the scales.','There was more empty space than catch beneath the hatch.','The boat could have carried more than twice what it brought back.','The dock had the catch off almost as soon as it came alongside.','The wheelhouse will have a hard time making this look like a full day’s work.','This one left more room in the hold than it gave work to the dock.'],
@@ -122,7 +129,7 @@ export function buildHerald(issue){
  const weight=issue.crab+issue.salmon,capacity=issue.capacity??design.capacity,load=weight/capacity;
  const loadPercent=Math.min(100,Math.floor(100*load+1e-9));
  const mostlyCrab=issue.crab>issue.salmon;
- const tone=weight&&load<.5?'light':weight&&load<.8?'short':issue.bonus>0?'rare':
+ const tone=issue.contractBonus>0?'contract':weight&&load<.5?'light':weight&&load<.8?'short':issue.bonus>0?'rare':
   mostlyCrab&&issue.crabRate>=160?'prime':mostlyCrab&&issue.crabRate<75?'cheap':
   issue.salmon>issue.crab?'salmon':load>=.9?'heavy':'routine';
  let seed=2166136261;
@@ -139,9 +146,10 @@ export function buildHerald(issue){
  const deductions=[crew>1e-6?fmt(crew)+' in crew share':'',loan>1e-6?'a '+fmt(loan)+' loan repayment':''].filter(Boolean);
  const sale=gross!==net&&deductions.length?'The sale came to '+gross+'; '+net+' was credited after '+deductions.join(' and ')+'.':'The sale brought in '+gross+'.';
  const price=issue.crab?' Crab averaged '+fmt(issue.crabRate)+' per kg before vessel bonuses.':'';
+ const premium=issue.contractBonus?' The total includes a '+fmt(issue.contractBonus)+' harbor contract bonus.':'';
  const bonus=issue.bonus===issue.gross&&issue.bonus>0?' The entire payment was a special-catch bonus.':issue.bonus?' The total includes a '+fmt(issue.bonus)+' special-catch bonus.':'';
  const angle=(tone==='light'||tone==='short')&&(issue.bonus||mostlyCrab&&issue.crabRate>=160)
   ?issue.bonus?'The bonus helped the receipt, but it did not fill the hold.':'The good price softened the result, but it did not make up for the unused space.':'';
  return {tone,headline:headline.replaceAll('@',()=>issue.fleet?owner:issue.name),lead,closer,note:angle||note,design,port,loadPercent,
-  receipt:`${subject} ${landed}.${fill} ${sale}${price}${bonus}`};
+  receipt:`${subject} ${landed}.${fill} ${sale}${price}${premium}${bonus}`};
 }

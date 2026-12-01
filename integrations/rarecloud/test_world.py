@@ -74,6 +74,16 @@ class WorldTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             room.herald(a,{**packet,"net":900},now=9000)
 
+    def test_herald_relay_preserves_a_valid_contract_bonus(self):
+        uid, room = self.join("ABC123", "a", True, "Alice")
+        packet = dict(id="00000000-0000-0000-0000-000000000001", port="dutch", boat="nordvind",
+                      crab=40, salmon=0, crabRate=20, gross=1100, net=1100, bonus=50, contractBonus=250)
+        issue = room.herald(uid, packet, now=3000)
+        self.assertEqual((issue["contractBonus"], issue["bonus"]), (250, 50))
+        for bad in ({"contractBonus": -1}, {"contractBonus": 1100}, {"crab": 0}):
+            with self.assertRaises(ValueError):
+                room.herald(uid, {**packet, **bad}, now=9000)
+
     def test_preexisting_codes_cannot_be_claimed_by_first_visitor(self):
         digest=hashlib.sha256(b"original-firebase-owner").hexdigest()
         self.registry.import_legacy({"ABC123":digest})
@@ -111,3 +121,21 @@ class WorldTests(unittest.TestCase):
         host,room=self.join("ABC123","a",False,"Alice")
         self.assertEqual(room.market_hour,241)
         self.assertFalse(self.registry.update_market("ABC123",room,host))
+
+    def test_rival_fishes_a_parallel_string_and_preserves_a_room_roundtrip(self):
+        from rival import Rival, TRIPS, locate
+        trip=TRIPS[0]
+        _,ax,ay,_=trip['pots'][0]
+        _,bx,by,_=trip['pots'][2]
+        from math import hypot
+        span=hypot(bx-ax,by-ay)
+        nx,ny=-(by-ay)/span,(bx-ax)/span
+        r=Rival()
+        entry=next(i for i,row in enumerate(trip['legs']) if row[3]=='entry')
+        r.hours=trip['legs'][entry-1][0]-.2
+        gear=[['1/2/3',ax+55*nx,ay+55*ny,0],['2/3/4',bx+55*nx,by+55*ny,0]]
+        self.assertIsNone(r.advance(.35,{'owner':gear},'ABC123'))
+        self.assertGreater(hypot(r.ox,r.oy),165)
+        self.assertLess(hypot(r.ox,r.oy),175)
+        self.assertEqual(Rival(r.save()).wire(),r.wire())
+        self.assertIs(locate(trip['legs'][-1][0]+2)[0],TRIPS[1])

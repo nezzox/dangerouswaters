@@ -1,14 +1,17 @@
-// Private staging transport. Production continues to select Firebase.
-import {createHeraldInbox} from './herald.mjs?v=0.18.109';
-import {positionInterval,vesselPosition} from './multiplayer-pacing.mjs?v=0.18.109';
+// RareCloud room state; fast human vessel positions can travel peer-to-peer.
+import {rivalGear} from './rival.mjs?v=0.18.110';
+import {createHeraldInbox} from './herald.mjs?v=0.18.110';
+import {positionInterval,vesselPosition} from './multiplayer-pacing.mjs?v=0.18.110';
 
 const unpack=(sample,member,sentAt)=>Array.isArray(sample)&&sample.length===3&&sample.every(Number.isFinite)?
  {...member,x:sample[0],y:sample[1],heading:sample[2],positionSample:sample,sentAt}:member;
+const rivalSample=data=>Array.isArray(data)&&data.length===3&&data.every(Number.isFinite)&&data[0]>=0&&data[0]<=1e8&&Math.abs(data[1])<=300&&Math.abs(data[2])<=300;
+const theftKey=key=>typeof key==='string'&&key.length<=100;
 const pots=entries=>Object.entries(entries||{}).flatMap(([id,p])=>Array.isArray(p)&&p.every(Number.isFinite)?[{id:Number(id),x:p[0],y:p[1]}]:[]);
 const encodePots=items=>Object.fromEntries(items.map(({id,x,y})=>[id,[x,y]]));
-function metadata(p){
+function metadata(p,state,sharedRival){
  const {name,boat,lights,x,y,heading,hour,landed,earned}=p;
- return {name,boat,lights,x,y,heading,hour,landed,earned,pots:encodePots(p.pots),
+ return {name,boat,lights,x,y,heading,hour,landed,earned,pots:encodePots(p.pots),...(sharedRival&&{rivalPots:rivalGear(state)}),
   fleet:Object.fromEntries(p.fleet.map(b=>[b.id,{...b,pots:encodePots(b.pots)}]))};
 }
 function signal(data){return data?.description?.type==='offer'||data?.description?.type==='answer'||!!data?.candidate;}
@@ -92,11 +95,11 @@ export function createRareCloudMultiplayer(presence,{url,key,Socket=globalThis.W
   const generation=epoch,ws=new Socket(url);
   const r={ws,code:state.worldId,id:null,host:null,members:new Map(),positions:new Map(),links:new Map(),requests:new Map(),
    radio:new Map(),herald:createHeraldInbox(),lastMeta:-Infinity,lastPos:-Infinity,berth:null,reservation:null,
-   lastLanding:null,heraldOut:[],lastHerald:-Infinity};
+   lastLanding:null,heraldOut:[],lastHerald:-Infinity,rival:null,thefts:[]};
   room=r;status='connecting';
   opening=new Promise(resolve=>{
    r.timeout=setTimeout(()=>{if(room===r)reset();resolve(false);},18000);
-   ws.onopen=()=>{if(room===r)ws.send(JSON.stringify({type:'join',room:r.code,token:credential,create,market:true,...(key&&{key})}));};
+   ws.onopen=()=>{if(room===r)ws.send(JSON.stringify({type:'join',room:r.code,token:credential,create,market:true,rival:true,...(key&&{key})}));};
    ws.onclose=()=>{if(room===r){room=null;opening=null;if(status!=='not-found')status='offline';peers=[];dispose(r);}if(!r.following)resolve(false);};
    ws.onmessage=ev=>{
     if(epoch!==generation||room!==r||typeof ev.data!=='string'||ev.data.length>13_000_000)return;
@@ -114,9 +117,12 @@ export function createRareCloudMultiplayer(presence,{url,key,Socket=globalThis.W
     }
     if(m.type==='joined'&&!r.id){
      r.id=m.id;r.host=m.host;if(Number.isFinite(m.marketHour))r.marketHour=m.marketHour;r.members=new Map(Object.entries(m.members));r.positions=new Map(Object.entries(m.positions));
-     if(!send(r,'member',metadata(presence(state)))){reset();resolve(false);}
+     if(rivalSample(m.rival)){r.rival=m.rival;r.thefts=Array.isArray(m.thefts)?m.thefts.filter(theftKey).slice(0,128):[];}
+     if(!send(r,'member',metadata(presence(state),state,r.rival))){reset();resolve(false);}
      return;
     }
+    if(m.type==='rival'&&rivalSample(m.data)){if(!r.rival||m.data[0]>=r.rival[0])r.rival=m.data;return;}
+    if(m.type==='rival-theft'&&r.rival&&theftKey(m.data)){if(r.thefts.length>=128)r.thefts.shift();r.thefts.push(m.data);return;}
     if(m.type==='market'&&Number.isFinite(m.hour)){r.marketHour=Math.max(r.marketHour??0,m.hour);return;}
     if(m.type==='member'){
      r.members.set(m.id,m.data);
@@ -151,7 +157,7 @@ export function createRareCloudMultiplayer(presence,{url,key,Socket=globalThis.W
   if(berth!==r.berth&&!r.reservation&&send(r,'berth',berth)){
    r.reservation={key:berth,job:state.deckJob,original:r.berth,at:now};
   }else if(r.reservation&&now-r.reservation.at>5000){reset();return;}
-  if(now-r.lastMeta>=(r.host===r.id?1000:1500)&&send(r,'member',metadata(p)))r.lastMeta=now;
+  if(now-r.lastMeta>=(r.host===r.id?1000:1500)&&send(r,'member',metadata(p,state,r.rival)))r.lastMeta=now;
   let fallback=false,packet;
   const sample=()=>packet??={boat:vesselPosition(p),fleet:Object.fromEntries(p.fleet.map(b=>[b.id,vesselPosition(b)]))};
   for(const m of peers){
@@ -165,12 +171,12 @@ export function createRareCloudMultiplayer(presence,{url,key,Socket=globalThis.W
   const landings=state.fleetLandings?.splice(0)||[];
   if(state.lastLanding&&r.lastLanding!==state.lastLanding){r.lastLanding=state.lastLanding;landings.unshift(r.lastLanding);}
   if(peers.length){
-   for(const {worldId,...facts} of landings)if(worldId===r.code)r.heraldOut.push({...facts,id:crypto.randomUUID()});
+   for(const {worldId,...facts} of landings)if(worldId===r.code)r.heraldOut.push({...facts,id:facts.id??crypto.randomUUID()});
    if(r.heraldOut.length>16)r.heraldOut.splice(0,r.heraldOut.length-16);
    if(r.heraldOut.length&&now-r.lastHerald>=1700&&send(r,'herald',r.heraldOut[0])){r.heraldOut.shift();r.lastHerald=now;}
   }else r.heraldOut.length=0;
  }
- return {get peers(){return peers;},get status(){return status;},get marketHour(){return room?.marketHour;},get clockHost(){
+ return {get peers(){return peers;},get status(){return status;},get marketHour(){return room?.marketHour;},get rival(){return room?.rival;},takeRivalThefts(){return status==='online'?room.thefts.splice(0):[];},get clockHost(){
    if(status!=='online'||!room)return null;
    const {id,host,members}=room,leader=Number.isFinite(members.get(host)?.hour)?host:[...members].filter(([,m])=>Number.isFinite(m.hour)).map(([uid])=>uid).sort()[0];
    return leader&&leader!==id?{id:leader,hour:members.get(leader)?.hour}:null;},

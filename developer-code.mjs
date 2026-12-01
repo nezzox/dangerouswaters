@@ -1,5 +1,5 @@
-import {getUnstuck,notify,towDestination} from './simulation.mjs?v=0.18.109';
-import {QUAY} from './harbor.mjs?v=0.18.109';
+import {getUnstuck,notify,towDestination} from './simulation.mjs?v=0.18.110';
+import {QUAY} from './harbor.mjs?v=0.18.110';
 
 function goToHarbor(s){
  if(s.overboard)return false;

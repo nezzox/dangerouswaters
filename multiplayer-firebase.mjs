@@ -1,7 +1,7 @@
-import {createHeraldInbox} from './herald.mjs?v=0.18.109';
-import {createPlayerRadio} from './player-radio.mjs?v=0.18.109';
+import {createHeraldInbox} from './herald.mjs?v=0.18.110';
+import {createPlayerRadio} from './player-radio.mjs?v=0.18.110';
 import {firebaseConfig} from './multiplayer-firebase-config.mjs';
-import {positionInterval,vesselPosition,potChanges} from './multiplayer-pacing.mjs?v=0.18.109';
+import {positionInterval,vesselPosition,potChanges} from './multiplayer-pacing.mjs?v=0.18.110';
 
 let firebase;
 function connectFirebase(){
@@ -227,7 +227,7 @@ export function createFirebaseMultiplayer(presence,connect=connectFirebase){
   else {
    for(const {worldId,...facts} of landings){
     if(worldId!==state.worldId)continue;
-    r.heraldOut.push({...facts,id:crypto.randomUUID()});
+    r.heraldOut.push({...facts,id:facts.id??crypto.randomUUID()});
     if(r.heraldOut.length>16)r.heraldOut.shift();
    }
    if(r.heraldOut.length&&!r.heraldBusy&&now-r.lastHerald>=1700){

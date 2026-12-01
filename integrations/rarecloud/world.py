@@ -5,6 +5,7 @@ import re
 import sqlite3
 import time
 from pathlib import Path
+from rival import KEY, Rival
 
 CODE = re.compile(r"[A-Z0-9]{6}\Z")
 TOKEN = re.compile(r"[a-f0-9]{32}\Z")
@@ -16,6 +17,7 @@ ID = re.compile(r"[A-Za-z0-9_-]{1,64}\Z")
 UUID = re.compile(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\Z")
 RADIO_MS = 600_000
 MARKET_PERIOD = 240
+GEAR_KEY = re.compile(f"{KEY}/{KEY}/{KEY}\\Z")
 
 
 def valid(pattern, value):
@@ -91,6 +93,11 @@ def landing(value, name, now):
         result[key] = v
     if not (result["crab"] or result["salmon"] or result["bonus"]) or max(result["net"],result["bonus"]) > result["gross"]:
         raise ValueError("invalid landing totals")
+    if "contractBonus" in value:
+        v = value["contractBonus"]
+        if not number(v, 10**10) or v < 0 or v + result["bonus"] > result["gross"] + 1e-6 or (v > 0 and not result["crab"]):
+            raise ValueError("invalid harbor contract bonus")
+        result["contractBonus"] = v
     if "capacity" in value:
         v = value["capacity"]
         if not number(v,1_000_000) or v < max(900,result["crab"]+result["salmon"]):
@@ -114,6 +121,8 @@ class Registry:
         self.db.execute("CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY, owner TEXT NOT NULL)")
         self.db.execute("CREATE TABLE IF NOT EXISTS legacy_rooms(code TEXT PRIMARY KEY, owner_digest TEXT NOT NULL)")
         self.db.execute("CREATE TABLE IF NOT EXISTS market_clock(code TEXT PRIMARY KEY, hour REAL NOT NULL)")
+        self.db.execute("CREATE TABLE IF NOT EXISTS rival_clock(code TEXT PRIMARY KEY, hours REAL, theft REAL, trip INTEGER, ox REAL, oy REAL)")
+        self.db.execute("CREATE TABLE IF NOT EXISTS rival_thefts(code TEXT, uid TEXT, pot TEXT, PRIMARY KEY(code,uid,pot))")
         self.rooms = {}
     def close(self):
         self.db.close()
@@ -156,7 +165,8 @@ class Registry:
         room = self.rooms.get(code)
         if room is None:
             market = self.db.execute("SELECT hour FROM market_clock WHERE code=?",(code,)).fetchone()
-            room = self.rooms[code] = Room(row[0], market[0] if market else None)
+            saved_rival = self.db.execute("SELECT hours,theft,trip,ox,oy FROM rival_clock WHERE code=?",(code,)).fetchone()
+            room = self.rooms[code] = Room(row[0], market[0] if market else None, saved_rival)
         room.host = row[0]
         room.join(uid)
         return uid, room
@@ -174,16 +184,40 @@ class Registry:
             if last is None or room.market_hour-last >= 1 or int(last // MARKET_PERIOD)!=int(room.market_hour // MARKET_PERIOD):
                 self.persist_market(code,room)
         return changed
+    def persist_rival(self,code,room):
+        self.db.execute("INSERT OR REPLACE INTO rival_clock VALUES(?,?,?,?,?,?)",(code,*room.rival.save()))
+        room.last_rival_save = room.rival.hours
+    def stolen(self,code,uid):
+        return [row[0] for row in self.db.execute("SELECT pot FROM rival_thefts WHERE code=? AND uid=? ORDER BY rowid DESC LIMIT 128",(code,uid))]
+    def advance_rival(self,code,room,delta):
+        if not room.rival_enabled:
+            return None
+        theft = room.rival.advance(delta,room.rival_gear,code)
+        with self.db:
+            if theft:
+                uid, key = theft
+                new = self.db.execute("INSERT OR IGNORE INTO rival_thefts VALUES(?,?,?)",(code,uid,key)).rowcount
+                self.db.execute("""DELETE FROM rival_thefts WHERE code=? AND uid=? AND rowid NOT IN
+                    (SELECT rowid FROM rival_thefts WHERE code=? AND uid=? ORDER BY rowid DESC LIMIT 128)""",(code,uid,code,uid))
+                room.rival_gear[uid] = [row for row in room.rival_gear[uid] if row[0] != key]
+                if not new:
+                    theft = None
+            if theft or room.last_rival_save is None or room.rival.hours-room.last_rival_save >= 1:
+                self.persist_rival(code,room)
+        return theft
     def leave(self,code,uid):
         room = self.rooms[code]
         room.leave(uid)
         if not room.members:
             self.persist_market(code,room)
+            if room.rival.hours > 0:
+                with self.db:
+                    self.persist_rival(code,room)
             del self.rooms[code]
 
 
 class Room:
-    def __init__(self,host,market_hour=None):
+    def __init__(self,host,market_hour=None,saved_rival=None):
         self.host = host
         self.market_hour = self.last_market_save = market_hour
         self.market_leader = None
@@ -193,12 +227,18 @@ class Room:
         self.berths = {}
         self.radio = {}
         self.issues = {}
+        self.rival = Rival(saved_rival)
+        self.last_rival_save = self.rival.hours if saved_rival else None
+        self.rival_enabled = set()
+        self.rival_gear = {}
     def join(self,uid):
         if len(self.members) >= 31 or uid in self.members:
             raise LookupError("room full or credential already connected")
         self.members[uid] = None
     def leave(self,uid):
         del self.members[uid]
+        self.rival_gear.pop(uid,None)
+        self.rival_enabled.discard(uid)
         if self.market_leader == uid:
             self.market_leader = self.last_leader_hour = None
         self.positions.pop(uid,None)
@@ -217,8 +257,16 @@ class Room:
     def set_member(self,uid,value):
         if uid not in self.members:
             raise LookupError("player not joined")
-        self.members[uid] = member(value,uid==self.host)
-        return self.members[uid]
+        m = member(value,uid==self.host)
+        if uid in self.rival_enabled:
+            gear = value.get("rivalPots",[])
+            if type(gear) is not list or len(gear) > 500 or any(type(row) is not list or len(row)!=4 or
+                    not isinstance(row[0],str) or len(row[0])>100 or not valid(GEAR_KEY,row[0]) or
+                    not all(number(v,10**8) for v in row[1:]) for row in gear):
+                raise ValueError("invalid rival gear")
+            self.rival_gear[uid] = gear
+        self.members[uid] = m
+        return m
     def advance_market(self,uid):
         # One room-wide price clock, never independently extrapolated by clients.
         # Follow the host's simulated passage of time, with an active fallback

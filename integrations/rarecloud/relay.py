@@ -47,6 +47,7 @@ async def start(host,port,registry,stage_key,origins=None,verify_owner=None,publ
     path="/multiplayer/ws" if public else "/rarecloud-stage/ws"
     sockets={}
     market_sockets=set()
+    rival_sockets=set()
     active=0
     async def send(ws,kind,**payload):
         try:
@@ -55,9 +56,9 @@ async def start(host,port,registry,stage_key,origins=None,verify_owner=None,publ
         except (ConnectionClosed,TimeoutError):
             return False
         return True
-    async def broadcast(code,kind,exclude=None,market_only=False,**payload):
+    async def broadcast(code,kind,exclude=None,market_only=False,rival_only=False,**payload):
         await asyncio.gather(*(send(ws,kind,**payload) for (c,uid),ws in tuple(sockets.items())
-                               if c==code and uid!=exclude and (not market_only or ws in market_sockets)))
+                               if c==code and uid!=exclude and (not market_only or ws in market_sockets) and (not rival_only or ws in rival_sockets)))
     async def session(ws):
         nonlocal active
         if active>=64 or ws.request.path!=path:
@@ -76,6 +77,7 @@ async def start(host,port,registry,stage_key,origins=None,verify_owner=None,publ
             create=first.get("create",False)
             credential=first.get("token")
             wants_market=first.get("market") is True
+            wants_rival=first.get("rival") is True
             legacy_uid=None
             if create is True and registry.pending(code):
                 if verify_owner and isinstance(first.get("legacyToken"),str):
@@ -104,7 +106,12 @@ async def start(host,port,registry,stage_key,origins=None,verify_owner=None,publ
             sockets[(code,uid)]=ws
             if wants_market:
                 market_sockets.add(ws)
-            await send(ws,"joined",id=uid,host=room.host,members=room.snapshot(),positions=room.positions,marketHour=room.market_hour)
+            rival_join={}
+            if wants_rival:
+                rival_sockets.add(ws)
+                room.rival_enabled.add(uid)
+                rival_join=dict(rival=room.rival.wire(),thefts=registry.stolen(code,uid))
+            await send(ws,"joined",id=uid,host=room.host,members=room.snapshot(),positions=room.positions,marketHour=room.market_hour,**rival_join)
             throttle,size_allowance,last=36.0,1024*1024,time.monotonic()
             async for raw in ws:
                 now=time.monotonic()
@@ -123,7 +130,16 @@ async def start(host,port,registry,stage_key,origins=None,verify_owner=None,publ
                 try:
                     if kind=="member":
                         value=room.set_member(uid,data)
+                        previous=room.market_hour
                         if registry.update_market(code,room,uid):
+                            theft=registry.advance_rival(code,room,room.market_hour-(previous if previous is not None else room.market_hour))
+                            if room.rival_enabled:
+                                await broadcast(code,"rival",rival_only=True,data=room.rival.wire())
+                            if theft:
+                                owner,pot=theft
+                                target_ws=sockets.get((code,owner))
+                                if target_ws:
+                                    await send(target_ws,"rival-theft",data=pot)
                             await broadcast(code,"market",market_only=True,hour=room.market_hour)
                         await broadcast(code,"member",id=uid,data=value)
                     elif kind=="position":
@@ -159,6 +175,7 @@ async def start(host,port,registry,stage_key,origins=None,verify_owner=None,publ
             pass
         finally:
             market_sockets.discard(ws)
+            rival_sockets.discard(ws)
             if uid is not None:
                 del sockets[(code,uid)]
                 registry.leave(code,uid)

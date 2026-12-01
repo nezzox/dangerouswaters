@@ -1,5 +1,5 @@
-import {boatPreview} from './boat-preview.mjs?v=0.18.109';
-import {buildHerald} from './herald.mjs?v=0.18.109';
+import {boatPreview} from './boat-preview.mjs?v=0.18.110';
+import {buildHerald} from './herald.mjs?v=0.18.110';
 
 function element(tag,text='',cls=''){
  const el=document.createElement(tag);
@@ -22,16 +22,17 @@ function vesselPlate(design){
 }
 export function createHeraldView(){
  const root=element('aside','','harbor-herald'),close=element('button','×','herald-close');
- const story=element('article');let currentWorld;
+ const story=element('article');let currentWorld;const shown=new Set();
  root.hidden=true;root.lang='en';root.translate=false;root.setAttribute('aria-label','Dutch Harbor Herald');
  close.type='button';close.setAttribute('aria-label','Dismiss the newspaper');
  close.onclick=()=>{root.hidden=true;if(document.activeElement===close)document.getElementById('world')?.focus({preventScroll:true});};
  root.append(close,story);document.body.append(root);
  return {update(worldId,canShow,next){
-  if(worldId!==currentWorld){root.hidden=true;currentWorld=worldId;}
+  if(worldId!==currentWorld){root.hidden=true;currentWorld=worldId;shown.clear();}
   if(!root.hidden||!canShow)return;
-  const issue=next();
+  let issue;do{issue=next();}while(issue&&shown.has(issue.id));
   if(!issue)return;
+  shown.add(issue.id);if(shown.size>128)shown.delete(shown.values().next().value);
   const report=buildHerald(issue);
   story.replaceChildren(element('div','THE BERING SEA EDITION','herald-edition'),
    element('div','Dutch Harbor Herald','herald-masthead'),

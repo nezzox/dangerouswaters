@@ -1,18 +1,19 @@
-import {readContract,readSpeciesCargo} from './harbor-contracts.mjs?v=0.18.109';
-import {STORM_SYSTEMS,normalizeSystemDamage,systemStage} from './storm-systems.mjs?v=0.18.109';
-import {normalizeCrabCondition} from './crab-condition.mjs?v=0.18.109';
-import {normalizePotDrift} from './storm-buoys.mjs?v=0.18.109';
-import {readSounderPlan} from './fleet-sounder.mjs?v=0.18.109';
-import {retiredDroneRefund,clearRetiredDrone,restoreFishingLog} from './fishing-log.mjs?v=0.18.109';
-import {DEICE_SECONDS,iceLevel} from './vessel-ice.mjs?v=0.18.109';
-import {normalizePotNumbers} from './pot-numbers.mjs?v=0.18.109';
-import {boatById} from './catalog.mjs?v=0.18.109';
-import {BERTH,restoreBerth} from './harbor.mjs?v=0.18.109';
-import {migrateWorld} from './world.mjs?v=0.18.109';
-import {createGame} from './simulation.mjs?v=0.18.109';
-import {ensureCareer,vesselStats,installedVesselValue} from './career.mjs?v=0.18.109';
-import {normalizeFleetOrders} from './fleet-orders.mjs?v=0.18.109';
-import {INCIDENTS} from './incidents.mjs?v=0.18.109';
+import {readSoloRival} from './rival.mjs?v=0.18.110';
+import {readContract,readSpeciesCargo} from './harbor-contracts.mjs?v=0.18.110';
+import {STORM_SYSTEMS,normalizeSystemDamage,systemStage} from './storm-systems.mjs?v=0.18.110';
+import {normalizeCrabCondition} from './crab-condition.mjs?v=0.18.110';
+import {normalizePotDrift} from './storm-buoys.mjs?v=0.18.110';
+import {readSounderPlan} from './fleet-sounder.mjs?v=0.18.110';
+import {retiredDroneRefund,clearRetiredDrone,restoreFishingLog} from './fishing-log.mjs?v=0.18.110';
+import {DEICE_SECONDS,iceLevel} from './vessel-ice.mjs?v=0.18.110';
+import {normalizePotNumbers} from './pot-numbers.mjs?v=0.18.110';
+import {boatById} from './catalog.mjs?v=0.18.110';
+import {BERTH,restoreBerth} from './harbor.mjs?v=0.18.110';
+import {migrateWorld} from './world.mjs?v=0.18.110';
+import {createGame} from './simulation.mjs?v=0.18.110';
+import {ensureCareer,vesselStats,installedVesselValue} from './career.mjs?v=0.18.110';
+import {normalizeFleetOrders} from './fleet-orders.mjs?v=0.18.110';
+import {INCIDENTS} from './incidents.mjs?v=0.18.110';
 const numbers=(obj,keys)=>keys.every(k=>Number.isFinite(obj?.[k]));
 export function validJob(j){if(!j||!['deploy','haul','unload','undock','netSet','netHaul','deice','damageRepair'].includes(j.kind)||!numbers(j,['elapsed','duration','x','y'])||j.elapsed<0||j.duration<=0||j.elapsed>=j.duration)return null;if(j.kind==='unload'&&(!numbers(j,['startHeading','cargoKg','approach'])||j.approach<=0||j.approach>=j.duration))return null;if(j.kind==='haul'&&!numbers(j,['potId','catchKg']))return null;if(j.kind==='netHaul'&&!numbers(j,['netId','catchKg']))return null;if(j.kind==='undock'&&(!numbers(j,['startHeading','targetX','targetY','targetHeading'])||Math.hypot(j.targetX-j.x,j.targetY-j.y)>141||j.duration>300))return null;if(j.kind==='deice'&&(!Number.isFinite(j.initialIce)||j.initialIce<=0||j.initialIce>1||j.duration!==DEICE_SECONDS))return null;if(j.kind==='damageRepair'&&(!Object.hasOwn(STORM_SYSTEMS,j.component)||j.duration!==STORM_SYSTEMS[j.component].repair))return null;const job={...j};if(job.kind==='undock')delete job.route;if(['cargoKg','salmonKg','catchKg'].some(k=>job[k]!==undefined&&(!Number.isFinite(job[k])||job[k]<0)))return null;if(job.released&&!numbers(job.released,['x','y','at']))delete job.released;if(job.surveyTarget&&!numbers(job.surveyTarget,['x','y']))delete job.surveyTarget;if(job.kind==='unload'){delete job.route;if(!Number.isFinite(job.unloadSeconds))delete job.unloadSeconds;}return job;}
 function restoreFleetHandoff(s){
@@ -64,6 +65,7 @@ export function restoreSeason(raw){if(!raw||raw.version!==1||!numbers(raw,['x','
   else {delete s.deckJob.surveyPrep;delete s.deckJob.surveyTarget;delete s.deckJob.surveyLimit;}
  }
  s.lostPots=Number.isSafeInteger(raw.lostPots)?Math.max(0,Math.min(200,raw.lostPots)):0;
+ delete s.rivalVessel;s.soloRival=readSoloRival(raw.soloRival);
  delete s.worldHour;delete s.crabMarketHour;delete s.lastLanding;delete s.fleetLandings;delete s.soloLandings;delete s.multiplayerHasPeers;
  s.crewLosses=Number.isInteger(raw.crewLosses)&&raw.crewLosses>=0?raw.crewLosses:raw.overboard?1:0;
  const tow=s.tow;
@@ -91,4 +93,4 @@ export function restoreSeason(raw){if(!raw||raw.version!==1||!numbers(raw,['x','
  if(s.deckJob?.kind==='unload'&&s.deckJob.quayVersion!==2){Object.assign(s.deckJob,{x:s.x,y:s.y,startHeading:s.heading,elapsed:0,quayVersion:2});delete s.deckJob.route;}
  const stats=vesselStats(s);if(raw.energySchema!==1){const convert=(fuel,boat,parts)=>{const match=/boat-(\d+)-(\d+)/.exec(boat.id);if(boat.powertrain!=='electric'||!match)return fuel;const tank=650+(Number(match[1])-1)*65+(Number(match[2])-1)*160+(parts?.tank||0)*150;return Math.max(0,Math.min(1,fuel/tank))*(boat.tank+(parts?.tank||0)*150);};s.fuel=convert(s.fuel,stats,s.career.parts);for(const b of s.career.fleet)b.fuel=convert(b.fuel,boatById(b.boat),b.parts);}s.energySchema=1;for(const gear of [...s.pots,...s.nets])if(gear.legacyAbundance!==undefined&&(!Number.isFinite(gear.legacyAbundance)||gear.legacyAbundance<0||gear.legacyAbundance>1))delete gear.legacyAbundance;s.capacity=stats.capacity;s.fuel=Math.min(s.fuel,stats.tank);return migrateWorld(normalizePotNumbers(s));
 }
-export function seasonJSON(s){const {remotePlayers,worldHour,crabMarketHour,lastLanding,fleetLandings,soloLandings,multiplayerHasPeers,...local}=s;return JSON.stringify({...local,lastHaul:null,popupEvents:[],log:[],weatherOverride:null,realWeather:null,weatherStatus:null,activity:null},null,2);}
+export function seasonJSON(s){const {remotePlayers,rivalVessel,worldHour,crabMarketHour,lastLanding,fleetLandings,soloLandings,multiplayerHasPeers,...local}=s;return JSON.stringify({...local,lastHaul:null,popupEvents:[],log:[],weatherOverride:null,realWeather:null,weatherStatus:null,activity:null},null,2);}

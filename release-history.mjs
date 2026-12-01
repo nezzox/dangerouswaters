@@ -1,6 +1,21 @@
 // Published history. Add each new release here alongside release-notes.json.
 export const releases=[
  {
+  "version": "0.18.110",
+  "notes": {
+   "en": [
+    "Completing a harbor contract now gets its own Dutch Harbor Herald cover story with the contract bonus shown separately.",
+    "Meet Viktor Volkov and his 100 m Chyorny Volk. The black crabber works its own strings, sometimes sets beside yours or steals a pot, and lands every trip in Dutch Harbor.",
+    "Volkov is ranked in solo and multiplayer without a transponder. Look for dark stack smoke and listen for his rattling diesel."
+   ],
+   "sv": [
+    "När ett hamnkontrakt slutförs får det en egen förstasidesartikel i Dutch Harbor Herald, där kontraktsbonusen visas separat.",
+    "Möt Viktor Volkov och hans hundra meter långa Chyorny Volk. Den svarta krabbfiskaren lägger egna tinor, ibland längs dina, kan sno en tina och lossar alltid i Dutch Harbor.",
+    "Volkov finns på topplistan i solo och multiplayer men saknar transponder. Håll utkik efter svart rök och lyssna efter hans skramlande diesel."
+   ]
+  }
+ },
+ {
   "version": "0.18.109",
   "notes": {
    "en": [

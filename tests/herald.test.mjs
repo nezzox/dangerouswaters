@@ -20,10 +20,29 @@ test('Herald stories are deterministic, varied and reflect actual catches and pr
  assert.equal(buildHerald({...event,crab:0,salmon:760,crabRate:0}).tone,'salmon');
 });
 
+test('a harbor contract takes the front page and its premium is not a special-catch bonus',()=>{
+ const raw={...event,crab:100,bonus:100,contractBonus:1800};
+ const issue=readHerald(raw,NOW);
+ assert.equal(issue.contractBonus,1800);
+ const article=buildHerald(issue);
+ assert.equal(article.tone,'contract');
+ assert.match(article.headline,/contract/i);
+ assert.match(article.receipt,/\$180 harbor contract bonus/);
+ assert.match(article.receipt,/\$10 special-catch bonus/);
+ for(const contractBonus of [-1,NaN,9950,'1800'])assert.equal(readHerald({...raw,contractBonus},NOW),null);
+});
 test('Herald rejects unknown vessels, empty unloads, bad amounts and stale issues',()=>{
  assert(readHerald(event,NOW));
  for(const fields of [{boat:'<svg>'},{crab:0},{net:20000},{port:'wrong'},{sentAt:NOW-181000},{name:''}])
   assert.equal(readHerald({...event,...fields},NOW),null);
+});
+
+test('a queued local contract survives a long modal, while remote receipts still expire',()=>{
+ const local=createHeraldInbox(),remote=createHeraldInbox(),raw={...event,contractBonus:1800};
+ local.offer(raw,NOW);remote.offer(raw,NOW);
+ assert.equal(local.take(NOW+181000,true)?.id,raw.id);
+ assert.equal(local.take(NOW+181000,true),null);
+ assert.equal(remote.take(NOW+181000),null);
 });
 
 test('Herald readers share one issue, queue it once, and skip yesterday’s front page',()=>{
@@ -85,13 +104,14 @@ test('one settlement publishes once to the sender and same-world players, not ot
  const lee=client('lee','TESTAA'),sam=client('sam','TESTAA'),other=client('other','OTHERB');
  for(const c of [lee,sam,other])assert(await c.player.sync(c.s));
  const {id,sentAt,...facts}={...event,capacity:1300};
- lee.s.lastLanding={...facts,name:lee.s.playerName,worldId:lee.s.worldId};
+ lee.s.lastLanding={...facts,id,contractBonus:1800,name:lee.s.playerName,worldId:lee.s.worldId};
  lee.player.tick(lee.s,1000);
  lee.player.tick(lee.s,1100);
  await Promise.resolve();
  assert.equal(broadcasts,1);
  const a=lee.player.nextHerald(),b=sam.player.nextHerald();
- assert.equal(a.id,b.id);
+ assert.equal(a.id,id);assert.equal(a.id,b.id);
+ assert.equal(b.contractBonus,1800);
  assert.equal(b.capacity,1300);
  assert.deepEqual(buildHerald(a),buildHerald(b));
  assert.equal(other.player.nextHerald(),null);

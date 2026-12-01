@@ -1,5 +1,5 @@
-import {hullWaterGLSL} from './deck-water.mjs?v=0.18.109';
-import {seaHeightGLSL} from './sea-spectrum.mjs?v=0.18.109';
+import {hullWaterGLSL} from './deck-water.mjs?v=0.18.110';
+import {seaHeightGLSL} from './sea-spectrum.mjs?v=0.18.110';
 // Shared atmosphere and ocean functions keep lighting and reflections consistent.
 export const common=`
 precision highp float;precision highp int;
@@ -204,8 +204,8 @@ precision highp float;layout(location=0) in vec3 aPosition;layout(location=1) in
 out float vAlpha;out vec3 vWorld;flat out int vEffect;
 void main(){
  vec4 p=uVP*vec4(aPosition,1.);gl_Position=p;vWorld=aPosition;vAlpha=aParticle.x;vEffect=int(aParticle.z+.5);
- bool smoke=vEffect==2||vEffect==3;float scale=smoke?440.:vEffect==1?230.:150.;
- gl_PointSize=clamp(aParticle.y*scale/max(1.,p.w)*uPixelRatio,1.,smoke?33.:12.);
+ bool smoke=vEffect==2||vEffect==3||vEffect==5;float scale=vEffect==5?735.:smoke?440.:vEffect==1?230.:150.;
+ gl_PointSize=clamp(aParticle.y*scale/max(1.,p.w)*uPixelRatio,1.,vEffect==5?96.:smoke?33.:12.);
 }`;
 export const sprayFragment=`#version 300 es
 ${common}
@@ -215,6 +215,10 @@ void main(){
  float mist=exp(-r*(vEffect==4?2.:3.2))*(1.-smoothstep(.59,1.,r));vec3 color;
  if(vEffect==4){
   color=mix(vec3(1.,.26,.025),vec3(1.,.85,.29),1.-r);
+ }else if(vEffect==5){
+  float cloud=fbm(p*2.7+vWorld.xz*.08);
+  color=mix(vec3(.021,.022,.024),vec3(.11,.107,.099),cloud)*(.65+.35*uDaylight);
+  mist=(1.-smoothstep(.15,.80,r+(cloud-.5)*.24))*(.54+.46*cloud);
  }else if(vEffect==2||vEffect==3){
   color=(vEffect==2?vec3(.35,.38,.37):vec3(.044,.045,.045))*(.5+.5*uDaylight);
   float breakup=noise(p*2.7+vWorld.xz*.19);

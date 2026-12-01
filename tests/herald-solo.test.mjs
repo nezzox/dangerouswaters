@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createSoloHerald,recordHeraldLanding} from '../herald.mjs';
+import {acceptContract,recordSpecies} from '../harbor-contracts.mjs';
 import {createGame,dock,step} from '../simulation.mjs';
 import {tickFleet} from '../fleet.mjs';
 import {buyBoat} from '../career.mjs';
@@ -44,4 +45,25 @@ test('online alone sees a local issue, multiplayer uses its own transport, and s
  recordHeraldLanding(s,issue);
  const stored=JSON.parse(seasonJSON(s));assert.equal(stored.soloLandings,undefined);
  paper.sync(restoreSeason(stored));assert.equal(paper.take(),null);
+});
+
+test('a completed multiplayer contract gets a local issue immediately and a matching broadcast ID',()=>{
+ const s=Object.assign(createGame(),{multiplayerOnline:true,worldId:'QWERTY',multiplayerHasPeers:true});
+ recordHeraldLanding(s,{...issue,contractBonus:1000});
+ const paper=createSoloHerald();paper.sync(s);const article=paper.take();
+ assert.equal(article?.contractBonus,1000);
+ assert.equal(article.id,s.lastLanding.id);
+ assert.equal(paper.take(),null);
+});
+
+test('a fleet delivery that fills a harbor contract earns one contract issue',()=>{
+ const s=createGame();s.money=1e8;assert(buyBoat(s,BOATS[0].id,'dispatch').ok);
+ assert(acceptContract(s,'dutch'));
+ const {species,target}=s.harborContract,b=s.career.fleet[0];
+ Object.assign(b,{phase:'landing',started:true,timer:100,cargo:target,crabValue:target*100,autoService:true});
+ recordSpecies(b,species,target,b.crabValue);
+ tickFleet(s,1,{waves:0});assert(s.harborContract.completed);
+ const paper=createSoloHerald();paper.sync(s);const article=paper.take();
+ assert.equal(article?.contractBonus,target*30);assert.equal(article.fleet,true);
+ assert.equal(paper.take(),null);
 });

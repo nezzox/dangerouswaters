@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {createSoloHerald} from '../herald.mjs';
 import assert from 'node:assert/strict';
 import {contractOffer,acceptContract,creditContract,readContract,recordSpecies,landSpecies} from '../harbor-contracts.mjs';
 
@@ -53,6 +54,9 @@ test('actual harbor unloading after restoring a season pays the correct species 
  assert.equal(loaded.harborContract.completed,true);
  assert.equal(loaded.money-before,gross+Math.round(.3*gross));
  assert.match(loaded.message,/Contract complete/);
+ const paper=createSoloHerald();paper.sync(loaded);
+ assert.equal(paper.take()?.contractBonus,Math.round(.3*gross));
+ assert.equal(paper.take(),null);
 });
 
 test('discarded catch cannot count towards a later contract or stay in its value ledger',async()=>{

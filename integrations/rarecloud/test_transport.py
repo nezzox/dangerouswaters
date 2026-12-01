@@ -62,6 +62,21 @@ class TransportTest(unittest.IsolatedAsyncioTestCase):
                 await asyncio.wait_for(d.recv(),.15)
             await b.close()
             self.assertEqual((await self.read(a,"left"))["id"],bob)
+    async def test_contract_herald_reaches_both_players_in_the_same_room(self):
+        async with connect(self.url) as a, connect(self.url) as b, connect(self.url) as other:
+            await self.join(a, "ABC123", "a", "Alice")
+            await self.join(b, "ABC123", "b", "Bob", False)
+            await self.read(a, "member")
+            await self.join(other, "ZZZ999", "c", "Carol")
+            packet = dict(id="00000000-0000-0000-0000-000000000001", port="dutch", boat="nordvind",
+                          crab=450, salmon=0, crabRate=20, gross=11700, net=11700, bonus=0, contractBonus=2700)
+            await self.send(a, "herald", data=packet)
+            first, second = await asyncio.gather(self.read(a, "herald"), self.read(b, "herald"))
+            self.assertEqual(first, second)
+            self.assertEqual((second["data"]["id"], second["data"]["contractBonus"]), (packet["id"], 2700))
+            with self.assertRaises(asyncio.TimeoutError):
+                await asyncio.wait_for(other.recv(), .15)
+
     async def test_non_staging_key_rejected(self):
         async with connect(self.url) as ws:
             await self.send(ws,"join",room="ABC123",token="a"*32,key="bad",create=True)
@@ -102,3 +117,56 @@ class TransportTest(unittest.IsolatedAsyncioTestCase):
             first,second=await asyncio.gather(self.read(a,"market"),self.read(b,"market"))
             self.assertEqual(first,second)
             self.assertEqual(first["hour"],240)
+
+
+    async def test_one_rival_shared_with_private_replay_and_no_legacy_packets(self):
+        from rival import TRIPS
+        from hashlib import sha256
+        trip=TRIPS[0]
+        legs=trip["legs"]
+        i=next(i for i,leg in enumerate(legs)
+               if leg[3]=="haul" and sha256(f"ABC123:0:{i}".encode()).digest()[0]<87)
+        start,x,y,_=legs[i-1]
+        pot="5/111.22/-55.123"
+        async with connect(self.url) as a,connect(self.url) as b,connect(self.url) as c:
+            await self.send(a,"join",room="ABC123",token="a"*32,key=self.key,create=True,rival=True)
+            alice=await self.read(a,"joined")
+            self.assertEqual(alice["rival"],[0,0,0])
+            self.assertEqual(alice["thefts"],[])
+            await self.send(b,"join",room="ABC123",token="b"*32,key=self.key,create=False,rival=True)
+            bob=await self.read(b,"joined")
+            self.assertEqual(bob["rival"],alice["rival"])
+            await self.send(c,"join",room="ABC123",token="c"*32,key=self.key,create=False)
+            legacy=await self.read(c,"joined")
+            self.assertNotIn("rival",legacy)
+            await self.send(a,"member",data=boat("Alice"))
+            await self.read(a,"rival");await self.read(b,"rival")
+            for ws in a,b,c:
+                await self.read(ws,"member")
+            gear=boat("Bob")
+            gear["rivalPots"]=[[pot,x,y,2]]
+            await self.send(b,"member",data=gear)
+            for ws in a,b,c:
+                self.assertNotIn("rivalPots",(await self.read(ws,"member"))["data"])
+            room=self.registry.rooms["ABC123"]
+            room.rival.hours=start-.1
+            room.rival.line_trip=0
+            hour=room.last_leader_hour+.22
+            data=boat("Alice")
+            data["hour"]=hour
+            await self.send(a,"member",data=data)
+            common=(await self.read(a,"rival"))["data"]
+            self.assertEqual((await self.read(b,"rival"))["data"],common)
+            self.assertEqual((await self.read(b,"rival-theft"))["data"],pot)
+            for ws in a,b,c:
+                await self.read(ws,"member")
+            self.assertEqual(self.registry.stolen("ABC123",alice["id"]),[])
+            await b.close()
+            await self.read(a,"left")
+            await self.read(c,"left")
+            async with connect(self.url) as resumed:
+                await self.send(resumed,"join",room="ABC123",token="b"*32,key=self.key,create=False,rival=True)
+                payload=await self.read(resumed,"joined")
+                self.assertEqual(payload["rival"],common)
+                self.assertEqual(payload["thefts"],[pot])
+        self.assertAlmostEqual(self.registry.db.execute("SELECT hours FROM rival_clock WHERE code='ABC123'").fetchone()[0],common[0])

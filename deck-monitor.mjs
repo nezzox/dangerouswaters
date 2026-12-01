@@ -1,6 +1,6 @@
-import {lookAt,multiply,perspective} from './math3d.mjs?v=0.18.109';
-import {bridgeHeights} from './deck-effects.mjs?v=0.18.109';
-import {vesselExterior,workX} from './vessel-profile.mjs?v=0.18.109';
+import {lookAt,multiply,perspective} from './math3d.mjs?v=0.18.110';
+import {bridgeHeights} from './deck-effects.mjs?v=0.18.110';
+import {vesselExterior,workX} from './vessel-profile.mjs?v=0.18.110';
 
 export const DECK_MONITOR_WIDTH=320,DECK_MONITOR_HEIGHT=180;
 const interval=1000/20;

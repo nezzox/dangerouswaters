@@ -1,4 +1,4 @@
-import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.109';
+import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.110';
 // Saved money/prices remain in legacy SEK units. Fixed game conversion: 10 SEK = 1 USD.
 // Translation is applied at the presentation boundary; save data and simulation never change language.
 let language='en';
@@ -22,6 +22,8 @@ const sv={
  "Replace lost pots":"Ersätt förlorade tinor",
  "Lost pots replaced.":"De förlorade tinorna har ersatts.",
  "Not enough room in the hold to haul this pot.":"Det finns inte tillräckligt med plats i lastrummet för den här tinan.",
+ "Viktor Volkov stole a pot.":"Viktor Volkov stal en tina.",
+ "Pot #":"Tina #",
  "The pot line snapped. The pot and its catch were lost.":"Linan brast. Tinan och fångsten gick förlorade.",
  "Stored vessels":"Upplagda båtar",
  'FONT · BIG':'TEXT · STOR','FONT · SMALL':'TEXT · LITEN',

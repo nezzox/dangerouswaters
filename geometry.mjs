@@ -1,11 +1,11 @@
-import {deckSign,hullPaint,vesselExterior,workX,HIGHWATER_SEARCHLIGHT} from './vessel-profile.mjs?v=0.18.109';
-import {bridgeHeights,exhaustOutlets,workLights} from './deck-effects.mjs?v=0.18.109';
-import {craneColor} from './crane-style.mjs?v=0.18.109';
-import {crewStations} from './crew-stations.mjs?v=0.18.109';
-import {canStand} from './deck-layout.mjs?v=0.18.109';
-import {lineHaulerMounts} from './line-hauler.mjs?v=0.18.109';
-import {vesselStyle,rackPositions,rackFrames,gantryPlacement} from './vessel-style.mjs?v=0.18.109';
-import {HULL_STATIONS,hullWidthAt} from './fenders.mjs?v=0.18.109';
+import {deckSign,hullPaint,vesselExterior,workX,HIGHWATER_SEARCHLIGHT} from './vessel-profile.mjs?v=0.18.110';
+import {bridgeHeights,exhaustOutlets,workLights} from './deck-effects.mjs?v=0.18.110';
+import {craneColor} from './crane-style.mjs?v=0.18.110';
+import {crewStations} from './crew-stations.mjs?v=0.18.110';
+import {canStand} from './deck-layout.mjs?v=0.18.110';
+import {lineHaulerMounts} from './line-hauler.mjs?v=0.18.110';
+import {vesselStyle,rackPositions,rackFrames,gantryPlacement} from './vessel-style.mjs?v=0.18.110';
+import {HULL_STATIONS,hullWidthAt} from './fenders.mjs?v=0.18.110';
 const steel=[.19,.24,.25],paint=[.68,.7,.64],dark=[.045,.08,.1],glass=[.055,.13,.17],brass=[.43,.31,.13],orange=[.72,.29,.065];
 export function geometry(){const data=[];
  function tri(a,b,c,color,rough=.6,emit=0){const u=b.map((x,i)=>x-a[i]),v=c.map((x,i)=>x-a[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],len=Math.hypot(...n);if(len<1e-8)return;for(const p of [a,b,c])data.push(...p,...n.map(x=>x/len),...color,rough,emit);}
@@ -204,7 +204,15 @@ export function buildVessel(potCount=8,design={}){const orange=craneColor(design
     face([x,.56,a*side],[xx,.56,b*side],ar,al,exterior.hull,.48);
     face(al,ar,br,bl,exterior.trim,.51);
     face(bl,br,[xx,1.75+next,ub],[x,1.75+forward,ua],exterior.hull,.48);
-   }else face([x,.35+wet,a*side],[xx,.35+wet,b*side],[xx,1.75+next,ub],[x,1.75+forward,ua],exterior.hull,.48);
+   }else{
+    const weather=design.rival?(Math.sin(i*1.27)+1)*.012:0,plate=exterior.hull.map((n,k)=>n+weather*(k===0?2:1));
+    face([x,.56,a*side],[xx,.56,b*side],[xx,1.75+next,ub],[x,1.75+forward,ua],plate,design.rival?.9:.48);
+    if(design.rival&&i%7===1){
+     const rust=[.15,.077,.048];
+     const at=(u,h)=>[x+(xx-x)*u,h,side*((a+(b-a)*u)*(1-(h-.56)/1.2)+(Math.abs(ua)+(Math.abs(ub)-Math.abs(ua))*u)*(h-.56)/1.2+.034)];
+     face(at(.16,1.65),at(.68,1.65),at(.42,.82),at(.28,1.02),rust,.96);
+    }
+   }
    if(design.forwardWork&&x>-8&&xx<6.7){
     tube([x,1.82,ua],[xx,1.82,ub],.065,exterior.trim,8);
     continue;
