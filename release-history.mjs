@@ -1,6 +1,17 @@
 // Published history. Add each new release here alongside release-notes.json.
 export const releases=[
  {
+  "version": "0.18.114",
+  "notes": {
+   "en": [
+    "Buoy find notices clear after payment in Dutch Harbor, even for already settled finds in older saves."
+   ],
+   "sv": [
+    "Bojfyndens status försvinner efter utbetalning i Dutch Harbor, även för redan utbetalda fynd i äldre sparfiler."
+   ]
+  }
+ },
+ {
   "version": "0.18.113",
   "notes": {
    "en": [

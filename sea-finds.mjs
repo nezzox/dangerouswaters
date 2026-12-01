@@ -1,9 +1,9 @@
-import {sounderCellCenter,forgetSounderCell} from './fishing-log.mjs?v=0.18.113';
-import {clearWater,inWorld,WORLD_BOUNDS} from './world.mjs?v=0.18.113';
-import {groundsAt} from './fishing-grounds.mjs?v=0.18.113';
-import {RARE_CATCHES,awardRareCatch} from './rare-catch.mjs?v=0.18.113';
-import {buoyFindAt,buoyFindById} from './buoy-loot.mjs?v=0.18.113';
-import {grantVolkovPot} from './volkov-pots.mjs?v=0.18.113';
+import {sounderCellCenter,forgetSounderCell} from './fishing-log.mjs?v=0.18.114';
+import {clearWater,inWorld,WORLD_BOUNDS} from './world.mjs?v=0.18.114';
+import {groundsAt} from './fishing-grounds.mjs?v=0.18.114';
+import {RARE_CATCHES,awardRareCatch} from './rare-catch.mjs?v=0.18.114';
+import {buoyFindAt,buoyFindById} from './buoy-loot.mjs?v=0.18.114';
+import {grantVolkovPot} from './volkov-pots.mjs?v=0.18.114';
 
 export const SECRET_RADIUS=1250,SECRET_RATE=2000,SEA_FIND_RANGE=80;
 const sight=950,plate={id:'nameplate',value:6500,name:{en:'Brass nameplate',sv:'Namnskylt i mässing'},description:{en:'Dutch Harbor can trace the old vessel and pays for its return.',sv:'Dutch Harbor kan spåra den gamla båten och betalar för att få tillbaka skylten.'}};
@@ -102,7 +102,15 @@ export function resolveSeaFind(s,grant=grantVolkovPot){
  return f.last=result;
 }
 export function seaFindValue(s){return Object.entries(s.seaFinds?.sold||{}).reduce((total,[id,n])=>total+(seaFindItem(id)?.value||0)*n,0);}
-export function takeSeaFindPayments(s){const amount=seaFindValue(s);if(s.seaFinds)s.seaFinds.sold={};return amount;}
+function clearPaidFind(f){
+ const last=f.last;
+ if((last?.kind==='plate'||last?.kind==='item')&&seaFindItem(last.id)?.value>0&&!f.sold[last.id])f.last=null;
+}
+export function takeSeaFindPayments(s){
+ const amount=seaFindValue(s),f=s.seaFinds;
+ if(f){f.sold={};clearPaidFind(f);}
+ return amount;
+}
 export function readSeaFinds(s,raw){
  if(!raw){delete s.seaFinds;if(s.deckJob?.seaFind)s.deckJob=null;if(s.suspendedDeckWork?.seaFind)delete s.suspendedDeckWork;return;}
  const {buoy,ground,last}=raw;
@@ -115,6 +123,7 @@ export function readSeaFinds(s,raw){
   sold:Object.fromEntries(Object.entries(raw.sold||{}).filter(([id,n])=>seaFindItem(id)?.value>0&&Number.isSafeInteger(n)&&n>0).map(([id,n])=>[id,Math.min(n,999)])),
   last:last&&(last.kind==='logbook'||last.kind==='volkov'||((last.kind==='plate'||last.kind==='item')&&seaFindItem(last.id))||(last.kind==='rare'&&specials.some(r=>r.id===last.id)))?{kind:last.kind,id:last.id}:null,
  };
+ clearPaidFind(f);
  for(const vessel of [s,...(s.career?.fleet||[]),...(s.career?.storedBoats||[])]){
   for(const p of vessel.pots||[]){
    if(!p.secretCrab)continue;

@@ -27,7 +27,18 @@ test('a marked pot is hauled with the deck crane and pays once through harbor se
  const balance=s.money;
  dock(s);assert.equal(s.deckJob?.kind,'unload');
  for(let i=0;s.deckJob&&i<400;i++)step(s,1,()=>1);
- assert(s.moored);assert.equal(s.money-balance,6500);assert.equal(takeSeaFindPayments(s),0);
+ assert(s.moored);assert.equal(s.money-balance,6500);
+ assert.equal(s.seaFinds.last,null);
+ assert.equal(takeSeaFindPayments(s),0);
+});
+test('old saves keep an unpaid nameplate, but remove a payout notice that was already settled',()=>{
+ const s=boat();
+ s.seaFinds={nextAt:s.hour+30,spent:[],sold:{nameplate:1},last:{kind:'plate',id:'nameplate'}};
+ assert.equal(restoreSeason(JSON.parse(seasonJSON(s))).seaFinds.last?.id,'nameplate');
+ s.seaFinds.sold={};
+ const restored=restoreSeason(JSON.parse(seasonJSON(s)));
+ assert.equal(restored.seaFinds.last,null);
+ assert.equal(takeSeaFindPayments(restored),0);
 });
 test('the secret ground is visited once, carries a fixed price and loses any pots left soaking',()=>{
  const s=boat();s.seaFinds={spent:[],ground:{...water,visited:false}};
