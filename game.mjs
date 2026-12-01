@@ -1,62 +1,62 @@
-import {createDeckCadence} from './deck-monitor.mjs?v=0.18.107';
-import {acceptContract,activeContract,availableContract,contractCountdown,contractOffer} from './harbor-contracts.mjs?v=0.18.107';
-import {releases} from './release-history.mjs?v=0.18.107';
-import {STORM_SYSTEMS,systemStage,systemServiceCost} from './storm-systems.mjs?v=0.18.107';
-import {crabCondition} from './crab-condition.mjs?v=0.18.107';
-import {potChartPoint,unlocatedPot,driftCompass} from './storm-buoys.mjs?v=0.18.107';
-import {beginDamageRepair,canPatchDamage,repairVesselSystem} from './simulation.mjs?v=0.18.107';
-import {createSoloHerald} from './herald.mjs?v=0.18.107';
-import {createMarineLife} from './marine-life.mjs?v=0.18.107';
-import {createMarketVideo} from './market-video.mjs?v=0.18.107';
-import {towedNetPose} from './deck-work.mjs?v=0.18.107';
-import {createHeraldView} from './herald-view.mjs?v=0.18.107';
-import {createCrewChatter} from './crew-chatter.mjs?v=0.18.107';
-import {initFishingChart} from './fishing-chart.mjs?v=0.18.107';
-import {deckSign} from './vessel-profile.mjs?v=0.18.107';
-import {drawPrecipitation} from './precipitation.mjs?v=0.18.107';
-import {replaceLostPots,LOST_POT_PRICE} from './simulation.mjs?v=0.18.107';
-import {skillRank,shopReady} from './career.mjs?v=0.18.107';
-import {salmonMarket,isTowedNet,towNetLimit} from './salmon-market.mjs?v=0.18.107';
-import {OVERBOARD_NOTICE,settleOverboard,dispatchReplacement,replacementPose} from './man-overboard.mjs?v=0.18.107';
-import {seaLane} from './navigation.mjs?v=0.18.107';
-import {newWorldCode,newPlayerToken,cleanPlayerName,createMultiplayer,createPeerSmoother,createWorldClock} from './multiplayer.mjs?v=0.18.107';
-import {startWaypointTravel,advanceWaypointTravel} from './time-to-waypoint.mjs?v=0.18.107';
-import {CRAB_SPECIES,crabSpeciesName} from './crab-species.mjs?v=0.18.107';
-import {LIGHTING_PROFILES} from './light-upgrades.mjs?v=0.18.107';
-import {claimFirstBoatGrant,firstBoatNotice} from './first-boat.mjs?v=0.18.107';
-import {crabGroundQuote,crabCargoQuote,crabMarketHoursRemaining,marketCycle} from './catch-value.mjs?v=0.18.107';
-import {watchDonations,appendDonation} from './donation-feed.mjs?v=0.18.107';
-import {DONATION_FEED_URL} from './donation-config.mjs?v=0.18.107';
-import {watchUpdates,formatUpdateNotice,createAutoReload,takeUpdateResume,installedUpdates} from './update-check.mjs?v=0.18.107';
-import {energyPrice,solarPower} from './energy.mjs?v=0.18.107';
-import {createMessageQueue} from './message-queue.mjs?v=0.18.107';
-import {visibleFleet} from './fleet-visuals.mjs?v=0.18.107';
-import {transitionWeather,renderSeaWeather} from './weather-transition.mjs?v=0.18.107';
-import {ownedUpgrades,createLastHaul} from './hud-status.mjs?v=0.18.107';
-import {createIntro} from './intro.mjs?v=0.18.107';
-import {fleetNoticeCount} from './fleet.mjs?v=0.18.107';
-import {redeemDeveloperCode} from './developer-code.mjs?v=0.18.107';
-import {potSoakStage} from './pot-soak.mjs?v=0.18.107';
-import {createLiveWeather} from './live-weather.mjs?v=0.18.107';
-import {dockingStage,PORT_QUAYS,nearestQuay} from './harbor.mjs?v=0.18.107';
-import {fuelEconomy,fuelToGround} from './fuel-economy.mjs?v=0.18.107';
-import {scanSonar,drawSonar} from './sonar.mjs?v=0.18.107';
-import {sonarRadius} from './sonar-signal.mjs?v=0.18.107';
-import {rareCount,rareValue} from './rare-catch.mjs?v=0.18.107';
-import {clipChartWater} from './chart-water.mjs?v=0.18.107';
-import {groundsAt,groundReport,sortGroundReports,groundMotion} from './fishing-grounds.mjs?v=0.18.107';
-import {createSoundscape} from './soundscape.mjs?v=0.18.107';
-import {daylightAt,WORLD_LAND,WORLD_CENTER,WORLD_BOUNDS,PLACES,worldToGeo,clearWater,ST_PAUL_DIESEL} from './world.mjs?v=0.18.107';
-import {getLanguage,setLanguage,formatMoney,translateText,localizeTree} from './i18n.mjs?v=0.18.107';
-import {createShop} from './shop.mjs?v=0.18.107';
-import {restoreSeason,seasonJSON} from './saves.mjs?v=0.18.107';
-import {vesselStats,toggleAutomation} from './career.mjs?v=0.18.107';
-import {pickupAllPots,skipperCommand,createGame,step,notify,conditions,depthAt,PORT,distance,nearPort,handlePot,dock,undock,canUndock,service,beginTow,towDestination,towFee,atDieselStation,getUnstuck,clamp,potAction,POT_RANGE,jobProgress,setAutopilot,autopilotRouteStart,applyAutopilotRoute,setRudder,potBearing,workingSide} from './simulation.mjs?v=0.18.107';
-import {createOcean,drawFallback} from './ocean.mjs?v=0.18.107';
-import {createScene,zoomCamera} from './scene.mjs?v=0.18.107';
-import {drawGroundMotion,drawSonarRange,createChartView,chartPoint,chartWorld,panChart,zoomChart,followVessel,fitPots,updateChartFollow,remainingWaypoints} from './chart.mjs?v=0.18.107';
-import {createWake} from './wake.mjs?v=0.18.107';
-import {advanceVoyage} from './voyage.mjs?v=0.18.107';
+import {createDeckCadence} from './deck-monitor.mjs?v=0.18.108';
+import {acceptContract,activeContract,availableContract,contractCountdown,contractOffer} from './harbor-contracts.mjs?v=0.18.108';
+import {releases} from './release-history.mjs?v=0.18.108';
+import {STORM_SYSTEMS,systemStage,systemServiceCost} from './storm-systems.mjs?v=0.18.108';
+import {crabCondition} from './crab-condition.mjs?v=0.18.108';
+import {potChartPoint,unlocatedPot,driftCompass} from './storm-buoys.mjs?v=0.18.108';
+import {beginDamageRepair,canPatchDamage,repairVesselSystem} from './simulation.mjs?v=0.18.108';
+import {createSoloHerald} from './herald.mjs?v=0.18.108';
+import {createMarineLife} from './marine-life.mjs?v=0.18.108';
+import {createMarketVideo} from './market-video.mjs?v=0.18.108';
+import {towedNetPose} from './deck-work.mjs?v=0.18.108';
+import {createHeraldView} from './herald-view.mjs?v=0.18.108';
+import {createCrewChatter} from './crew-chatter.mjs?v=0.18.108';
+import {initFishingChart} from './fishing-chart.mjs?v=0.18.108';
+import {deckSign} from './vessel-profile.mjs?v=0.18.108';
+import {drawPrecipitation} from './precipitation.mjs?v=0.18.108';
+import {replaceLostPots,LOST_POT_PRICE} from './simulation.mjs?v=0.18.108';
+import {skillRank,shopReady} from './career.mjs?v=0.18.108';
+import {salmonMarket,isTowedNet,towNetLimit} from './salmon-market.mjs?v=0.18.108';
+import {OVERBOARD_NOTICE,settleOverboard,dispatchReplacement,replacementPose} from './man-overboard.mjs?v=0.18.108';
+import {seaLane} from './navigation.mjs?v=0.18.108';
+import {newWorldCode,newPlayerToken,cleanPlayerName,createMultiplayer,createPeerSmoother,createWorldClock} from './multiplayer.mjs?v=0.18.108';
+import {startWaypointTravel,advanceWaypointTravel} from './time-to-waypoint.mjs?v=0.18.108';
+import {CRAB_SPECIES,crabSpeciesName} from './crab-species.mjs?v=0.18.108';
+import {LIGHTING_PROFILES} from './light-upgrades.mjs?v=0.18.108';
+import {claimFirstBoatGrant,firstBoatNotice} from './first-boat.mjs?v=0.18.108';
+import {crabGroundQuote,crabCargoQuote,crabMarketHoursRemaining,marketCycle} from './catch-value.mjs?v=0.18.108';
+import {watchDonations,appendDonation} from './donation-feed.mjs?v=0.18.108';
+import {DONATION_FEED_URL} from './donation-config.mjs?v=0.18.108';
+import {watchUpdates,formatUpdateNotice,createAutoReload,takeUpdateResume,installedUpdates} from './update-check.mjs?v=0.18.108';
+import {energyPrice,solarPower} from './energy.mjs?v=0.18.108';
+import {createMessageQueue} from './message-queue.mjs?v=0.18.108';
+import {visibleFleet} from './fleet-visuals.mjs?v=0.18.108';
+import {transitionWeather,renderSeaWeather} from './weather-transition.mjs?v=0.18.108';
+import {ownedUpgrades,createLastHaul} from './hud-status.mjs?v=0.18.108';
+import {createIntro} from './intro.mjs?v=0.18.108';
+import {fleetNoticeCount} from './fleet.mjs?v=0.18.108';
+import {redeemDeveloperCode} from './developer-code.mjs?v=0.18.108';
+import {potSoakStage} from './pot-soak.mjs?v=0.18.108';
+import {createLiveWeather} from './live-weather.mjs?v=0.18.108';
+import {dockingStage,PORT_QUAYS,nearestQuay} from './harbor.mjs?v=0.18.108';
+import {fuelEconomy,fuelToGround} from './fuel-economy.mjs?v=0.18.108';
+import {scanSonar,drawSonar} from './sonar.mjs?v=0.18.108';
+import {sonarRadius} from './sonar-signal.mjs?v=0.18.108';
+import {rareCount,rareValue} from './rare-catch.mjs?v=0.18.108';
+import {clipChartWater} from './chart-water.mjs?v=0.18.108';
+import {groundsAt,groundReport,sortGroundReports,groundMotion} from './fishing-grounds.mjs?v=0.18.108';
+import {createSoundscape} from './soundscape.mjs?v=0.18.108';
+import {daylightAt,WORLD_LAND,WORLD_CENTER,WORLD_BOUNDS,PLACES,worldToGeo,clearWater,ST_PAUL_DIESEL} from './world.mjs?v=0.18.108';
+import {getLanguage,setLanguage,formatMoney,translateText,localizeTree} from './i18n.mjs?v=0.18.108';
+import {createShop} from './shop.mjs?v=0.18.108';
+import {restoreSeason,seasonJSON} from './saves.mjs?v=0.18.108';
+import {vesselStats,toggleAutomation} from './career.mjs?v=0.18.108';
+import {pickupAllPots,skipperCommand,createGame,step,notify,conditions,depthAt,PORT,distance,nearPort,handlePot,dock,undock,canUndock,service,beginTow,towDestination,towFee,atDieselStation,getUnstuck,clamp,potAction,POT_RANGE,jobProgress,setAutopilot,autopilotRouteStart,applyAutopilotRoute,setRudder,potBearing,workingSide} from './simulation.mjs?v=0.18.108';
+import {createOcean,drawFallback} from './ocean.mjs?v=0.18.108';
+import {createScene,zoomCamera} from './scene.mjs?v=0.18.108';
+import {drawGroundMotion,drawSonarRange,createChartView,chartPoint,chartWorld,panChart,zoomChart,followVessel,fitPots,updateChartFollow,remainingWaypoints} from './chart.mjs?v=0.18.108';
+import {createWake} from './wake.mjs?v=0.18.108';
+import {advanceVoyage} from './voyage.mjs?v=0.18.108';
 let sonarFrame='';const messageQueue=createMessageQueue();let ownedSignature='';const lastHaulDisplay=createLastHaul();
 const wake=createWake(),heraldView=createHeraldView(),soloHerald=createSoloHerald();
 const $=id=>document.getElementById(id),canvas=$('world'),ctx=canvas.getContext('2d'),sea=$('ocean'),chart=$('chart'),map=chart.getContext('2d');
@@ -196,7 +196,7 @@ function requestWaypoint(target,append){
  function launch(start,end,grid,complete){
   let worker;
   try{
-   worker=new Worker(new URL('./waypoint-worker.mjs?v=0.18.107',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./waypoint-worker.mjs?v=0.18.108',import.meta.url),{type:'module'});
    waypointWorkers.add(worker);
    const done=route=>{
     if(!waypointWorkers.delete(worker))return;
@@ -344,7 +344,7 @@ function planTow(){
   save();updateUI();
  }
  for(const grid of grids)try{
-  const worker=new Worker(new URL('./waypoint-worker.mjs?v=0.18.107',import.meta.url),{type:'module'});
+  const worker=new Worker(new URL('./waypoint-worker.mjs?v=0.18.108',import.meta.url),{type:'module'});
   workers.add(worker);
   const done=route=>{
    if(!workers.delete(worker))return;
@@ -449,14 +449,14 @@ const automaticUpdate=createAutoReload({
 const stopUpdateChecks=sandbox?()=>{}:watchUpdates({currentVersion:gameVersion,notify:version=>automaticUpdate.offer(version)});
 addEventListener('pagehide',event=>{if(!event.persisted)stopUpdateChecks();},{once:true});
 function showQueuedMessage(){messageQueue.collect(state);if(!started||document.querySelector('dialog[open]'))return;if(state.tow?.phase==='film'){
- intro.start({source:'./tow.mp4?v=0.18.107',onFinish:()=>{state.tow.phase='planning';save();updateUI();}});return;
+ intro.start({source:'./tow.mp4?v=0.18.108',onFinish:()=>{state.tow.phase='planning';save();updateUI();}});return;
 }
 if(state.tow?.phase==='planning'){planTow();return;}
 if(state.tow)return;
 if(state.specialCatchFilm){
- intro.start({source:'./special-catch.mp4?v=0.18.107',onFinish:()=>{state.specialCatchFilm=false;save();updateUI();}});return;
+ intro.start({source:'./special-catch.mp4?v=0.18.108',onFinish:()=>{state.specialCatchFilm=false;save();updateUI();}});return;
 }
-if(state.overboard?.phase==='film'){save();intro.start({source:state.crewLosses>1?'./another-lost.mp4?v=0.18.107':'./man-overboard.mp4?v=0.18.107',onFinish:()=>{settleOverboard(state);save();updateUI();}});return;}
+if(state.overboard?.phase==='film'){save();intro.start({source:state.crewLosses>1?'./another-lost.mp4?v=0.18.108':'./man-overboard.mp4?v=0.18.108',onFinish:()=>{settleOverboard(state);save();updateUI();}});return;}
 if(state.overboard?.phase==='notice'){activeMessageKind='overboard';keys.clear();$('message-popup-title').textContent='MAN OVERBOARD';const cost=state.overboard.cost;
  $('message-popup-text').textContent=translateText(OVERBOARD_NOTICE)+(Number.isFinite(cost)?'\n\n'+translateText('Funeral and family payment:')+' '+formatMoney(cost)+' (10%).':'');localizeTree($('message-popup'));$('message-popup').showModal();$('message-popup-ok').focus();return;}if(state.career.firstBoatReward==='pending'&&!firstBoatAcknowledgement){firstBoatWasPaused=state.paused;state.paused=true;save();$('intro').setAttribute('aria-label',translateText('First boat celebration'));$('intro-video').setAttribute('aria-label',translateText('First boat celebration video'));intro.start({source:'./new-boat.mp4',onFinish:()=>{firstBoatAcknowledgement=true;state.paused=firstBoatWasPaused;messageQueue.enqueue({kind:'firstBoat',text:firstBoatNotice(getLanguage())});updateUI();}});return;}if(!sandbox&&seenRelease!==gameVersion){
  const changes=installedUpdates(releases,gameVersion,seenRelease),sv=getLanguage()==='sv',language=getLanguage();

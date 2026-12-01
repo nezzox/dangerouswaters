@@ -1,7 +1,7 @@
-import {landSpecies,recordSpecies} from './harbor-contracts.mjs?v=0.18.107';
-import {crabGroundAt} from './fishing-grounds.mjs?v=0.18.107';
-import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.107';
-import {geoToWorld} from './world.mjs?v=0.18.107';
+import {landSpecies,recordSpecies} from './harbor-contracts.mjs?v=0.18.108';
+import {crabGroundAt} from './fishing-grounds.mjs?v=0.18.108';
+import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.108';
+import {geoToWorld} from './world.mjs?v=0.18.108';
 const harbor=geoToWorld(-166.524,53.9034);
 // Gameplay reward for longer voyages: base rate inside 20 km, up to 5x at 1,620 km.
 const marketHours=10*24;

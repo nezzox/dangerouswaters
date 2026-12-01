@@ -1,6 +1,17 @@
 // Published history. Add each new release here alongside release-notes.json.
 export const releases=[
  {
+  "version": "0.18.108",
+  "notes": {
+   "en": [
+    "Intelligent Auto Set waits for stronger crab readings for the current fishing ground instead of using a fixed world-wide cutoff. The same rule applies to fleet boats."
+   ],
+   "sv": [
+    "Intelligent Auto Set väntar på starkare krabbsignaler för det aktuella fiskevattnet i stället för att använda samma gräns överallt. Samma regel gäller flottans båtar."
+   ]
+  }
+ },
+ {
   "version": "0.18.107",
   "notes": {
    "en": [

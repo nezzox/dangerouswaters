@@ -1,6 +1,6 @@
-import {skillRank} from './career.mjs?v=0.18.107';
-import {fishingPressureMultiplier} from './fishing-log.mjs?v=0.18.107';
-import {crabAbundance,salmonAbundance} from './fishing-grounds.mjs?v=0.18.107';
+import {skillRank} from './career.mjs?v=0.18.108';
+import {fishingPressureMultiplier} from './fishing-log.mjs?v=0.18.108';
+import {crabAbundance,salmonAbundance,crabGroundAt,groundPotential} from './fishing-grounds.mjs?v=0.18.108';
 // Gameplay interpretation of a sounder, not a physical model of species identification.
 export const SONAR_GRADES=[
  {radius:90,samples:12,error:30,interval:2,name:'Basic'},
@@ -23,5 +23,11 @@ function sounderReading(s,species,point,precise=false){
 export const sonarContact=(s,species='crab')=>sounderReading(s,species,s);
 // Only the private log benefits: less noise and finer steps for each scanned cell.
 export const autologCrabContact=(s,point=s)=>sounderReading(s,'crab',point,skillRank(s.career,'crab')>=5);
-export const isStrongCrabSignal=contact=>!!contact&&contact.low>50;
-export const intelligentSetSignal=s=>isStrongCrabSignal(sonarContact(s));
+export function intelligentSetSignal(s){
+ const contact=sonarContact(s);
+ if(!contact||contact.strength<25)return false;
+ const hour=s.worldHour??s.hour,ground=crabGroundAt(s,hour);
+ // Favor the stronger band of this ground, without lowering the bar for fished-out patches.
+ const conservative=contact.strength-(contact.strength-contact.low)*.25;
+ return !!ground&&conservative>=Math.max(25,75*groundPotential(ground,'crab',hour));
+}

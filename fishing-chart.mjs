@@ -1,6 +1,6 @@
-import {clipChartWater} from './chart-water.mjs?v=0.18.107';
-import {SOUNDER_CELL,sounderCellCenter,saveRecentString} from './fishing-log.mjs?v=0.18.107';
-import {getLanguage,translateText} from './i18n.mjs?v=0.18.107';
+import {clipChartWater} from './chart-water.mjs?v=0.18.108';
+import {SOUNDER_CELL,sounderCellCenter,saveRecentString} from './fishing-log.mjs?v=0.18.108';
+import {getLanguage,translateText} from './i18n.mjs?v=0.18.108';
 
 export function initFishingChart({state,save,focus,redraw,fit}){
  const toggle=document.getElementById('sonar-autolog'),form=document.getElementById('pot-string-form'),
