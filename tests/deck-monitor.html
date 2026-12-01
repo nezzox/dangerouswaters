@@ -7,10 +7,10 @@
 <pre id="status">Preparing renderer…</pre>
 <main><figure><canvas id="scene"></canvas><figcaption>Main camera</figcaption></figure><figure><canvas id="deck" width="320" height="180"></canvas><figcaption>Wheelhouse view</figcaption></figure></main>
 <script type="module">
-import {createScene} from '../scene.mjs?v=0.18.105';
-import {createGame} from '../simulation.mjs?v=0.18.105';
-import {BOATS,STARTER} from '../catalog.mjs?v=0.18.105';
-import {createDeckCadence} from '../deck-monitor.mjs?v=0.18.105';
+import {createScene} from '../scene.mjs?v=0.18.106';
+import {createGame} from '../simulation.mjs?v=0.18.106';
+import {BOATS,STARTER} from '../catalog.mjs?v=0.18.106';
+import {createDeckCadence} from '../deck-monitor.mjs?v=0.18.106';
 const canv=document.querySelector('#scene'),deck=document.querySelector('#deck'),status=document.querySelector('#status'),
  scene=createScene(canv,{preview:true}),gl=canv.getContext('webgl2');
 if(!scene)throw Error('WebGL 2 unavailable');

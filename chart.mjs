@@ -1,4 +1,4 @@
-import {WORLD_BOUNDS} from './world.mjs?v=0.18.105';
+import {WORLD_BOUNDS} from './world.mjs?v=0.18.106';
 export function createChartView(x=0,y=0){return {x,y,scale:.064,follow:false};}
 export function chartPoint(view,x,y,width,height){return {x:width/2+(x-view.x)*view.scale,y:height/2+(y-view.y)*view.scale};}
 export function chartWorld(view,x,y,width,height){return {x:view.x+(x-width/2)/view.scale,y:view.y+(y-height/2)/view.scale};}
@@ -19,6 +19,26 @@ export function panChart(view,dx,dy){view.follow=false;view.x=Math.max(WORLD_BOU
 export function zoomChart(view,factor,x,y,width,height){const anchor=chartWorld(view,x,y,width,height);view.scale=Math.max(.000045,Math.min(1.2,view.scale*factor));view.x=anchor.x-(x-width/2)/view.scale;view.y=anchor.y-(y-height/2)/view.scale;}
 // Fixed screen-size arrow: legible on the planning chart without scaling into a giant marker.
 export function drawGroundMotion(ctx,point,direction){if(!direction)return;ctx.save();ctx.translate(point.x,point.y-15);ctx.rotate(Math.atan2(direction.y,direction.x));ctx.setLineDash([]);ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(-9,0);ctx.lineTo(9,0);ctx.moveTo(3,-5);ctx.lineTo(9,0);ctx.lineTo(3,5);ctx.strokeStyle='#10272e';ctx.lineWidth=4;ctx.stroke();ctx.strokeStyle='#b8dbc3';ctx.lineWidth=1.5;ctx.stroke();ctx.restore();}
+
+// Once the real range is smaller than the boat marker, use a labeled map symbol.
+export function drawSonarRange(ctx,boat,meters,scale,dpr){
+ if(!meters)return;
+ const actual=meters*scale,minimum=11*dpr,radius=Math.max(minimum,actual),symbol=actual<minimum;
+ ctx.save();ctx.setLineDash((symbol?[1.5,3.5]:[4,4]).map(n=>n*dpr));
+ ctx.beginPath();ctx.arc(boat.x,boat.y,radius,0,Math.PI*2);
+ ctx.strokeStyle='#10272e';ctx.lineWidth=3.5*dpr;ctx.stroke();
+ ctx.strokeStyle='#8de4ed';ctx.lineWidth=1.5*dpr;ctx.stroke();
+ if(symbol){
+  const label=meters+' m',offset=radius+4*dpr;
+  ctx.font=`${10*dpr}px monospace`;ctx.textBaseline='middle';
+  const right=boat.x+offset+ctx.measureText(label).width+3*dpr<=ctx.canvas.width;
+  const x=boat.x+(right?offset:-offset);
+  ctx.setLineDash([]);ctx.textAlign=right?'left':'right';
+  ctx.strokeStyle='#10272e';ctx.lineWidth=3*dpr;ctx.strokeText(label,x,boat.y);
+  ctx.fillStyle='#b9f4f9';ctx.fillText(label,x,boat.y);
+ }
+ ctx.restore();
+}
 
 export function remainingWaypoints(nav){
  if(!nav)return [];

@@ -1,6 +1,17 @@
 // Published history. Add each new release here alongside release-notes.json.
 export const releases=[
  {
+  "version": "0.18.106",
+  "notes": {
+   "en": [
+    "The sonar ring stays visible at every chart zoom level. At wide zoom, a small marker shows the actual range in meters."
+   ],
+   "sv": [
+    "Ekolodsringen syns vid alla zoomnivåer på sjökortet. Utzoomat visar en liten markering den faktiska räckvidden i meter."
+   ]
+  }
+ },
+ {
   "version": "0.18.105",
   "notes": {
    "en": [

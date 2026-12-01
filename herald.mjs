@@ -1,5 +1,5 @@
-import {BOATS,STARTER} from './catalog.mjs?v=0.18.105';
-import {formatMoney} from './i18n.mjs?v=0.18.105';
+import {BOATS,STARTER} from './catalog.mjs?v=0.18.106';
+import {formatMoney} from './i18n.mjs?v=0.18.106';
 
 const boats=new Map([STARTER,...BOATS].map(b=>[b.id,b]));
 export const HERALD_PORTS={dutch:'Dutch Harbor',matthew:'St Matthew Harbor'};

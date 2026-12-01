@@ -1,6 +1,6 @@
-import {skillRank} from './career.mjs?v=0.18.105';
-import {fishingPressureMultiplier} from './fishing-log.mjs?v=0.18.105';
-import {crabAbundance,salmonAbundance} from './fishing-grounds.mjs?v=0.18.105';
+import {skillRank} from './career.mjs?v=0.18.106';
+import {fishingPressureMultiplier} from './fishing-log.mjs?v=0.18.106';
+import {crabAbundance,salmonAbundance} from './fishing-grounds.mjs?v=0.18.106';
 // Gameplay interpretation of a sounder, not a physical model of species identification.
 export const SONAR_GRADES=[
  {radius:90,samples:12,error:30,interval:2,name:'Basic'},

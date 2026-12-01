@@ -15,3 +15,18 @@ test('remaining chart markers drop reached stops but keep later stops and hide n
  assert.deepEqual(remainingWaypoints(ap),[{...b,pickupId:2}]);
  assert.deepEqual(remainingWaypoints(null),[]);
 });
+
+test('sonar remains visible at full zoom-out but uses true scale when zoomed in',async()=>{
+ const {drawSonarRange}=await import('../chart.mjs'),rings=[],labels=[];
+ const ctx={canvas:{width:420},save(){},restore(){},beginPath(){},setLineDash(){},stroke(){},strokeText(){},measureText:()=>({width:42}),
+  arc:(x,y,r)=>rings.push([x,y,r]),fillText:t=>labels.push(t)};
+ const boat={x:210,y:100};
+ drawSonarRange(ctx,boat,0,.000045,1.5);
+ assert.equal(rings.length,0);
+ drawSonarRange(ctx,boat,90,.000045,1.5);
+ assert.deepEqual(rings,[[210,100,16.5]]);
+ assert.deepEqual(labels,['90 m']);
+ drawSonarRange(ctx,boat,540,.064,1.5);
+ assert.deepEqual(rings.at(-1),[210,100,540*.064]);
+ assert.deepEqual(labels,['90 m']);
+});

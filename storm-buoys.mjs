@@ -1,5 +1,5 @@
-import {clearWater,inWorld} from './world.mjs?v=0.18.105';
-import {seaLane} from './navigation.mjs?v=0.18.105';
+import {clearWater,inWorld} from './world.mjs?v=0.18.106';
+import {seaLane} from './navigation.mjs?v=0.18.106';
 export const DRIFT_REVEAL_RANGE=105;
 const STORM_CHECK_SECONDS=125,STORM_REACH=15000,STORM_POT_AGE=1;
 export const unlocatedPot=pot=>!!pot.drift&&!pot.drift.found;
