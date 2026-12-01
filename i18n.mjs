@@ -1,4 +1,4 @@
-import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.103';
+import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.104';
 // Saved money/prices remain in legacy SEK units. Fixed game conversion: 10 SEK = 1 USD.
 // Translation is applied at the presentation boundary; save data and simulation never change language.
 let language='en';
@@ -7,6 +7,7 @@ export function setLanguage(value){language=value==='sv'?'sv':'en';return langua
 export const toInternalMoney=amount=>amount*10;
 export function formatMoney(amount,locale=language){const sv=locale==='sv',n=amount/10,fraction=Math.abs(n-Math.round(n))>.000001;return new Intl.NumberFormat(sv?'sv-SE':'en-US',{style:'currency',currency:'USD',currencyDisplay:'narrowSymbol',minimumFractionDigits:fraction?2:0,maximumFractionDigits:2}).format(n);}
 const sv={
+ "Sonar Autolog range":"Ekolodsloggens räckvidd",
  "The captain must be idle in this harbor before you take command.":"Kaptenen måste ligga i den här hamnen innan du kan ta över båten.",
  "Severe hull breach":"Allvarlig skrovskada",
  "Main engine breakdown":"Huvudmotorhaveri",
@@ -114,7 +115,7 @@ const sv={
  "TO DESTINATION":"TILL MÅLET",
  "Company-wide training; most disciplines have five ranks.":"Utbildning för hela företaget; de flesta färdigheter har fem nivåer.",
  "Automatically set pots after clearing the buoy range ring":"Sätt tinor automatiskt när båten lämnat bojens avståndsring",
- "Unlock crab ground potential forecasts; higher ranks narrow uncertainty and add 6% yield per rank; rank IV shows migration direction; rank V reveals dense crab cores on the chart":"Lås upp prognoser för krabbfält; högre nivåer minskar osäkerheten och ger 6 % mer fångst per nivå. Nivå IV visar vandringsriktningen och nivå V visar täta bestånd på sjökortet.",
+ "Unlock crab ground potential forecasts; higher ranks narrow uncertainty and add 6% yield per rank; rank IV shows migration direction. Rank V halves noise in Sonar Autolog and records finer readings, only in water scanned along your route.":"Lås upp prognoser för krabbfält. Högre nivåer minskar osäkerheten och ger 6 % mer fångst per nivå. Nivå IV visar vandringsriktningen. Nivå V halverar bruset i ekolodsloggen och ger mer finfördelade värden, bara i vatten du skannat längs rutten.",
  "Requires Auto Haul. Plots a continuous working-side route through all your own pots, oldest first, and enables Auto Haul. Stops when the hold is full.":"Kräver automatisk halning. Planerar en sammanhängande rutt på rätt arbetssida genom alla egna tinor, äldsta först, och aktiverar automatisk halning. Stannar vid fullt lastrum.",
  "Solar-assisted battery electric; shore charging;":"Batteridrift med solcellsstöd och landladdning;",
  "Purchase Auto Set I first.":"Köp automatisk sättning I först.",

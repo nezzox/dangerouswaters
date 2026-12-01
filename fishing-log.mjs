@@ -1,4 +1,4 @@
-import {inWorld,isLand} from './world.mjs?v=0.18.103';
+import {inWorld,isLand} from './world.mjs?v=0.18.104';
 
 export const SOUNDER_CELL=32;
 export const FISHING_PRESSURE_RECOVERY_HOURS=6*24;
@@ -41,17 +41,26 @@ export function recordFishingPressure(s,p,kg){
  if(Object.keys(cells).length>MAX_PRESSURE)limit(cells,MAX_PRESSURE);
 }
 
-export function recordSounderTransit(s,from,measure){
+export function recordSounderTransit(s,from,measure,radius=0){
  if(!s.sonarAutolog||!s.career?.parts?.sonar||s.paused||s.moored||s.tow||s.deckJob?.kind==='undock'||s.deckJob?.kind==='unload'||!valid(s)||isLand(s.x,s.y))return;
  const meters=distance(from,s);
  if(meters<.02||meters>80||!Number.isFinite(meters))return; // ignore jumps and stationary returns
- const key=indices(s,SOUNDER_CELL).join(','),cells=s.sounderLog??={},prior=cells[key];
- // Repeat passes may refresh an ageing record; don't resample every animation frame.
- if(prior&&s.hour-prior.hour<.15)return;
- const signal=measure(s)?.strength;
- if(!Number.isFinite(signal))return;
- cells[key]={strength:clean(signal,100),hour:s.hour};
- if(Object.keys(cells).length>MAX_READINGS)limit(cells,MAX_READINGS);
+ const cells=s.sounderLog??={};let added=false;
+ const log=p=>{
+  const key=indices(p,SOUNDER_CELL).join(','),prior=cells[key];
+  // Repeat passes may refresh an ageing record; don't resample every animation frame.
+  if((prior&&s.hour-prior.hour<.15)||!valid(p)||isLand(p.x,p.y))return;
+  const signal=measure(s,p)?.strength;
+  if(Number.isFinite(signal)){added||=!prior;cells[key]={strength:clean(signal,100),hour:s.hour};}
+ };
+ log({x:s.x,y:s.y});
+ const steps=Math.ceil(radius/SOUNDER_CELL),dx=(from.y-s.y)/meters,dy=(s.x-from.x)/meters;
+ for(let i=1;i<=steps;i++){
+  const offset=i*radius/steps;
+  log({x:s.x+dx*offset,y:s.y+dy*offset});
+  log({x:s.x-dx*offset,y:s.y-dy*offset});
+ }
+ if(added)limit(cells,MAX_READINGS);
 }
 
 function normalizePoint(p){

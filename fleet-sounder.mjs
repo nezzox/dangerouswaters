@@ -1,5 +1,5 @@
-import {crabAbundance} from './fishing-grounds.mjs?v=0.18.103';
-import {clearWater,inWorld} from './world.mjs?v=0.18.103';
+import {crabAbundance} from './fishing-grounds.mjs?v=0.18.104';
+import {clearWater,inWorld} from './world.mjs?v=0.18.104';
 
 export const FLEET_SOUNDER_RADIUS=1592;
 const GRID=100,MIN_SPACING=80,MIN_SIGNAL=.16;

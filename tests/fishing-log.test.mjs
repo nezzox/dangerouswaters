@@ -121,3 +121,53 @@ test('voyage emits on-route sounder samples and stops recording when toggled off
  for(let i=0;i<50;i++)advanceVoyage(s,wake,.1,3);
  assert.equal(JSON.stringify(s.sounderLog),old);
 });
+
+test('Crab Knowledge V improves the logged reading, not live sonar or untraveled cells',async()=>{
+ const signal=await import('../sonar-signal.mjs');
+ const {crabAbundance}=await import('../fishing-grounds.mjs');
+ assert.equal(typeof signal.autologCrabContact,'function');
+ const s=createGame();
+ Object.assign(s,{sonarAutolog:true,hour:15,paused:false,x:2007,y:600});
+ s.career.parts.sonar=1;
+ const from={x:2000,y:600};
+ let errIV=0,errV=0;
+ for(let h=15;h<35;h++){
+  s.hour=h;s.sounderLog={};s.career.skills.crab=4;
+  const live=signal.sonarContact(s);
+  recordSounderTransit(s,from,signal.autologCrabContact);
+  const keys=Object.keys(s.sounderLog);
+  assert.deepEqual(keys,[`${Math.floor(s.x/SOUNDER_CELL)},${Math.floor(s.y/SOUNDER_CELL)}`]);
+  const key=keys[0],truth=crabAbundance(s.x,s.y,s.worldHour??s.hour)*100;
+  assert.equal(s.sounderLog[key].strength,live.strength);
+  errIV+=Math.abs(s.sounderLog[key].strength-truth);
+  s.sounderLog={};s.career.vesselSkills={crab:5};
+  recordSounderTransit(s,from,signal.autologCrabContact);
+  assert.deepEqual(Object.keys(s.sounderLog),keys);
+  assert.deepEqual(signal.sonarContact(s),live);
+  errV+=Math.abs(s.sounderLog[key].strength-truth);
+  s.career.vesselSkills={};
+ }
+ assert(errV<errIV*.65,`expected smaller logging error: ${errIV} vs ${errV}`);
+ assert.equal(playerPresence(s).sounderLog,undefined);
+});
+
+test('survey logging widens with the installed sounder and reads each wet cell independently',async()=>{
+ const {sonarRadius}=await import('../sonar-signal.mjs');
+ const s=createGame();
+ Object.assign(s,{sonarAutolog:true,hour:15,paused:false,x:2007,y:600});
+ const from={x:2000,y:600};
+ const readings=grade=>{
+  s.career.parts.sonar=grade;s.sounderLog={};
+  recordSounderTransit(s,from,(state,p)=>({strength:p.y<state.y?30:70}),sonarRadius(s));
+  return s.sounderLog;
+ };
+ const basic=readings(1),precision=readings(5);
+ const key=(x,y)=>[Math.floor(x/SOUNDER_CELL),Math.floor(y/SOUNDER_CELL)].join(',');
+ assert(Object.keys(basic).length>1);
+ assert(Object.keys(precision).length>Object.keys(basic).length*2);
+ assert.equal(precision[key(s.x,s.y-320)].strength,30);
+ assert.equal(precision[key(s.x,s.y+320)].strength,70);
+ assert.equal(precision[key(s.x,s.y+420)],undefined);
+ assert.equal(precision[key(s.x+320,s.y)],undefined);
+ assert.equal(playerPresence(s).sounderLog,undefined);
+});

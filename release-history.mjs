@@ -1,6 +1,19 @@
 // Published history. Add each new release here alongside release-notes.json.
 export const releases=[
  {
+  "version": "0.18.104",
+  "notes": {
+   "en": [
+    "Sonar Autolog maps a wider strip with each sounder grade. A dashed ring on the chart shows the installed range.",
+    "Crab Grounds Knowledge V reduces noise and gives finer Autolog readings in water you actually scan."
+   ],
+   "sv": [
+    "Ekolodsloggen kartlägger ett bredare stråk med varje ekolodsnivå. En streckad ring på sjökortet visar räckvidden.",
+    "Kunskap om krabbområden V minskar bruset och ger finare värden i vatten du faktiskt skannar."
+   ]
+  }
+ },
+ {
   "version": "0.18.103",
   "notes": {
    "en": [
