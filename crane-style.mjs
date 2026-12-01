@@ -1,4 +1,4 @@
-import {deckSign,workX} from './vessel-profile.mjs?v=0.18.115';
+import {deckSign,workX} from './vessel-profile.mjs?v=0.18.116';
 const colors=[[.72,.29,.065],[.74,.57,.18],[.26,.31,.29],[.48,.19,.14],[.32,.38,.41],[.64,.65,.57]];
 export const craneColor=design=>colors[design?.id==='nordvind'||!design?.id?0:(Number(/^boat-(\d+)/.exec(design.id)?.[1]||1)%colors.length)];
 export const hasDualCranes=design=>design?.hauler==='both';

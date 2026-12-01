@@ -1,10 +1,10 @@
-import {marketCycle,crabMarketClockHour} from './crab-market-clock.mjs?v=0.18.115';
-export {marketCycle,crabMarketHoursRemaining} from './crab-market-clock.mjs?v=0.18.115';
-import {SECRET_RATE,seaFindCatchRate,seaFindGroundAt} from './sea-finds.mjs?v=0.18.115';
-import {landSpecies,recordSpecies} from './harbor-contracts.mjs?v=0.18.115';
-import {crabGroundAt} from './fishing-grounds.mjs?v=0.18.115';
-import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.115';
-import {geoToWorld} from './world.mjs?v=0.18.115';
+import {marketCycle,crabMarketClockHour} from './crab-market-clock.mjs?v=0.18.116';
+export {marketCycle,crabMarketHoursRemaining} from './crab-market-clock.mjs?v=0.18.116';
+import {SECRET_RATE,seaFindCatchRate,seaFindGroundAt} from './sea-finds.mjs?v=0.18.116';
+import {landSpecies,recordSpecies} from './harbor-contracts.mjs?v=0.18.116';
+import {crabGroundAt} from './fishing-grounds.mjs?v=0.18.116';
+import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.116';
+import {geoToWorld} from './world.mjs?v=0.18.116';
 const harbor=geoToWorld(-166.524,53.9034);
 // Gameplay reward for longer voyages: base rate inside 20 km, up to 5x at 1,620 km.
 const marketSpecies=Object.keys(CRAB_SPECIES);

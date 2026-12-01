@@ -10,9 +10,9 @@ a{color:#efcc89}output{color:#e1c087}
 <header><h1>Dangerous Waters · Deck Effects Atlas</h1><nav id="nav"></nav><output id="summary">Loading WebGL fixture…</output></header>
 <main id="cards"></main>
 <script type="module">
-import {createScene} from '../scene.mjs?v=0.18.115';
-import {createGame} from '../simulation.mjs?v=0.18.115';
-import {BOATS,STARTER} from '../catalog.mjs?v=0.18.115';
+import {createScene} from '../scene.mjs?v=0.18.116';
+import {createGame} from '../simulation.mjs?v=0.18.116';
+import {BOATS,STARTER} from '../catalog.mjs?v=0.18.116';
 const boats=[STARTER,...BOATS],params=new URLSearchParams(location.search);
 const first=Math.max(0,Math.min(boats.length-1,Number(params.get('first'))||0));
 const count=Math.max(1,Math.min(40,Number(params.get('count'))||12));

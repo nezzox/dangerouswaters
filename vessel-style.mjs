@@ -1,7 +1,7 @@
-import {hasDualCranes} from './crane-style.mjs?v=0.18.115';
-import {crewStations} from './crew-stations.mjs?v=0.18.115';
-import {hullWidthAt} from './fenders.mjs?v=0.18.115';
-import {deckSign,workX,fishingHullProfile} from './vessel-profile.mjs?v=0.18.115';
+import {hasDualCranes} from './crane-style.mjs?v=0.18.116';
+import {crewStations} from './crew-stations.mjs?v=0.18.116';
+import {hullWidthAt} from './fenders.mjs?v=0.18.116';
+import {deckSign,workX,fishingHullProfile} from './vessel-profile.mjs?v=0.18.116';
 export function vesselStyle(design={}){const family=Number(/^boat-(\d+)-/.exec(design.id||'')?.[1]||0),profile=fishingHullProfile(design);return {family:family||(profile?14:0),netLane:!!design.salmon,gantry:[2,3,4,6,9,10].includes(family),exhausts:[2,7,9,10].includes(family)?2:1,upperBridge:[6,9,10].includes(family),bowShield:family===7,radarArch:[1,3,5,8].includes(family)};}
 export function potRackPosition(i,design={}){return design.salmon?{x:-10+Math.floor(i/4)*2,z:1.7,y:2.4+(i%4)*1.25}:{x:-10+Math.floor(i/6)*2,z:-2.05+(i%2)*2.05,y:2.4+Math.floor((i%6)/2)*1.25};}
 

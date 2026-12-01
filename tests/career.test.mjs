@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {SKILLS,PARTS,BOATS} from '../catalog.mjs';
-import {ensureCareer,buyItem,vesselStats,takeLoan,settleLanding,buyBoat} from '../career.mjs';
+import {SKILLS,PARTS,BOATS,boatById} from '../catalog.mjs';
+import {ensureCareer,buyItem,vesselStats,takeLoan,settleLanding,buyBoat,tradeValue} from '../career.mjs';
 import {createGame} from '../simulation.mjs';
 test('catalogs contain 104 skills including intelligent automation and full retrieval, 105 parts and 170 boats',()=>{for(const items of [SKILLS,PARTS,BOATS]){const count=items===SKILLS?104:items===BOATS?170:105;assert.equal(items.length,count);assert.equal(new Set(items.map(x=>x.id)).size,count);assert(items.every(x=>x.price>0&&x.description));}assert(BOATS.some(x=>x.salmon&&x.hauler==='both'));assert(BOATS.some(x=>x.deckSign===-1&&x.hauler==='starboard'));assert(BOATS.every(x=>x.hauler!=='stern'));});
 test('purchases require harbor, funds and prior rank; upgrades affect stats',()=>{const s=createGame();ensureCareer(s);s.money=1e7;const item=SKILLS.find(x=>x.key==='work'&&x.rank===1),next=SKILLS.find(x=>x.key==='work'&&x.rank===2);assert(!buyItem(s,'skills',next.id).ok);const before=vesselStats(s);assert(buyItem(s,'skills',item.id).ok);assert(vesselStats(s).work>before.work);assert(!buyItem(s,'skills',item.id).ok);s.x=1000;assert(!buyItem(s,'parts',PARTS[0].id).ok);});
@@ -25,4 +25,21 @@ test('all four new families have ten distinct sizes and survive purchase and sav
    assert.equal(restoreSeason(JSON.parse(seasonJSON(s))).career.fleet.at(-1)?.boat,b.id);
   }
  }
+});
+test('a trade-in pays the surplus, confirms it in the receipt and saves the credited balance',async()=>{
+ const {restoreSeason,seasonJSON}=await import('../saves.mjs');
+ const s=createGame(),old=BOATS.find(b=>b.id==='boat-3-5'),next=BOATS[0],part=PARTS.find(p=>p.id==='part-sonar-1');
+ s.career.boat=old.id;s.career.parts.sonar=1;s.money=1234;
+ const refund=Math.round((old.price+part.price)*.65)-next.price;
+ assert(refund>0);assert.equal(tradeValue(s)-next.price,refund);
+ const r=buyBoat(s,next.id,'sell');
+ assert(r.ok);assert.equal(s.money,1234+refund);assert.equal(restoreSeason(JSON.parse(seasonJSON(s))).money,s.money);
+ assert(r.message.includes('Trade-in credit added: '+refund.toLocaleString('en-US')+' kr.'));
+});
+test('a cheaper hull can still cost money if its price is above the 65% trade-in allowance',()=>{
+ const s=createGame(),next=BOATS[0],old=BOATS.find(b=>b.price>next.price&&b.price*.65<next.price);
+ s.career.boat=old.id;
+ const due=next.price-Math.round(boatById(old.id).price*.65);
+ s.money=due-1;assert(!buyBoat(s,next.id,'sell').ok);assert.equal(s.money,due-1);
+ s.money=due;const r=buyBoat(s,next.id,'sell');assert(r.ok);assert.equal(s.money,0);assert(!r.message.includes('Trade-in credit'));
 });

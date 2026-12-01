@@ -1,11 +1,11 @@
-import {volkovPotsOnDeck} from './volkov-pots.mjs?v=0.18.115';
-import {CAPTAIN_FEE,captainOffer,finishCaptainHire,legacyCaptain,normalizeCaptain,restoreCaptainMarket,useCaptain} from './captains.mjs?v=0.18.115';
-import {iceLevel} from './vessel-ice.mjs?v=0.18.115';
-import {chooseBerth, nearestQuay, quayPoint, restoreBerth, QUAY} from './harbor.mjs?v=0.18.115';
-import {MATTHEW_QUAY} from './world.mjs?v=0.18.115';
-import {ensureRareState,rareCount} from './rare-catch.mjs?v=0.18.115';
-import {INCIDENT_INTERVAL_SCALE,INCIDENT_SCHEDULE_VERSION,SOUNDER_MEMORY_CELLS} from './balance.mjs?v=0.18.115';
-import {SKILLS,PARTS,BOATS,SKILL_SYSTEMS,PART_SYSTEMS,boatById} from './catalog.mjs?v=0.18.115';
+import {volkovPotsOnDeck} from './volkov-pots.mjs?v=0.18.116';
+import {CAPTAIN_FEE,captainOffer,finishCaptainHire,legacyCaptain,normalizeCaptain,restoreCaptainMarket,useCaptain} from './captains.mjs?v=0.18.116';
+import {iceLevel} from './vessel-ice.mjs?v=0.18.116';
+import {chooseBerth, nearestQuay, quayPoint, restoreBerth, QUAY} from './harbor.mjs?v=0.18.116';
+import {MATTHEW_QUAY} from './world.mjs?v=0.18.116';
+import {ensureRareState,rareCount} from './rare-catch.mjs?v=0.18.116';
+import {INCIDENT_INTERVAL_SCALE,INCIDENT_SCHEDULE_VERSION,SOUNDER_MEMORY_CELLS} from './balance.mjs?v=0.18.116';
+import {SKILLS,PARTS,BOATS,SKILL_SYSTEMS,PART_SYSTEMS,boatById} from './catalog.mjs?v=0.18.116';
 const finite=(n,f=0)=>Number.isFinite(n)?n:f,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 export const inHarbor=s=>Math.hypot(s.x-160,s.y-80)<230||Math.hypot(s.x-MATTHEW_QUAY.x,s.y-MATTHEW_QUAY.y)<230
  ||!!(s.moored&&Math.hypot(s.x-s.moored.x,s.y-s.moored.y)<.5&&restoreBerth(s.moored,s.career?.boat??s.boat));
@@ -112,7 +112,8 @@ export function buyBoat(s,id,disposition,candidateId){
  if(disposition==='keep')s.career.storedBoats.push({...vesselSnapshot(s),id:`stored-${s.career.nextFleet++}`});
  if(s.career.firstBoatReward==='ready')s.career.firstBoatReward='pending';
  activateVessel(s,newVessel,null);
- return result(true,`${b.name} commissioned. Dock before using the harbor shop.`);
+ const credit=cost<0?`Trade-in credit added: ${(-cost).toLocaleString('en-US')} kr. `:'';
+ return result(true,`${b.name} commissioned. ${credit}Dock before using the harbor shop.`);
 }
 export function captainAvailable(s,boat){
  return boat.phase==='service'&&inHarbor(boat)&&nearestQuay(s)===nearestQuay(boat)

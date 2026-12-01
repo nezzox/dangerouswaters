@@ -1,5 +1,5 @@
-import {MORE_SPECIAL_CATCHES} from './special-catch-variants.mjs?v=0.18.115';
-import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.115';
+import {MORE_SPECIAL_CATCHES} from './special-catch-variants.mjs?v=0.18.116';
+import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.116';
 // Saved money/prices remain in legacy SEK units. Fixed game conversion: 10 SEK = 1 USD.
 // Translation is applied at the presentation boundary; save data and simulation never change language.
 let language='en';
@@ -315,7 +315,7 @@ const sv={
  'VESSEL ACQUISITION':'BÅTKÖP','Retrieve all pots/nets and unload catch before exchanging. Skills stay with your company. Installed parts and legacy upgrades stay with the old hull.':'Ta upp alla tinor/nät och lossa fångsten före båtbytet. Färdigheterna följer rederiet. Installerade delar och tidigare uppgraderingar följer den gamla båten.',
  'Trade in your current vessel':'Byt in din nuvarande båt','Trade-in allowance':'Inbytesvärde','(65% of hull and installed equipment).':'(65 % av båtens och den installerade utrustningens värde).',
  'Hire a captain for the old vessel':'Anställ en kapten på den gamla båten','hiring fee. Crew receive 30% of operating profit (reduced by Fleet Management). Supplies require your approval.':'i anställningsavgift. Besättningen får 30 % av rörelsevinsten (minskas av Flottledning). Inköp kräver ditt godkännande.',
- 'Due now:':'Att betala:','← BACK TO VESSELS':'← TILLBAKA TILL FARTYG','Length':'Längd',
+ 'Due now:':'Att betala:','New vessel price:':'Pris för nya båten:','You get back:':'Du får tillbaka:','Trade-in credit added:':'Inbytesöverskott insatt:','Dock before using the harbor shop.':'Lägg till innan du använder hamnbutiken.','← BACK TO VESSELS':'← TILLBAKA TILL FARTYG','Length':'Längd',
  'Captains fish while your game is running. Crew take a share of profit after trip expenses. No purchases are made without your approval. Fleet vessels and their pots use matching colors on the chart.':'Kaptenerna fiskar när spelet är igång. Besättningen får en vinstandel efter turens utgifter. Inga inköp görs utan ditt godkännande. Flottans båtar och tinor har matchande färger på sjökortet.',
  'No hired vessels yet. Buy a new boat and choose “Hire a captain” to retain your old hull.':'Du har inga anställda kaptener ännu. Köp en ny båt och välj ”Anställ en kapten” för att behålla den gamla båten.',
  'CAPTAIN REQUEST':'KAPTENENS FÖRFRÅGAN','PENDING':'VÄNTAR','DECLINED':'NEKAD','APPROVE':'GODKÄNN','DECLINE / HOLD IN PORT':'NEKA / STANNA I HAMN','OUTBOUND':'PÅ VÄG UT','DEPLOY':'SÄTTER TINOR','SOAK':'BLÖTLÄGGNING','HAUL':'HALAR','NET':'NÄTFISKE','RETURN':'PÅ VÄG HEM','LANDING':'LOSSNING','SERVICE':'SERVICE',

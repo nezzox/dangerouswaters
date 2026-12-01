@@ -1,5 +1,5 @@
-import {HULL_STATIONS,hullWidthAt,splineStation} from './fenders.mjs?v=0.18.115';
-import {fishingHullProfile,FISHING_HULL_STYLES,CATAMARAN_HULL_STATIONS} from './vessel-profile.mjs?v=0.18.115';
+import {HULL_STATIONS,hullWidthAt,splineStation} from './fenders.mjs?v=0.18.116';
+import {fishingHullProfile,FISHING_HULL_STYLES,CATAMARAN_HULL_STATIONS} from './vessel-profile.mjs?v=0.18.116';
 
 const submergedFraction=y=>Math.max(0,Math.min(1,(y+1.3)/1.65));
 export const hullWaterKind=design=>{

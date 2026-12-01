@@ -1,6 +1,6 @@
-import {CATAMARAN_HULL_STATIONS,fishingHullProfile,LANDING_RAMP_HALF_WIDTH} from './vessel-profile.mjs?v=0.18.115';
-import {workLights} from './deck-effects.mjs?v=0.18.115';
-import {rackPositions} from './vessel-style.mjs?v=0.18.115';
+import {CATAMARAN_HULL_STATIONS,fishingHullProfile,LANDING_RAMP_HALF_WIDTH} from './vessel-profile.mjs?v=0.18.116';
+import {workLights} from './deck-effects.mjs?v=0.18.116';
+import {rackPositions} from './vessel-style.mjs?v=0.18.116';
 
 const color=rgb=>`rgb(${rgb.map(v=>Math.round(v*255)).join(',')})`;
 function outline(ctx,stations){

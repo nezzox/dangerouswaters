@@ -1,6 +1,17 @@
 // Published history. Add each new release here alongside release-notes.json.
 export const releases=[
  {
+  "version": "0.18.116",
+  "notes": {
+   "en": [
+    "Vessel trade-ins now show how much money you get back before you confirm, and the receipt confirms the amount credited to your balance."
+   ],
+   "sv": [
+    "Vid båtbyten visar hamnbutiken hur mycket du får tillbaka innan du bekräftar. Kvittot visar sedan vilket belopp som lagts till på saldot."
+   ]
+  }
+ },
+ {
   "version": "0.18.115",
   "notes": {
    "en": [

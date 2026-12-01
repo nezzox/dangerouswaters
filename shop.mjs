@@ -1,11 +1,11 @@
-import {CAPTAIN_FEE,captainCandidates,captainStyle} from './captains.mjs?v=0.18.115';
-import {RARE_CATCHES,rareValue,rareCount} from './rare-catch.mjs?v=0.18.115';
-import {boatPreview} from './boat-preview.mjs?v=0.18.115';
-import {translateText,localizeTree,toInternalMoney,getLanguage} from './i18n.mjs?v=0.18.115';
-import {SKILLS,PARTS,BOATS,boatById} from './catalog.mjs?v=0.18.115';
-import {buyItem,buyBoat,switchOwnedBoat,vesselStats,tradeValue,inHarbor,shopReady,upgradePrerequisite,takeLoan,creditLimit} from './career.mjs?v=0.18.115';
-import {answerCaptain,answerFleetUpgrade,toggleFleetService,sellFleetVessel,fleetSaleValue,fleetStats,readFleetMessages,takeFleetCommand,fleetCommandBlock,queueFleetUpgrade,cancelFleetUpgrade,fleetUpgradePort,captainManagementBlock,dismissFleetCaptain,hireFleetCaptain,replaceFleetCaptain,transferFleetCaptain,recallFleetCaptain,releaseFleetCaptain} from './fleet.mjs?v=0.18.115';
-import {fleetUpgradeItem,fleetOrderPlans,fleetOrderBlock,vesselUpgradeRank} from './fleet-orders.mjs?v=0.18.115';
+import {CAPTAIN_FEE,captainCandidates,captainStyle} from './captains.mjs?v=0.18.116';
+import {RARE_CATCHES,rareValue,rareCount} from './rare-catch.mjs?v=0.18.116';
+import {boatPreview} from './boat-preview.mjs?v=0.18.116';
+import {translateText,localizeTree,toInternalMoney,getLanguage} from './i18n.mjs?v=0.18.116';
+import {SKILLS,PARTS,BOATS,boatById} from './catalog.mjs?v=0.18.116';
+import {buyItem,buyBoat,switchOwnedBoat,vesselStats,tradeValue,inHarbor,shopReady,upgradePrerequisite,takeLoan,creditLimit} from './career.mjs?v=0.18.116';
+import {answerCaptain,answerFleetUpgrade,toggleFleetService,sellFleetVessel,fleetSaleValue,fleetStats,readFleetMessages,takeFleetCommand,fleetCommandBlock,queueFleetUpgrade,cancelFleetUpgrade,fleetUpgradePort,captainManagementBlock,dismissFleetCaptain,hireFleetCaptain,replaceFleetCaptain,transferFleetCaptain,recallFleetCaptain,releaseFleetCaptain} from './fleet.mjs?v=0.18.116';
+import {fleetUpgradeItem,fleetOrderPlans,fleetOrderBlock,vesselUpgradeRank} from './fleet-orders.mjs?v=0.18.116';
 const kr=n=>`${Math.round(n).toLocaleString('en-US')} kr`;
 const benefit=item=>getLanguage()==='sv'&&item.descriptionSv?item.descriptionSv:item.description;
 const benefitLine=item=>{const el=node('p',benefit(item));if(item.descriptionSv)el.translate=false;return el;};
@@ -68,7 +68,7 @@ export function createShop(getState,onChange,commandBlock=()=>''){
  }
  function renderExchange(s,stats){
   const b=selected,value=tradeValue(s),section=node('section',undefined,'exchange');
-  section.append(boatPreview(b),node('div','VESSEL ACQUISITION','eyebrow'),node('h3',b.name),node('p',b.description),
+  section.append(boatPreview(b),node('div','VESSEL ACQUISITION','eyebrow'),node('h3',b.name),node('p',b.description),node('p','New vessel price: '+kr(b.price)),
    node('p',`${stats.name} → ${b.name} · Hold ${stats.capacity} → ${b.capacity} kg · Crew ${stats.crew} → ${b.crew} · Pots ${stats.potCapacity} → ${b.pots} · Length ${stats.length.toFixed(1)} → ${b.length.toFixed(1)} m.`),
    node('p','Retrieve all pots/nets and unload catch before exchanging. Company training is shared. Personal skills follow the captain. Installed parts stay on the hull.','shop-warning'));
   const choices=node('div',undefined,'exchange-options');
@@ -79,7 +79,7 @@ export function createShop(getState,onChange,commandBlock=()=>''){
    ['dispatch','Dispatch the new vessel','Keep command of your current vessel and hire a captain for the new one.',b.price+CAPTAIN_FEE]]){
    const card=node('article',undefined,'catalog-card'),hiring=mode==='captain'||mode==='dispatch';
    const label=hiring?'CHOOSE CAPTAIN':mode==='sell'?'CONFIRM TRADE-IN':'BUY & STORE CURRENT';
-   card.append(node('h3',title),node('p',explain),node('strong','Due now: '+kr(Math.max(0,cost)),'catalog-price'),
+   card.append(node('h3',title),node('p',explain),node('strong',(cost<0?'You get back: ':'Due now: ')+kr(Math.abs(cost)),'catalog-price'),
     button(label,()=>{
      if(hiring){recruitment={boatId:b.id,mode};render();return;}
      completeAcquisition(s,b,mode);
