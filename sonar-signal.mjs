@@ -1,13 +1,13 @@
-import {skillRank} from './career.mjs?v=0.18.104';
-import {fishingPressureMultiplier} from './fishing-log.mjs?v=0.18.104';
-import {crabAbundance,salmonAbundance} from './fishing-grounds.mjs?v=0.18.104';
+import {skillRank} from './career.mjs?v=0.18.105';
+import {fishingPressureMultiplier} from './fishing-log.mjs?v=0.18.105';
+import {crabAbundance,salmonAbundance} from './fishing-grounds.mjs?v=0.18.105';
 // Gameplay interpretation of a sounder, not a physical model of species identification.
 export const SONAR_GRADES=[
- {radius:60,samples:12,error:30,interval:2,name:'Basic'},
- {radius:100,samples:20,error:23,interval:1.6,name:'Improved'},
- {radius:160,samples:28,error:16,interval:1.2,name:'Advanced'},
- {radius:240,samples:36,error:10,interval:.8,name:'Survey'},
- {radius:360,samples:48,error:5,interval:.5,name:'Precision'}
+ {radius:90,samples:12,error:30,interval:2,name:'Basic'},
+ {radius:150,samples:20,error:23,interval:1.6,name:'Improved'},
+ {radius:240,samples:28,error:16,interval:1.2,name:'Advanced'},
+ {radius:360,samples:36,error:10,interval:.8,name:'Survey'},
+ {radius:540,samples:48,error:5,interval:.5,name:'Precision'}
 ];
 const clamp=n=>Math.max(0,Math.min(100,n));
 const sounderSpec=s=>SONAR_GRADES[Math.min(5,Math.floor(s.career?.parts?.sonar||0))-1];

@@ -167,7 +167,7 @@ test('survey logging widens with the installed sounder and reads each wet cell i
  assert(Object.keys(precision).length>Object.keys(basic).length*2);
  assert.equal(precision[key(s.x,s.y-320)].strength,30);
  assert.equal(precision[key(s.x,s.y+320)].strength,70);
- assert.equal(precision[key(s.x,s.y+420)],undefined);
+ assert.equal(precision[key(s.x,s.y+600)],undefined);
  assert.equal(precision[key(s.x+320,s.y)],undefined);
  assert.equal(playerPresence(s).sounderLog,undefined);
 });

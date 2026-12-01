@@ -1,6 +1,19 @@
 // Published history. Add each new release here alongside release-notes.json.
 export const releases=[
  {
+  "version": "0.18.105",
+  "notes": {
+   "en": [
+    "All five sounder grades now reach 50% farther. The chart ring, live sonar and Autolog coverage use the expanded ranges.",
+    "Skip to Waypoint works after a temporary engine repair. Route fuel is estimated at the patched cruising limit."
+   ],
+   "sv": [
+    "Alla fem ekolodsnivåer når 50 % längre. Ringen på sjökortet, den levande ekolodsvyn och autologgen använder samma utökade räckvidd.",
+    "Hoppa till waypoint fungerar efter en provisorisk motorreparation. Bränslet räknas vid den lägre maxfarten."
+   ]
+  }
+ },
+ {
   "version": "0.18.104",
   "notes": {
    "en": [

@@ -56,3 +56,39 @@ test('queued skip interrupts if the route is canceled, and refuses other active 
  busy.deckJob={kind:'haul'};
  assert.equal(startWaypointTravel(busy),null);
 });
+
+test('patched propulsion can skip safely, with the fuel estimate capped at five knots',async()=>{
+ const {vesselStats}=await import('../career.mjs');
+ const {fuelBurnRate}=await import('../fuel-economy.mjs');
+ const patched=desiredKnots=>{
+  const s=createGame();
+  Object.assign(s,{x:1200,y:500,paused:false,desiredKnots,weatherOverride:'calm',systemDamage:{engine:{wear:1,stage:'patched'}}});
+  assert(setAutopilot(s,2000,500));
+  return s;
+ };
+ const s=patched(14),travel=startWaypointTravel(s),fuel=s.fuel,hour=s.hour;
+ assert(travel);
+ const top=vesselStats(s).top/(1+.5*.06),speed=5/1.94384;
+ const expected=fuelBurnRate(speed/top,vesselStats(s).fuelUse)*(800/speed);
+ assert.equal(advanceWaypointTravel(s,travel).reason,'arrived');
+ assert(Math.abs((fuel-s.fuel)-expected)<1e-8);
+ assert.deepEqual([s.x,s.y,s.hour],[2000,500,hour]);
+ assert.equal(s.systemDamage.engine.stage,'patched');
+ const failed=patched(14);
+ failed.systemDamage.engine.stage='failed';
+ assert.equal(startWaypointTravel(failed),null);
+ const interrupted=patched(14),queued=startWaypointTravel(interrupted);
+ interrupted.systemDamage.engine.stage='failed';
+ assert.equal(advanceWaypointTravel(interrupted,queued).reason,'interrupted');
+});
+
+test('patched propulsion can cast off before skipping',()=>{
+ const s=castOffToWaypoint();
+ s.systemDamage={engine:{wear:1,stage:'patched'}};
+ const travel=startWaypointTravel(s);
+ assert(travel);
+ assert.equal(advanceWaypointTravel(s,travel).reason,'casting-off');
+ for(let i=0;i<200&&s.deckJob;i++)step(s,.5);
+ assert.equal(advanceWaypointTravel(s,travel).reason,'arrived');
+ assert.deepEqual([s.x,s.y],[1200,500]);
+});
