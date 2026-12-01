@@ -1,5 +1,5 @@
-import {PARTS,SKILLS,boatById} from './catalog.mjs?v=0.18.111';
-import {skillRank} from './career.mjs?v=0.18.111';
+import {PARTS,SKILLS,boatById} from './catalog.mjs?v=0.18.112';
+import {skillRank,upgradePrerequisite} from './career.mjs?v=0.18.112';
 
 const MAX_ORDERS=40;
 const catalog=new Map([...PARTS.map(p=>({...p,kind:'parts'})),...SKILLS.map(p=>({...p,kind:'skills'}))].map(p=>[p.id,p]));
@@ -9,15 +9,7 @@ export function normalizeFleetOrders(raw){
 }
 
 export const vesselUpgradeRank=(career,parts,item)=>item.kind==='skills'?skillRank(career,item.key):parts[item.key]||0;
-function prerequisite(boat,career,parts,item){
- if(item.key==='nets'&&!boatById(boat.boat).salmon)return 'A salmon-capable hull is required.';
- if(item.key==='intelligentAutoSet'){
-  if(!skillRank(career,'autoDeploy'))return 'Purchase Auto Set I first.';
-  if(!parts.sonar)return 'Install a sonar before enabling Intelligent Auto Set.';
- }
- if(item.key==='pickupAll'&&!skillRank(career,'autoHaul'))return 'Purchase Auto Haul I first.';
- return '';
-}
+const prerequisite=(boat,career,parts,item)=>upgradePrerequisite(career,parts,item.key,boatById(boat.boat).salmon);
 export function fleetOrderPlans(s,b){
  const parts={...b.parts},vesselSkills={...b.skills},career={skills:s.career.skills,vesselSkills};
  for(const id of normalizeFleetOrders(b.upgradeOrders)){

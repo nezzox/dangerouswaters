@@ -1,4 +1,5 @@
-import {systemStage} from './storm-systems.mjs?v=0.18.111';
+import {REFRIGERATION_PER_RANK} from './balance.mjs?v=0.18.112';
+import {systemStage} from './storm-systems.mjs?v=0.18.112';
 const freshHours=5*24,fullDecayHours=10*24;
 // Coalesce catches in the same game hour, and keep only bounded data in a save.
 const maxLots=128,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -22,8 +23,14 @@ export function recordCrabCondition(holder,kg,hour){
 function merge(a,b){const total=a.kg+b.kg;a.hour=(a.hour*a.kg+b.hour*b.kg)/total;a.tank=(a.tank*a.kg+b.tank*b.kg)/total;a.kg=total;}
 export function tickCrabCondition(holder,simHours){
  if(!holder.cargo)return;
- const stage=systemStage(holder,'tank'),rate=stage==='failed'?8:stage==='patched'?2:0;
- if(rate)holder.crabTankHours=tankAge(holder)+Math.max(0,simHours)*rate;
+ const hours=Math.max(0,simHours),stage=systemStage(holder,'tank'),rate=stage==='failed'?8:stage==='patched'?2:0;
+ if(rate){holder.crabTankHours=tankAge(holder)+hours*rate;return;}
+ const rank=clamp(Math.floor(holder.career?.parts?.chiller??holder.parts?.chiller??0),0,5);
+ if(!rank)return;
+ // The stored lot timestamp represents its effective age, so cooling is only
+ // credited while fitted and working. The existing save and fleet transfers
+ // preserve that age without another clock or a migration.
+ for(const lot of holder.crabAges||[])lot.hour+=hours*rank*REFRIGERATION_PER_RANK;
 }
 export function crabCondition(holder,hour=holder.hour??0){
  const total=Math.max(0,holder.cargo||0);if(!total)return 1;

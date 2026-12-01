@@ -1,33 +1,33 @@
-import {skillRank} from './career.mjs?v=0.18.111';
-import {fishingPressureMultiplier} from './fishing-log.mjs?v=0.18.111';
-import {crabAbundance,salmonAbundance,crabGroundAt,groundPotential} from './fishing-grounds.mjs?v=0.18.111';
-// Gameplay interpretation of a sounder, not a physical model of species identification.
-export const SONAR_GRADES=[
- {radius:90,samples:12,error:30,interval:2,name:'Basic'},
- {radius:150,samples:20,error:23,interval:1.6,name:'Improved'},
- {radius:240,samples:28,error:16,interval:1.2,name:'Advanced'},
- {radius:360,samples:36,error:10,interval:.8,name:'Survey'},
- {radius:540,samples:48,error:5,interval:.5,name:'Precision'}
-];
+import {seaFindGroundAt} from './sea-finds.mjs?v=0.18.112';
+import {skillRank} from './career.mjs?v=0.18.112';
+import {fishingPressureMultiplier,sounderCellKey,SOUNDER_REFRESH_HOURS} from './fishing-log.mjs?v=0.18.112';
+import {AUTOMATION_MIN_BAND,crabSounderBand,SONAR_GRADES} from './sonar-bands.mjs?v=0.18.112';
+import {crabAbundance,salmonAbundance} from './fishing-grounds.mjs?v=0.18.112';
+export {SONAR_GRADES} from './sonar-bands.mjs?v=0.18.112';
 const clamp=n=>Math.max(0,Math.min(100,n));
 const sounderSpec=s=>SONAR_GRADES[Math.min(5,Math.floor(s.career?.parts?.sonar||0))-1];
 export const sonarRadius=s=>sounderSpec(s)?.radius||0;
-function sounderReading(s,species,point,precise=false){
+function sounderReading(s,species,point,precise=false,secret=species==='crab'?seaFindGroundAt(s,point):null){
  const spec=sounderSpec(s);if(!spec)return null;
+ if(secret==='spent')return {low:0,high:0,strength:0};
  const {x,y}=point,tick=Math.floor(s.hour*45/spec.interval),crab=species==='crab';
- const truth=(species==='salmon'?salmonAbundance:crabAbundance)(x,y,s.worldHour??s.hour)*100*(crab?fishingPressureMultiplier(s,point):1);
+ const truth=secret==='rich'?100:(species==='salmon'?salmonAbundance:crabAbundance)(x,y,s.worldHour??s.hour)*100*(crab?fishingPressureMultiplier(s,point):1);
  const jitter=Math.sin(tick*.37+x*.003+y*.002+(species==='salmon'?2:0))*spec.error*(precise?.175:.35);
  const precision=precise?1:5,mid=Math.round((truth+jitter)/precision)*precision;
  return {low:clamp(mid-spec.error),high:clamp(mid+spec.error),strength:clamp(mid)};
 }
 export const sonarContact=(s,species='crab')=>sounderReading(s,species,s);
-// Only the private log benefits: less noise and finer steps for each scanned cell.
-export const autologCrabContact=(s,point=s)=>sounderReading(s,'crab',point,skillRank(s.career,'crab')>=5);
-export function intelligentSetSignal(s){
- const contact=sonarContact(s);
- if(!contact||contact.strength<25)return false;
- const hour=s.worldHour??s.hour,ground=crabGroundAt(s,hour);
- // Favor the stronger band of this ground, without lowering the bar for fished-out patches.
- const conservative=contact.strength-(contact.strength-contact.low)*.25;
- return !!ground&&conservative>=Math.max(25,75*groundPotential(ground,'crab',hour));
+// The logger and automatic setting use the same local color band. Rank V
+// improves signal precision; the regular bottom-sonar percentages stay absolute.
+export function autologCrabContact(s,point=s){
+ const secret=seaFindGroundAt(s,point);
+ const reading=sounderReading(s,'crab',point,skillRank(s.career,'crab')>=5,secret);
+ return reading&&{...reading,band:crabSounderBand(reading.strength,point,s.worldHour??s.hour,secret)};
+}
+export function intelligentSetSignal(s,point=s){
+ const recorded=s.sounderLog?.[sounderCellKey(point)],age=s.hour-recorded?.hour;
+ // A freshly painted cell below the gate is never deployed into, even if a
+ // separate sample within that 32 m bin straddles the shade boundary.
+ if(Number.isInteger(recorded?.band)&&age>=0&&age<SOUNDER_REFRESH_HOURS&&recorded.band<AUTOMATION_MIN_BAND)return false;
+ return (autologCrabContact(s,point)?.band??-1)>=AUTOMATION_MIN_BAND;
 }

@@ -35,7 +35,7 @@
               "fleet": {".validate": "newData.val() === true"},
               "crew": {".validate": "newData.isNumber() && newData.val() >= 0"},
               "capacity": {".validate": "newData.isNumber() && newData.val() >= 900 && newData.val() <= 1000000"},
-              "crabRate": {".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1400"},
+              "crabRate": {".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2000"},
               "gross": {".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000000"},
               "net": {".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000000"},
               "bonus": {".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000000"},

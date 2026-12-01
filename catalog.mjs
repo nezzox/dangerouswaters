@@ -1,44 +1,45 @@
+import {upgradeBenefit} from './upgrade-benefits.mjs?v=0.18.112';
 // Most disciplines/systems have five ranks; intelligent automation is a separate single purchase.
 export const SKILL_SYSTEMS=[
- ['autoDeploy','Automatic pot setting','Automation',4500,'Rank I unlocks Auto Set. Each additional rank adds 10% to the automatic setting rate, up to +40% at Rank V.'],
- ['autoHaul','Automatic pot retrieval','Automation',6500,'Rank I unlocks Auto Haul with a 2-hour minimum soak. Each further rank reduces the minimum by 12 in-game minutes, to 1 h 12 min at Rank V.'],
- ['work','Deck teamwork','Crew',3500,'All deck operations 8% faster per rank'],
- ['deploy','Pot rigging','Crew',2800,'Setting pots 10% faster per rank'],
- ['haul','Hauler handling','Crew',4000,'Hauling pots 9% faster per rank'],
- ['sort','Catch sorting','Crew',3200,'Haul/sort cycle 7% faster per rank'],
- ['repair','Damage control','Safety',6000,'Incident repairs 15% faster per rank'],
- ['fuel','Economical helm','Navigation',5000,'Fuel use reduced by 4% per rank'],
- ['crab','Crab grounds knowledge','Fishing',5500,'Unlock crab ground potential forecasts; higher ranks narrow uncertainty and add 6% yield per rank; rank IV shows migration direction. Rank V halves noise in Sonar Autolog and records finer readings, only in water scanned along your route.'],
- ['salmon','Salmon reading','Fishing',6500,'Unlock salmon ground potential forecasts; higher ranks narrow uncertainty and add 8% yield per rank'],
- ['price','Market negotiation','Business',8000,'Catch prices +2.5% per rank'],
- ['bait','Bait preparation','Fishing',3000,'Better bait increases the crab pot fill rate by 5% per rank, up to +25%. The bonus is applied when the pot is set.'],
- ['hull','Heavy weather seamanship','Safety',5500,'Wave damage reduced by 4% per rank'],
- ['risk','Preventive maintenance','Safety',7500,'Incident frequency reduced by 5% per rank'],
- ['steer','Skipper navigation','Navigation',20000,'Rank I: full-speed return and dock; rank II: approach oldest own pot. Rudder response +7% per rank'],
- ['net','Net handling','Fishing',5000,'Net deployment/retrieval 10% faster per rank'],
- ['unload','Landing coordination','Crew',3500,'Harbor unloading 10% faster per rank'],
- ['fleet','Fleet management','Business',10000,'Hired crew share reduced by 1 percentage point per rank'],
- ['service','Supplier relationships','Business',6000,'Fuel/repair service prices reduced by 4% per rank'],
- ['stability','Swell anticipation','Navigation',4500,'Roll response reduced by 5% per rank']
-].map(([key,name,group,base,description])=>({key,name,group,base,description}));
+ ['autoDeploy','Automatic pot setting','Automation',4500],
+ ['autoHaul','Automatic pot retrieval','Automation',6500],
+ ['work','Deck teamwork','Crew',3500],
+ ['deploy','Pot rigging','Crew',2800],
+ ['haul','Hauler handling','Crew',4000],
+ ['sort','Catch sorting','Crew',3200],
+ ['repair','Damage control','Safety',6000],
+ ['fuel','Economical helm','Navigation',5000],
+ ['crab','Crab grounds knowledge','Fishing',5500],
+ ['salmon','Salmon reading','Fishing',6500],
+ ['price','Market negotiation','Business',8000],
+ ['bait','Bait preparation','Fishing',3000],
+ ['hull','Heavy weather seamanship','Safety',5500],
+ ['risk','Preventive maintenance','Safety',7500],
+ ['steer','Skipper navigation','Navigation',20000],
+ ['net','Net handling','Fishing',5000],
+ ['unload','Landing coordination','Crew',3500],
+ ['fleet','Fleet management','Business',10000],
+ ['service','Supplier relationships','Business',6000],
+ ['stability','Swell anticipation','Navigation',4500]
+].map(([key,name,group,base])=>({key,name,group,base}));
 export const PART_SYSTEMS=[
- ['engine','Propulsion system','Propulsion',14000,'Top speed +0.45 m/s per grade'],['hull','Hull reinforcement','Hull',18000,'Wave damage reduced by 7% per grade'],
- ['tank','Energy storage','Storage',12000,'Energy capacity +150 L (diesel) / kWh (electric) per grade'],['hold','Insulated hold','Storage',16000,'Catch capacity +250 kg per grade'],
- ['racks','Pot racks','Storage',10000,'Four additional pots per grade'],['crane','Hydraulic crane','Deck',20000,'All deck work 10% faster per grade'],
- ['propeller','Efficient propeller','Propulsion',15000,'Fuel use reduced by 5% per grade'],['rudder','Rudder assembly','Propulsion',11000,'Rudder response +8% per grade'],
- ['sonar','Bottom sounder','Electronics',21000,'Unlock live bottom sonar; five grades improve range, resolution and signal accuracy; crab yield +5% per grade'],['nets','Salmon net system','Deck',22000,'Salmon yield +8% per grade; requires salmon-capable hull'],
- ['chiller','Refrigeration','Storage',24000,'Catch prices +2% per grade'],['pumps','Emergency pumps','Safety',15000,'Incident repairs 10% faster per grade'],
- ['radio','Safety communications','Electronics',17000,'Incident frequency reduced by 4% per grade'],['stabilizer','Roll stabilizers','Hull',25000,'Roll response reduced by 7% per grade'],
- ['winch','Pot winch','Deck',18000,'Haul/sort cycle 10% faster per grade'],['freezer','Bait freezer','Storage',11000,'Bait cost reduced by 5% per grade'],
- ['lights','Deck floodlights','Electronics',9000,'Brighter, wider and longer-reaching work lights per grade; pot deployment 5% faster per grade'],['landing','Landing conveyor','Deck',16000,'Harbor unloading 8% faster per grade'],
- ['workshop','Onboard workshop','Safety',20000,'Fuel/repair service prices reduced by 5% per grade'],['quarters','Crew accommodation','Hull',26000,'One additional berth per grade; crew increases work rate']
-].map(([key,name,group,base,description])=>({key,name,group,base,description}));
-SKILL_SYSTEMS.push({key:'intelligentAutoSet',name:'Intelligent Auto Set',group:'Automation',base:1500000,maxRank:1,description:'Requires Auto Set I and installed sonar. Waits for stronger crab readings for the current fishing ground. Speed and pot spacing limits still apply.'});
-SKILL_SYSTEMS.push({key:'highSpeedHaul',name:'Haul at high speed',group:'Crew',base:20000,maxRank:1,description:'Set and haul crab pots below 7 knots.'});
-SKILL_SYSTEMS.push({key:'maxSpeedHauling',name:'Max Speed Hauling',group:'Crew',base:200000,maxRank:1,description:'Set and haul crab pots at up to 13 knots.'});
-SKILL_SYSTEMS.push({key:'pickupAll',name:'Pickup All Pots',group:'Automation',base:1500000,maxRank:1,description:'Requires Auto Haul. Plots a continuous working-side route through all your own pots, oldest first, and enables Auto Haul. Stops when the hold is full.'});
+ ['engine','Propulsion system','Propulsion',14000],['hull','Hull reinforcement','Hull',18000],
+ ['tank','Energy storage','Storage',12000],['hold','Insulated hold','Storage',16000],
+ ['racks','Pot racks','Storage',10000],['crane','Hydraulic crane','Deck',20000],
+ ['propeller','Efficient propeller','Propulsion',15000],['rudder','Rudder assembly','Propulsion',11000],
+ ['sonar','Bottom sounder','Electronics',21000],['nets','Salmon net system','Deck',22000],
+ ['chiller','Refrigeration','Storage',24000],['pumps','Emergency pumps','Safety',15000],
+ ['radio','Safety communications','Electronics',17000],['stabilizer','Roll stabilizers','Hull',25000],
+ ['winch','Pot winch','Deck',18000],['freezer','Bait freezer','Storage',11000],
+ ['lights','Deck floodlights','Electronics',9000],['landing','Landing conveyor','Deck',16000],
+ ['workshop','Onboard workshop','Safety',20000],['quarters','Crew accommodation','Hull',26000]
+].map(([key,name,group,base])=>({key,name,group,base}));
+SKILL_SYSTEMS.push({key:'intelligentAutoSet',name:'Intelligent Auto Set',group:'Automation',base:1500000,maxRank:1,description:'Requires Auto Set I and installed sonar. Sets in the two darkest live crab-signal bands only. Speed and pot spacing limits still apply.',descriptionSv:'Kräver Auto Set I och ekolod. Lägger bara i ekolodets två mörkaste nyanser. Fartgräns och avstånd mellan tinor gäller fortfarande.'});
+SKILL_SYSTEMS.push({key:'highSpeedHaul',name:'Haul at high speed',group:'Crew',base:20000,maxRank:1,description:'Set and haul crab pots below 7 knots.',descriptionSv:'Sätt och hala krabbtinor under 7 knop.'});
+SKILL_SYSTEMS.push({key:'maxSpeedHauling',name:'Max Speed Hauling',group:'Crew',base:200000,maxRank:1,description:'Set and haul crab pots at up to 13 knots.',descriptionSv:'Sätt och hala krabbtinor i upp till 13 knop.'});
+SKILL_SYSTEMS.push({key:'pickupAll',name:'Pickup All Pots',group:'Automation',base:1500000,maxRank:1,description:'Requires Auto Haul. Plots a continuous working-side route through all your own pots, oldest first, and enables Auto Haul. Stops when the next pot will not fit; skips buoys whose drifted position is unknown.',descriptionSv:'Kräver Auto Haul. Planerar en rutt på rätt arbetssida och tar egna tinor äldst först. Hoppar över tinor som drivit och ännu inte hittats. Stannar om nästa tina inte ryms i lasten.'});
 // The English currency uses the game's fixed 10 SEK per USD conversion.
-const ranks=(systems,prefix)=>systems.flatMap(d=>Array.from({length:d.maxRank||5},(_,i)=>({id:`${prefix}-${d.key}-${i+1}`,key:d.key,rank:i+1,maxRank:d.maxRank||5,name:d.maxRank===1?d.name:`${d.name} ${['I','II','III','IV','V'][i]}`,group:d.group,price:Math.round(d.base*(i+1)**2.15/100)*100,description:d.description,requires:i?`${prefix}-${d.key}-${i}`:null})));
+const ranks=(systems,prefix)=>systems.flatMap(d=>Array.from({length:d.maxRank||5},(_,i)=>{const [description=d.description,descriptionSv=d.descriptionSv]=upgradeBenefit(prefix,d.key,i+1);return {id:`${prefix}-${d.key}-${i+1}`,key:d.key,rank:i+1,maxRank:d.maxRank||5,name:d.maxRank===1?d.name:`${d.name} ${['I','II','III','IV','V'][i]}`,group:d.group,price:Math.round(d.base*(i+1)**2.15/100)*100,description,descriptionSv,requires:i?`${prefix}-${d.key}-${i}`:null};}));
 export const SKILLS=ranks(SKILL_SYSTEMS,'skill'),PARTS=ranks(PART_SYSTEMS,'part');
 const DESIGNS=[
  ['Ridge','Coastal crabber','starboard',false,24,3,1,1],['Kodiak','Heavy crabber','starboard',false,27,4,.95,1.15],

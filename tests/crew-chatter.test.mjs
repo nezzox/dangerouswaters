@@ -24,20 +24,37 @@ test('play time controls pacing; a good haul takes priority in fair weather',()=
  for(let i=0;i<59;i++){const line=tick(input);assert(line===first||line===null);}
  assert.equal(tick(input).topic,'idle');
 });
-test('rough sea overrides catch praise; operations and weather select their own topics',()=>{
- const cases=[
-  [{lastHaul:{species:'crab',kg:89}},{wind:44,waves:5},'storm'],
-  [{},{...sea,temperature:-3},'cold'], [{},{...sea,temperature:-3,snow:.8},'snow'],
-  [{deckJob:{kind:'deice'}},sea,'icing'], [{deckJob:{kind:'deploy'}},sea,'setting'],
-  [{deckJob:{kind:'haul'}},sea,'hauling'], [{},sea,'calm'],
-  [{fuel:15},{...sea,wind:22},'lowFuel'], [{moored:{}},sea,'docked'],
- ];
- for(const [fields,w,topic] of cases){
-  const s=state(),tick=createCrewChatter(()=>0);
+test('only waves at or above eight meters override good catch news',()=>{
+ for(const [waves,topic] of [[5,'bigHaul'],[7.99,'bigHaul'],[8,'storm'],[9,'storm']]){
+  const s=state(),tick=createCrewChatter(()=>0),w={...sea,wind:44,waves};
   advance(tick,sample(s,w),59);
-  Object.assign(s,fields);
+  s.lastHaul={species:'crab',kg:89};
   assert.equal(tick(sample(s,w)).topic,topic);
  }
+});
+test('cold, snow, fog, rain and wind do not displace contextual chatter below the storm threshold',()=>{
+ const weather={...sea,waves:7.99,wind:44,temperature:-3,snow:.8,rain:.9,fog:.9};
+ for(const [fields,w,topic] of [
+  [{},weather,'watch'], [{cargo:20},weather,'hold'], [{pots:[{}]},weather,'buoys'],
+  [{autopilot:{}},weather,'route'], [{speed:2},weather,'cruise'],
+  [{deckJob:{kind:'deice'}},weather,'icing'], [{deckJob:{kind:'deploy'}},weather,'setting'],
+  [{deckJob:{kind:'haul'}},weather,'hauling'], [{},sea,'calm'],
+  [{fuel:15},weather,'lowFuel'], [{moored:{}},weather,'docked'],
+ ]){
+  assert.equal(advance(createCrewChatter(()=>0),sample({...state(),...fields},w),60).line.topic,topic);
+ }
+});
+test('extended heavy seas leave room for other chatter between storm complaints',()=>{
+ const s={...state(),speed:2},tick=createCrewChatter(()=>0),input=sample(s,{...sea,waves:8});
+ assert.equal(advance(tick,input,60).line.topic,'storm');
+ let bubble;
+ for(let i=0;i<60;i++)bubble=tick(input);
+ assert.notEqual(bubble.topic,'storm');
+ for(let i=0;i<60;i++)bubble=tick(input);
+ assert.notEqual(bubble.topic,'storm');
+ for(let i=0;i<60;i++)bubble=tick(input);
+ assert.equal(bubble.topic,'storm');
+ assert.equal(tick({...input,weather:{...sea,waves:7.99}}),null);
 });
 test('shared world or changing save never carries chatter over, and a new haul is not read from disk',()=>{
  const tick=createCrewChatter(()=>0),a=state(),b={...state(),lastHaul:{species:'crab',kg:90}};
@@ -104,7 +121,7 @@ test('zero harbor scores do not make up a leader, and storm warnings take priori
  const harbor=advance(createCrewChatter(()=>0),sample(s,sea,{peers,isInHarbor:()=>true}),60).line;
  assert.equal(harbor.topic,'harborRival');
  assert.match(harbor.text,/North Star/);
- assert.equal(advance(createCrewChatter(()=>0),sample(s,{...sea,wind:44},{peers}),60).line.topic,'storm');
+ assert.equal(advance(createCrewChatter(()=>0),sample(s,{...sea,wind:44,waves:8},{peers}),60).line.topic,'storm');
  assert.equal(advance(createCrewChatter(()=>0),sample(s,sea,{peers:[{...peers[0],x:600}]}),60).line.topic,'calm');
 });
 

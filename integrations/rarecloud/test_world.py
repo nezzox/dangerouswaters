@@ -84,6 +84,14 @@ class WorldTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 room.herald(uid, {**packet, **bad}, now=9000)
 
+    def test_herald_accepts_secret_ground_rate_but_rejects_above_the_cap(self):
+        uid, room = self.join("ABC123", "a", True, "Alice")
+        packet = dict(id="00000000-0000-0000-0000-000000000001", port="dutch", boat="nordvind",
+                      crab=10, salmon=0, crabRate=2000, gross=20000, net=20000, bonus=0)
+        self.assertEqual(room.herald(uid, packet, now=3000)["crabRate"], 2000)
+        with self.assertRaises(ValueError):
+            room.herald(uid, {**packet, "crabRate": 2001}, now=9000)
+
     def test_preexisting_codes_cannot_be_claimed_by_first_visitor(self):
         digest=hashlib.sha256(b"original-firebase-owner").hexdigest()
         self.registry.import_legacy({"ABC123":digest})

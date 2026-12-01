@@ -1,6 +1,25 @@
 // Published history. Add each new release here alongside release-notes.json.
 export const releases=[
  {
+  "version": "0.18.112",
+  "notes": {
+   "en": [
+    "Refrigeration slows crab aging by 8% per rank, up to 40%, on your own boat and the fleet while tank circulation works.",
+    "After docking, select just the fuel, charging, repairs or lost pots you need and see the total before paying.",
+    "The shop shows what each skill or part rank actually gives. Automatic fishing checks its prerequisites, and fleet upgrades now improve survey coverage, work lights, storm protection and unloading.",
+    "Intelligent Auto Set drops only in the two darkest local sonar bands. Crews complain about rough seas only from 8 m waves upward.",
+    "Recover blinking buoys for 20 small finds, a one-visit logbook ground at $200/kg, or a reusable Volkov pot that holds 200 kg and fills three times as fast."
+   ],
+   "sv": [
+    "Kylning bromsar krabbornas åldrande med 8 % per nivå, upp till 40 %, på din båt och i flottan när tankcirkulationen fungerar.",
+    "När du lagt till väljer du vilka kajtjänster du vill ha: tankning, laddning, reparationer eller nya tinor. Se totalen innan du betalar.",
+    "Butiken visar vad varje nivå faktiskt ger. Automatiken kontrollerar sina förkunskapskrav, och flottans uppgraderingar förbättrar skanning, arbetsljus, stormskydd och lossning.",
+    "Intelligent Auto Set lägger bara i ekolodets två mörkaste nyanser. Besättningen klagar på sjön först vid 8 meters vågor.",
+    "Bärga blinkande bojar för 20 småfynd, en loggbok som leder till ett engångsgrund med krabba för $200/kg eller en Volkov-tina som rymmer 200 kg och fylls tre gånger så snabbt."
+   ]
+  }
+ },
+ {
   "version": "0.18.111",
   "notes": {
    "en": [

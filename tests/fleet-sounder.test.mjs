@@ -49,3 +49,10 @@ test('Auto Set Spacing limits the AI sounder plan to promising targets that fit'
  assert(surveys[2].length>0&&surveys[2].length<52);
  assert.deepEqual(readSounderPlan({origin,hour,points:surveys[0]}).points,surveys[0]);
 });
+
+test('captains fit their survey to the installed sonar grade',()=>{
+ const hour=44,core=crabHotspot(groundsAt(hour)[0],5,hour),origin={x:core.x+1400,y:core.y};
+ const far=p=>Math.hypot(p.x-origin.x,p.y-origin.y)>1142;
+ assert.deepEqual(scanSounderTargets(origin,hour,8,far,80,1),[]);
+ assert(scanSounderTargets(origin,hour,8,far,80,5).length>0);
+});

@@ -1,5 +1,5 @@
-import {hullWaterGLSL} from './deck-water.mjs?v=0.18.111';
-import {seaHeightGLSL} from './sea-spectrum.mjs?v=0.18.111';
+import {hullWaterGLSL} from './deck-water.mjs?v=0.18.112';
+import {seaHeightGLSL} from './sea-spectrum.mjs?v=0.18.112';
 // Shared atmosphere and ocean functions keep lighting and reflections consistent.
 export const common=`
 precision highp float;precision highp int;
@@ -50,17 +50,18 @@ vec3 remoteBeams(vec3 p){
  float energy=0.;
  for(int i=0;i<4;i++){
   vec4 lamp=uRemoteLights[i*2];if(lamp.w==0.)continue;
-  vec3 axis=normalize(uRemoteLights[i*2+1].xyz),offset=uEye-lamp.xyz;
+  vec4 beam=uRemoteLights[i*2+1];
+  vec3 axis=normalize(beam.xyz),offset=uEye-lamp.xyz;
   // Closest approach of the visible camera ray to the finite beam axis.
   vec3 across=viewRay-axis*dot(viewRay,axis);
   vec3 originAcross=offset-axis*dot(offset,axis);
   float t=clamp(-dot(originAcross,across)/max(.001,dot(across,across)),0.,1.);
   vec3 samplePoint=offset+viewRay*t;
   float along=dot(samplePoint,axis);
-  float radius=.28+max(0.,along)*.20;
+  float radius=.28+max(0.,along)*(.20+.096*(beam.w-1.));
   float profile=1.-smoothstep(0.,radius,length(samplePoint-axis*along));
-  float fade=smoothstep(0.,1.8,along)*(1.-smoothstep(15.,46.,along));
-  energy+=profile*fade;
+  float fade=smoothstep(0.,1.8,along)*(1.-smoothstep(15.*beam.w,46.*beam.w,along));
+  energy+=profile*fade*lamp.w;
  }
  return vec3(1.,.85,.65)*energy*night*(.009+uWeather.y*.055+uWeather.z*.012);
 }

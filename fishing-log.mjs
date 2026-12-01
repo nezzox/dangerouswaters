@@ -1,6 +1,7 @@
-import {inWorld,isLand} from './world.mjs?v=0.18.111';
+import {crabSounderBand,SONAR_BAND_COLORS} from './sonar-bands.mjs?v=0.18.112';
+import {inWorld,isLand} from './world.mjs?v=0.18.112';
 
-export const SOUNDER_CELL=32;
+export const SOUNDER_CELL=32,SOUNDER_REFRESH_HOURS=.15;
 export const FISHING_PRESSURE_RECOVERY_HOURS=6*24;
 const PRESSURE_CELL=480,PRESSURE_MAX=1500,MAX_PRESSURE=1800,MAX_READINGS=3500,MAX_STRINGS=30,MAX_POINTS=100;
 const clean=(n,max)=>Math.round(Math.max(0,Math.min(max,n)));
@@ -13,6 +14,7 @@ const limit=(dict,max)=>{
  if(keys.length>max)for(const k of keys.sort((a,b)=>dict[a].hour-dict[b].hour).slice(0,keys.length-max))delete dict[k];
 };
 function indices(p,cell){return [Math.floor(p.x/cell),Math.floor(p.y/cell)];}
+export const sounderCellKey=p=>indices(p,SOUNDER_CELL).join(',');
 export function sounderCellCenter(key){const [x,y]=key.split(',').map(Number);return {x:(x+.5)*SOUNDER_CELL,y:(y+.5)*SOUNDER_CELL};}
 function clearCellKey(key,cell){
  if(!/^-?\d{1,8},-?\d{1,8}$/.test(key))return false;
@@ -47,11 +49,15 @@ export function recordSounderTransit(s,from,measure,radius=0){
  if(meters<.02||meters>80||!Number.isFinite(meters))return; // ignore jumps and stationary returns
  const cells=s.sounderLog??={};let added=false;
  const log=p=>{
-  const key=indices(p,SOUNDER_CELL).join(','),prior=cells[key];
+  const key=sounderCellKey(p),prior=cells[key];
   // Repeat passes may refresh an ageing record; don't resample every animation frame.
-  if((prior&&s.hour-prior.hour<.15)||!valid(p)||isLand(p.x,p.y))return;
-  const signal=measure(s,p)?.strength;
-  if(Number.isFinite(signal)){added||=!prior;cells[key]={strength:clean(signal,100),hour:s.hour};}
+  if((prior&&s.hour-prior.hour<SOUNDER_REFRESH_HOURS)||!valid(p)||isLand(p.x,p.y))return;
+  const reading=measure(s,p);
+  if(Number.isFinite(reading?.strength)){
+   added||=!prior;
+   const band=Number.isInteger(reading.band)&&reading.band>=0&&reading.band<SONAR_BAND_COLORS.length?reading.band:crabSounderBand(reading.strength,p,s.worldHour??s.hour);
+   cells[key]={strength:clean(reading.strength,100),hour:s.hour,band};
+  }
  };
  log({x:s.x,y:s.y});
  const steps=Math.ceil(radius/SOUNDER_CELL),dx=(from.y-s.y)/meters,dy=(s.x-from.x)/meters;
@@ -111,6 +117,12 @@ export function restoreFishingLog(s,raw){
  };
  s.fishingPressure=dictionary(raw.fishingPressure,PRESSURE_CELL,'kg',PRESSURE_MAX,MAX_PRESSURE);
  s.sounderLog=dictionary(raw.sounderLog,SOUNDER_CELL,'strength',100,MAX_READINGS);
+ for(const [key,record] of Object.entries(s.sounderLog)){
+  const band=raw.sounderLog[key].band;
+  if(Number.isInteger(band)&&band>=0&&band<SONAR_BAND_COLORS.length)record.band=band;
+  // Old records know only the season hour; never recolor new records against today's ground.
+  else record.band=crabSounderBand(record.strength,sounderCellCenter(key),record.hour);
+ }
  s.sonarAutolog=raw.sonarAutolog===true;
  s.recentPotString=normalizePoints(raw.recentPotString);
  s.potStrings=(Array.isArray(raw.potStrings)?raw.potStrings:[]).slice(0,MAX_STRINGS)

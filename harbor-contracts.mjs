@@ -1,4 +1,4 @@
-import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.111';
+import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.112';
 
 const species=Object.keys(CRAB_SPECIES), ports=['dutch','matthew'];
 const cycleHours=96, premium=.30;
@@ -53,7 +53,7 @@ export function readSpeciesCargo(raw,cargo){
   const lot=raw?.[id];
   if(!Number.isFinite(lot?.kg)||lot.kg<=0||!Number.isFinite(lot.value)||lot.value<0)continue;
   const kg=Math.min(lot.kg,remaining);
-  if(kg>0){result[id]={kg,value:Math.min(1400,lot.value/lot.kg)*kg};remaining-=kg;}
+  if(kg>0){result[id]={kg,value:Math.min(2000,lot.value/lot.kg)*kg};remaining-=kg;}
  }
  return result;
 }

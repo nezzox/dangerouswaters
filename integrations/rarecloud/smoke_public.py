@@ -56,6 +56,11 @@ async def main(url):
         assert (await expect(a,"berth"))["ok"]
         await send(b,"berth",data="5_8")
         assert not (await expect(b,"berth"))["ok"]
+        landing = dict(id="00000000-0000-0000-0000-000000000010", port="dutch", boat="nordvind",
+                       crab=10, salmon=0, crabRate=2000, gross=20000, net=20000, bonus=0)
+        await send(a,"herald",data=landing)
+        assert (await expect(b,"herald"))["data"]["crabRate"]==2000
+        await expect(a,"herald")
         try:
             await asyncio.wait_for(c.recv(),.2)
             raise AssertionError("other room received a packet")
@@ -65,7 +70,7 @@ async def main(url):
         await expect(b,"left")
         await send(b,"berth",data="5_8")
         assert (await expect(b,"berth"))["ok"]
-    print("HTTPS/WSS, browser Origin gate, signaling, fallback, radio, berth lock and room isolation verified.")
+    print("HTTPS/WSS, browser Origin gate, signaling, fallback, radio, berth lock, premium Herald and room isolation verified.")
     print("Synthetic rooms:", code, other)
 
 

@@ -1,6 +1,7 @@
-import {clipChartWater} from './chart-water.mjs?v=0.18.111';
-import {SOUNDER_CELL,sounderCellCenter,saveRecentString} from './fishing-log.mjs?v=0.18.111';
-import {getLanguage,translateText} from './i18n.mjs?v=0.18.111';
+import {crabSounderBand,SONAR_BAND_COLORS} from './sonar-bands.mjs?v=0.18.112';
+import {clipChartWater} from './chart-water.mjs?v=0.18.112';
+import {SOUNDER_CELL,sounderCellCenter,saveRecentString} from './fishing-log.mjs?v=0.18.112';
+import {getLanguage,translateText} from './i18n.mjs?v=0.18.112';
 
 export function initFishingChart({state,save,focus,redraw,fit}){
  const toggle=document.getElementById('sonar-autolog'),form=document.getElementById('pot-string-form'),
@@ -54,12 +55,12 @@ export function initFishingChart({state,save,focus,redraw,fit}){
     const size=SOUNDER_CELL*scale,half=size*.5;
     ctx.save();clipChartWater(ctx,point,width,height);
     // Warm sea-green for weak returns; richest measured passes are dark emerald.
-    const shades=['#9fc9a4ac','#7eb88fac','#65a781ac','#499770ac','#2d845aac','#0a6843ac'];
+    const shades=SONAR_BAND_COLORS;
     const paths=shades.map(()=>new Path2D());
     for(const [key,r] of Object.entries(s.sounderLog)){
      const center=sounderCellCenter(key),p=point(center.x,center.y);
      if(p.x< -half||p.y< -half||p.x>width+half||p.y>height+half)continue;
-     paths[Math.min(shades.length-1,Math.floor(r.strength*shades.length/100))].rect(p.x-half,p.y-half,size+.25,size+.25);
+     paths[r.band??crabSounderBand(r.strength,center,r.hour)].rect(p.x-half,p.y-half,size+.25,size+.25);
     }
     paths.forEach((path,i)=>{ctx.fillStyle=shades[i];ctx.fill(path);});ctx.restore();
    }

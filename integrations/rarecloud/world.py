@@ -84,7 +84,7 @@ def member(value, host):
 def landing(value, name, now):
     if type(value) is not dict or not valid(UUID,value.get("id")) or not valid(BOAT,value.get("boat")) or value.get("port") not in ("dutch","matthew"):
         raise ValueError("invalid landing")
-    limits = dict(crab=1_000_000,salmon=1_000_000,crabRate=1400,gross=10**10,net=10**10,bonus=10**10)
+    limits = dict(crab=1_000_000,salmon=1_000_000,crabRate=2000,gross=10**10,net=10**10,bonus=10**10)
     result = {}
     for key, limit in limits.items():
         v = value.get(key)

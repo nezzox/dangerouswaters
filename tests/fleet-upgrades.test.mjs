@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame,step} from '../simulation.mjs';
 import {buyBoat} from '../career.mjs';
+import {tickFleet} from '../fleet.mjs';
 import {BOATS} from '../catalog.mjs';
 import {groundsAt,crabHotspot} from '../fishing-grounds.mjs';
 import {restoreSeason,seasonJSON} from '../saves.mjs';
@@ -73,4 +74,25 @@ test('Pickup All returns with a full hold and resumes remaining gear after unloa
  assert.equal(b.request.bait,0);
  assert(answerCaptain(s,b.id,true).ok);
  assert.equal(b.phase,'haul');assert.equal(b.pots.length,1);
+});
+
+test('fleet maintenance and communications slow actual storm system wear',()=>{
+ const wear=(skills,parts)=>{
+  const {s,b}=boatAt(good,skills,parts);
+  tickFleet(s,1,{waves:9});
+  return b.systemDamage?.engine?.wear;
+ };
+ const normal=wear({},{});
+ assert(normal>0);
+ assert(Math.abs(wear({risk:5},{radio:5})/normal-.55)<1e-8);
+});
+test('fleet deck work upgrades shorten actual harbor unloading',()=>{
+ const land=skills=>{
+  const {s,b}=boatAt(good,skills);
+  Object.assign(b,{phase:'landing',timer:35,cargo:20,crabValue:1500});
+  step(s,1,()=>1);
+  return b.phase;
+ };
+ assert.equal(land({}),'landing');
+ assert.equal(land({work:5}),'service');
 });

@@ -1,4 +1,4 @@
-import {POT_CAPACITY} from './pot-soak.mjs?v=0.18.111';
+import {POT_CAPACITY} from './pot-soak.mjs?v=0.18.112';
 
 // Each pair is two independently authored lines in the same situation and voice.
 // A short optional lead-in adds cadence. No general-purpose random sentence mashups.
@@ -29,21 +29,21 @@ const bank={
  calm:['bright',
  'Couldn’t ask for much smoother water.|That’s a gentle sea for once.|It’s finally nice enough to look around.|She isn’t fighting the water today.|Even my coffee’s staying in the mug.|I’ll take a sea like this every watch.|That’s about as friendly as this water gets.|It’s good to hear the engine over the wind.',
  'Makes a change from bracing for every roll.|Feels good to stand up straight for once.|I’d happily work a string in this.|Hope it holds a while longer.|Don’t get too used to it, though.|Nice to be able to hear each other talk.|We got the right end of the weather today.|We ought to enjoy it while we can.'],
- cold:['wary',
- 'I can barely feel my fingers.|That cold gets right through the gloves.|Feels like the rail might take my skin off.|The air’s got a bite to it.|My cuffs feel like cardboard.|This is the kind of cold you take inside with you.|Just breathing out here feels sharp.|I’m getting cold right through the layers.',
- 'I could use five minutes by the heater.|Hot coffee isn’t going to last long out here.|Make sure you can still feel what you’re holding.|I’m putting the dry gloves on next chance I get.|Don’t let the coffee go cold too.|I owe the heater an apology for saying it was too hot.|I’m not shaking hands with that rail.|Keep moving if you want to stay warm.'],
  storm:['wary',
  'I don’t like the way she’s rolling.|That sea looks mean from down here.|I’m not loving this weather, Captain.|This is getting ugly quick.|I’ve got both hands for the boat at this point.|She’s taking a beating out here.|That’s no weather to get careless in.|I wouldn’t turn my back on this sea.',
  'Are we sure we want to stay out here?|Can we take it a little easier, skipper?|No pot is worth getting washed off for.|I’d take a quieter heading if we can.|Say the word if we’re making for shelter.|I’d rather lose some time than take a bad wave wrong.|Nobody needs to prove anything out here.|Let’s not push our luck with this sea.'],
- snow:['wary',
- 'Snow’s starting to fill my hood.|That snow goes sideways before it goes down.|I’ve got snow in places that never see daylight.|The snow’s taking the edges off everything.|Snow sticking to the deck already.|I keep brushing snow off the same rail.|That snow’s coming in thick.|Hard to keep your eyes clear in this snow.',
- 'Watch where you put your feet.|Keep your gloves out of the slush.|I’ll be looking for a dry layer later.|Try not to lose sight of the next buoy.|It’s worth wiping the windows again.|The wheelhouse looks pretty inviting from here.|I’m keeping an eye on the edges of the deck.|Feels like it’ll keep coming for a while.'],
- rain:['dry',
- 'The rain’s found the gap in my collar.|Everything on deck’s getting a rinse.|There goes my last dry sleeve.|That rain’s got some persistence.|I’m pretty sure my boots are filling from the top.|The rain makes this a long watch.|My jacket sounded more waterproof in the shop.|Hard rain out here today.',
- 'At least the deck didn’t need washing first.|I should’ve brought the other gloves.|I’d keep a dry rag for the glass.|I hope the spare gear is still dry.|Better mind your step coming down the ladder.|The coffee had better be hot later.|I’ll be hanging everything up after this.|Could be a while before we dry out.'],
- fog:['wary',
- 'Can’t see much past the rail in this fog.|The horizon’s gone completely.|That fog makes the next buoy hard to pick out.|I can hear more than I can see.|Gray on gray all the way out.|That’s a short view from deck right now.|We lost the horizon in a hurry.|The fog’s closing the view right down.',
- 'I’d keep one eye on the chart.|We can take a little longer if we need to.|I’ll watch the water on this side.|Let me know if you pick anything up ahead.|I’m not guessing at distances in this.|No prize for getting there first in fog.|I’ll call anything I spot out here.|Mind what you can’t see, skipper.'],
+ hold:['bright',
+ 'There’s catch in the hold at least.|The hold’s got something to show for this trip.|We’ve got a tally worth writing down.|Good to have something aboard.|That last haul added a bit of weight.|There’s a start on the landing tally.|The catch is tucked away below.|Starting to feel like a fishing trip now.',
+ 'I’ll double-check the tally.|We can check the numbers on the way in.|The scales will have the last word.|I’ll keep the deck clear for the next load.|Let’s keep track of what went in.|It’ll feel even better on the quay.|We’ll make this load count.|Still time to add to that.'],
+ buoys:['dry',
+ 'Our gear’s doing the work for now.|There’s a string to keep track of.|Those buoys are our bookmarks out here.|The next lift starts with finding the right buoy.|The pot log’s earning its keep today.|We’ve got gear waiting on the bottom.|A marked buoy beats a good memory.|Always worth checking which pot went down first.',
+ 'I’ll keep the pot numbers handy.|Let me know which one we’re checking first.|I’ll have the hook ready.|We’ll know more when the first one comes up.|I’d give the bait time to work.|No sense guessing which one went down last.|I’ll make sure the pickup gear is ready.|We can compare the first few when we haul.'],
+ route:['dry',
+ 'The next mark’s on the chart.|We’ve got our course laid out.|That’s one less decision till the next turn.|Nothing to haul on this leg yet.|We’ve got a little run before the next mark.|The wheelhouse has the course sorted.|We’re following the marks for now.|This is the easy bit of the route on paper.',
+ 'I’ll keep an eye on how we’re tracking.|Give us a shout before the turn.|Good time to check the deck lashings.|I’ll keep the working side clear.|That gives me a minute to sort the lines.|I’ll keep a lookout while we run.|I wonder who got the good mug this watch.|Let me know when we’re coming up on it.'],
+ watch:['dry',
+ 'I’m taking stock of the gear.|That’s a quiet minute on deck.|I’ve got time to coil a few lines.|The deck could use a quick tidy.|I found an extra pair of gloves in the locker.|I’m checking the bait tubs while we wait.|Looks like I’ve got a minute to check the hooks.|The kettle’s probably just about ready.',
+ 'Shout if you want a hand on the rail.|I’ll be ready when there’s work to do.|Better to sort it now than in a hurry.|I’ll keep the walkway clear.|Nothing wrong with being ready early.|I’m keeping one eye on the rail.|Someone remind me where we put the spare shackles.|I’ll leave the next watch a clean deck.'],
  icing:['wary',
  'The deck’s icing up.|We’ve got real ice to knock off.|The ice is taking hold of the rail.|That’s ice, not just frost.|The deck needs clearing before we carry on.|We’re stopping to get this ice off.|I can see why they brought out the ice tools.|We don’t need to be carrying that extra ice.',
  'Watch your footing until it’s clear.|I’m making room for the crew with the tools.|It’s worth stopping for a clean deck.|We can fish again once we’ve cleared it.|Give the icy side a little space.|I’ll check my footing before I move.|Better to do it now than let it build.|Don’t expect the rail to be easy to grip.'],
@@ -111,11 +111,11 @@ function standingFor(self,peers,key,label){
 }
 
 export function createCrewChatter(random=Math.random){
- let season,world,elapsed,next,idleAt,lastHaul,lost,event=null,bubble=null,expires=0,previous={},harborMetric=0;
+ let season,world,elapsed,next,nextStorm,idleAt,lastHaul,lost,event=null,bubble=null,expires=0,previous={},harborMetric=0;
  const gap=()=>60+Math.floor(random()*51);
  function tick({state:s,weather:w,active,dt,tank=100,electric=false,peers=[],selfStanding=null,isInHarbor}){
   if(s!==season||s.worldId!==world){
-   season=s;world=s.worldId;elapsed=idleAt=0;next=gap();lastHaul=s.lastHaul;lost=s.lostPots||0;event=bubble=null;previous={};harborMetric=0;
+   season=s;world=s.worldId;elapsed=idleAt=nextStorm=0;next=gap();lastHaul=s.lastHaul;lost=s.lostPots||0;event=bubble=null;previous={};harborMetric=0;
   }
   if(!active||s.paused||s.overboard||s.tow){
    lastHaul=s.lastHaul;lost=s.lostPots||0;event=bubble=null;return null;
@@ -126,9 +126,9 @@ export function createCrewChatter(random=Math.random){
   if(s.lastHaul!==lastHaul){
    lastHaul=s.lastHaul;
    if(bubble?.result)bubble=null;
-   const kg=lastHaul?.potKg??lastHaul?.kg;
+   const kg=lastHaul?.potKg??lastHaul?.kg,capacity=lastHaul?.potCapacity??POT_CAPACITY;
    const topic=lastHaul?.species==='salmon'?(kg>0?'salmon':null):
-    kg===0?'emptyHaul':kg>0&&kg<=POT_CAPACITY*.22?'poorHaul':kg>=POT_CAPACITY*.8?'bigHaul':null;
+    kg===0?'emptyHaul':kg>0&&kg<=capacity*.22?'poorHaul':kg>=capacity*.8?'bigHaul':null;
    // A more recent ordinary haul also invalidates any earlier extreme result.
    event=topic?{topic,until:elapsed+90}:null;
   }
@@ -143,11 +143,11 @@ export function createCrewChatter(random=Math.random){
   const topic=s.incident?'repairs': job==='deice'?'icing':
    job==='unload'&&s.deckJob.elapsed>=s.deckJob.approach&&(s.cargo>0||s.salmon>0)?'landing':
    job==='unload'||s.skipperMission?.kind==='home'?'harbor':s.moored?(rivalTopic||'docked'):
-   w.wind>=35||w.waves>=4?'storm':!electric&&s.fuel>0&&s.fuel/tank<=.16?'lowFuel':
+   w.waves>=8&&(elapsed>=nextStorm||bubble?.topic==='storm')?'storm':!electric&&s.fuel>0&&s.fuel/tank<=.16?'lowFuel':
    event?.topic||(job==='deploy'?'setting':job==='haul'?'hauling':
     job==='netSet'||job==='netHaul'?'nets':rivalTopic||(
-    w.snow>=.35?'snow':w.temperature<=0?'cold':w.fog>=.65?'fog':w.rain>=.55?'rain':
-    elapsed-idleAt>=110?'idle':w.wind<=13&&w.waves<=1.2?'calm':Math.abs(s.speed)>=.6?'cruise':null));
+    s.cargo>0||s.salmon>0?'hold':s.pots?.length?'buoys':s.autopilot?'route':
+    elapsed-idleAt>=110?'idle':w.wind<=13&&w.waves<=1.2?'calm':Math.abs(s.speed)>=.6?'cruise':'watch'));
   if(bubble&&(elapsed>=expires||topic!==bubble.topic&&(!bubble.result||['storm','icing','repairs','docked','harbor','landing'].includes(topic))))bubble=null;
   if(bubble?.rival&&rival?.id!==bubble.rival.id)bubble=null;
   if(elapsed>=next&&topic){
@@ -158,6 +158,7 @@ export function createCrewChatter(random=Math.random){
    const encounter=topic===rivalTopic;
    bubble={topic,text:crewLine(topic,index,encounter?{rival:rival.name,standing}:undefined),result:topic===event?.topic,rival:encounter?rival:null};
    if(topic==='harborBoard')harborMetric++;
+   if(topic==='storm')nextStorm=elapsed+180;
    expires=elapsed+9;next=elapsed+gap();
    if(bubble.result)event=null;
   }

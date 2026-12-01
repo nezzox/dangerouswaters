@@ -171,3 +171,17 @@ test('survey logging widens with the installed sounder and reads each wet cell i
  assert.equal(precision[key(s.x+320,s.y)],undefined);
  assert.equal(playerPresence(s).sounderLog,undefined);
 });
+
+
+test('saved sonar colors preserve survey time and can migrate pre-band records',async()=>{
+ const {crabSounderBand}=await import('../sonar-bands.mjs');
+ const {sounderCellCenter}=await import('../fishing-log.mjs');
+ const s=createGame(),hour=s.hour;
+ const key=`${Math.floor(s.x/SOUNDER_CELL)},${Math.floor(s.y/SOUNDER_CELL)}`;
+ s.sounderLog={[key]:{strength:81,hour}};
+ const migrated=restoreSeason(JSON.parse(seasonJSON(s)));
+ assert.equal(migrated.sounderLog[key].band,crabSounderBand(81,sounderCellCenter(key),hour));
+ s.sounderLog[key].band=4;
+ const loaded=restoreSeason(JSON.parse(seasonJSON(s)));
+ assert.equal(loaded.sounderLog[key].band,4);
+});

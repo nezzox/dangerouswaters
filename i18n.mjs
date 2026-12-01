@@ -1,4 +1,4 @@
-import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.111';
+import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.112';
 // Saved money/prices remain in legacy SEK units. Fixed game conversion: 10 SEK = 1 USD.
 // Translation is applied at the presentation boundary; save data and simulation never change language.
 let language='en';
@@ -7,6 +7,9 @@ export function setLanguage(value){language=value==='sv'?'sv':'en';return langua
 export const toInternalMoney=amount=>amount*10;
 export function formatMoney(amount,locale=language){const sv=locale==='sv',n=amount/10,fraction=Math.abs(n-Math.round(n))>.000001;return new Intl.NumberFormat(sv?'sv-SE':'en-US',{style:'currency',currency:'USD',currencyDisplay:'narrowSymbol',minimumFractionDigits:fraction?2:0,maximumFractionDigits:2}).format(n);}
 const sv={
+ "SHOW FIND ON CHART":"VISA FYND PÅ SJÖKORTET",
+ "RECOVER BLINKING BUOY":"BÄRGA BLINKANDE BOJ","BLINKING BUOY":"BLINKANDE BOJ","SECRET CRAB GROUND":"HEMLIGT KRABBGRUND","A blinking buoy spotted. Check the chart or approach to recover it.":"En blinkande boj har siktats. Titta på sjökortet eller gå närmare för att bärga den.","The secret ground is gone. Any pots left there will come up empty.":"Det hemliga grundet är borta. Tinorna som blev kvar där kommer upp tomma.","Haul in the salmon net before recovering the buoy.":"Ta in laxnätet innan du bärgar bojen.","Slow down to recover the buoy.":"Sakta in för att bärga bojen.","Bring the blinking buoy alongside the working hauler.":"Lägg den blinkande bojen vid båtens arbetsvinsch.","Deck machinery is unavailable.":"Däcksmaskineriet är inte tillgängligt.","Deck crew recovering the blinking buoy.":"Besättningen bärgar den blinkande bojen.","Blinking buoy recovered.":"Den blinkande bojen är bärgad.",
+
  "Harbor Services: contract time remaining":"Hamntjänster: tid kvar på kontraktet",
  "Contract time remaining (game time)":"Tid kvar på kontraktet (speltid)",
  "Harbor Services: contract available":"Hamntjänster: kontrakt tillgängligt",
@@ -19,6 +22,14 @@ const sv={
  "MONEY":"PENGAR",
  "WEIGHT":"VIKT",
  "Dock services":"Kajservice",
+ "Bonuses show the total at that rank, compared with rank 0.":"Bonusarna visar den totala effekten på varje nivå, jämfört med nivå 0.",
+ "What would you like to take care of before casting off?":"Vad vill du åtgärda innan du kastar loss?",
+ "Available dock services":"Tillgängliga kajtjänster",
+ "Fill diesel tank":"Fyll dieseltanken",
+ "Restore hull":"Reparera skrovet",
+ "Workshop repair":"Permanent reparation",
+ "Selected total":"Totalt för valda åtgärder",
+ "Approve selected services":"Godkänn valda åtgärder",
  "Replace lost pots":"Ersätt förlorade tinor",
  "Lost pots replaced.":"De förlorade tinorna har ersatts.",
  "Not enough room in the hold to haul this pot.":"Det finns inte tillräckligt med plats i lastrummet för den här tinan.",
@@ -191,7 +202,7 @@ const sv={
  "Fair winds, boss.":"God vind, chefen.",
  "Call if you need a friendly voice out here.":"Ropa om du behöver en vänlig röst här ute.",
 
- 'Energy capacity +150 L (diesel) / kWh (electric) per grade':'Energikapacitet +150 L (diesel) / kWh (el) per nivå','Intelligent Auto Set':'Intelligent automatisk sättning','Requires Auto Set I and installed sonar. Waits for stronger crab readings for the current fishing ground. Speed and pot spacing limits still apply.':'Kräver automatisk sättning I och installerat ekolod. Väntar på starkare krabbsignaler för det aktuella fiskevattnet. Fartgräns och avstånd mellan tinorna gäller fortfarande.','Auto-approve fuel / charging, hull repairs and bait. Upgrades always require approval.':'Godkänn automatiskt bränsle / laddning, skrovreparationer och beten. Uppgraderingar kräver alltid godkännande.','SELL VESSEL':'SÄLJ FARTYG','CONFIRM SALE':'BEKRÄFTA FÖRSÄLJNING','RETURNING FOR SALE':'HEMVÄG FÖR FÖRSÄLJNING','UPGRADE REQUEST':'UPPGRADERINGSFÖRFRÅGAN','APPROVE UPGRADE':'GODKÄNN UPPGRADERING','DECLINE UPGRADE':'AVBÖJ UPPGRADERING','APPROVED · Installation at next harbor visit.':'GODKÄND · Installeras vid nästa hamnbesök.','FISHING AREA':'FISKEOMRÅDE','GAME UPDATE AVAILABLE':'SPELET HAR UPPDATERATS','A new game version':'En ny spelversion','has been published. Press Ctrl+F5 to load the update. Your current season is saved before this message.':'har publicerats. Tryck Ctrl+F5 för att ladda uppdateringen. Din säsong sparas innan detta meddelande visas.','Pickup All Pots':'Hämta alla tinor','CANCEL PICKUP ALL':'AVBRYT INSAMLING','Navigate to and retrieve all your own pots, oldest first. Includes working-side approaches; pauses for deck repairs and stops when the hold is full.':'Navigera till och hämta alla dina egna tinor, äldsta först. Närmar sig på arbetssidan, väntar vid reparationer och stannar om lastrummet blir fullt.','Retrieve all your own pots, oldest first. Click again to cancel.':'Hämta alla dina egna tinor, äldsta först. Klicka igen för att avbryta.','Pickup All Pots complete. All pots are aboard.':'Insamlingen är klar. Alla tinor är ombord.','BATTERY':'BATTERI','SHORE CHARGE':'LANDLADDNING','Electric / solar':'El / solkraft','Propulsion system':'Framdrivningssystem','Energy storage':'Energilagring','Rank I: full-speed return and dock; rank II: approach oldest own pot. Rudder response +7% per rank':'Nivå I: hemfärd och dockning; nivå II: äldsta egna tina. Roderrespons +7 % per nivå','Buy Skipper navigation in the harbor shop first.':'Köp skepparnavigation i hamnshoppen först.','No own pots at sea.':'Inga egna tinor till havs.','No safe route is available.':'Ingen säker rutt finns.',
+ 'Energy capacity +150 L (diesel) / kWh (electric) per grade':'Energikapacitet +150 L (diesel) / kWh (el) per nivå','Intelligent Auto Set':'Intelligent automatisk sättning','Requires Auto Set I and installed sonar. Sets in the two darkest live crab-signal bands only. Speed and pot spacing limits still apply.':'Kräver automatisk sättning I och installerat ekolod. Sätter bara i de två mörkaste aktuella krabbzonerna. Fartgräns och avstånd mellan tinorna gäller fortfarande.','Auto-approve fuel / charging, hull repairs and bait. Upgrades always require approval.':'Godkänn automatiskt bränsle / laddning, skrovreparationer och beten. Uppgraderingar kräver alltid godkännande.','SELL VESSEL':'SÄLJ FARTYG','CONFIRM SALE':'BEKRÄFTA FÖRSÄLJNING','RETURNING FOR SALE':'HEMVÄG FÖR FÖRSÄLJNING','UPGRADE REQUEST':'UPPGRADERINGSFÖRFRÅGAN','APPROVE UPGRADE':'GODKÄNN UPPGRADERING','DECLINE UPGRADE':'AVBÖJ UPPGRADERING','APPROVED · Installation at next harbor visit.':'GODKÄND · Installeras vid nästa hamnbesök.','FISHING AREA':'FISKEOMRÅDE','GAME UPDATE AVAILABLE':'SPELET HAR UPPDATERATS','A new game version':'En ny spelversion','has been published. Press Ctrl+F5 to load the update. Your current season is saved before this message.':'har publicerats. Tryck Ctrl+F5 för att ladda uppdateringen. Din säsong sparas innan detta meddelande visas.','Pickup All Pots':'Hämta alla tinor','CANCEL PICKUP ALL':'AVBRYT INSAMLING','Navigate to and retrieve all your own pots, oldest first. Includes working-side approaches; pauses for deck repairs and stops when the hold is full.':'Navigera till och hämta alla dina egna tinor, äldsta först. Närmar sig på arbetssidan, väntar vid reparationer och stannar om lastrummet blir fullt.','Retrieve all your own pots, oldest first. Click again to cancel.':'Hämta alla dina egna tinor, äldsta först. Klicka igen för att avbryta.','Pickup All Pots complete. All pots are aboard.':'Insamlingen är klar. Alla tinor är ombord.','BATTERY':'BATTERI','SHORE CHARGE':'LANDLADDNING','Electric / solar':'El / solkraft','Propulsion system':'Framdrivningssystem','Energy storage':'Energilagring','Rank I: full-speed return and dock; rank II: approach oldest own pot. Rudder response +7% per rank':'Nivå I: hemfärd och dockning; nivå II: äldsta egna tina. Roderrespons +7 % per nivå','Buy Skipper navigation in the harbor shop first.':'Köp skepparnavigation i hamnshoppen först.','No own pots at sea.':'Inga egna tinor till havs.','No safe route is available.':'Ingen säker rutt finns.',
  'RETURN & DOCK':'HEM & LÄGG TILL','Lashing pots to transport racks':'Säkrar tinor i transportställen','Emptying into the hold':'Tömmer i lastrummet','OLDEST POT':'ÄLDSTA TINA','Skipper navigation':'Skepparnavigation',
  'MAX LOAD':'MAXLAST','Latest haul':'Senaste upptag',
  'REPAIR & VESSEL ALERT':'REPARATION & FARTYGSLARM','FLEET RADIO':'FLOTTRADIO',
@@ -253,7 +264,7 @@ const sv={
  'Arrived outside Dutch Harbor.':'Båten är nu utanför kajen i Dutch Harbor.',
  'CENTER VESSEL':'CENTRERA BÅTEN','CANCEL AP':'AVBRYT AP','SCROLL: ZOOM · DRAG: PAN':'RULLA: ZOOMA · DRA: PANORERA','SCROLL: ZOOM · DRAG: PAN · RIGHT CLICK: AP':'RULLA: ZOOMA · DRA: PANORERA · HÖGERKLICK: AP',
  'FISHING GROUND':'FISKEPLATS','HARBOR':'HAMN','CARGO & FINANCES':'LAST & EKONOMI','KG CATCH':'KG FÅNGST','CRAB / SALMON':'KRABBA / LAX',
- 'POTS ON DECK':'TINOR PÅ DÄCK','POTS AT SEA':'TINOR TILL HAVS','BALANCE':'SALDO','DEPTH':'DJUP','M TO HARBOR':'M TILL HAMN','F/V':'F/F',
+ 'POTS ON DECK':'TINOR PÅ DÄCK','VOLKOV POTS ON DECK':'VOLKOV-TINOR PÅ DÄCK','VOLKOV POT':'VOLKOV-TINA','POTS AT SEA':'TINOR TILL HAVS','BALANCE':'SALDO','DEPTH':'DJUP','M TO HARBOR':'M TILL HAMN','F/V':'F/F',
  'AUTO SET':'AUTO SÄTTNING','AUTO HAUL':'AUTO HALNING','LOCKED':'LÅST','FISHERY':'FISKE','Crab pots':'Krabbtinor','Salmon nets':'Laxnät',
  'SET / HAUL':'SÄTT / HALA','UNLOAD IN HARBOR':'LOSSA I HAMN','RUDDER':'RODER','WEATHER':'VÄDER','LANGUAGE':'SPRÅK','Dynamic':'Dynamiskt','Calm':'Lugnt','Fog':'Dimma',
  'WORK LIGHTS ON':'ARBETSLJUS PÅ','WORK LIGHTS OFF':'ARBETSLJUS AV','SOUND ON':'LJUD PÅ','SOUND OFF':'LJUD AV','MUSIC ON':'MUSIK PÅ','MUSIC OFF':'MUSIK AV','CAMERA · ANGLED':'KAMERA · VINKLAD','CAMERA · OVERHEAD':'KAMERA · OVANIFRÅN',
@@ -346,10 +357,11 @@ const sv={
  'Live weather unavailable · simulated conditions':'Liveväder otillgängligt · simulerat väder',
  'Connecting to live weather · simulated conditions':'Hämtar liveväder · simulerat väder',
  'Cached weather':'Senast hämtat väder','Estimated waves':'Uppskattade vågor','Live weather':'Liveväder','Wind':'Vind','Seas':'Sjö','Snow':'Snö','Rain':'Regn',
+ 'Intelligent Auto Set held this pot: the drop point left the two darkest sonar bands.':'Intelligent sättning höll kvar tinan: släppunkten hamnade utanför de två mörkaste ekolodszonerna.',
  'AUTOLOG · ON':'AUTOLOGG · PÅ','AUTOLOG · OFF':'AUTOLOGG · AV','FISHING LOG':'FISKELOGG','SAVE STRING':'SPARA TINRAD',
  'Name your latest pot string':'Namn på din senaste tinrad','Pot string saved.':'Tinraden sparades.','No saved pot strings.':'Inga sparade tinrader.',
  'Record the bottom sonar as your boat moves':'Registrera ekolodet medan båten går.',
- 'Private chart: darker green marks a stronger recorded crab signal. Zoom in to see the surveyed track.':'Privat sjökort: mörkare grönt visar starkare uppmätt krabbsignal. Zooma in för att se den uppmätta sträckan.',
+ 'Private chart: darker green marks a stronger recorded signal for that ground. Readings are historical. Intelligent Auto Set checks the two darkest bands live.':'Privat sjökort: mörkare grönt visar en starkare uppmätt signal för det fiskevattnet. Mätningarna är historiska. Intelligent sättning kontrollerar de två mörkaste zonerna i realtid.',
  'Requires Crab Grounds Knowledge V and Bottom Sounder I on this boat.':'Kräver kunskap om krabbområden V och ekolod I på den här båten.',
  'Requires Crab Grounds Knowledge V.':'Kräver kunskap om krabbområden V.',
  'Requires Bottom Sounder I on this boat.':'Kräver ekolod I på den här båten.',

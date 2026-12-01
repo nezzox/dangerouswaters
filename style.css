@@ -233,3 +233,18 @@
 #harbor-toggle:is(.has-harbor-contract,.has-harbor-repair){border-color:var(--amber);background:#3c3425;box-shadow:inset 3px 0 var(--amber)}
 #harbor-toggle:is(.has-harbor-contract,.has-active-contract)>span:last-child{background:var(--amber);color:#102027;border-radius:12px;padding:3px 6px;font:700 var(--type-9-11,0.6875rem) monospace;white-space:nowrap;letter-spacing:0}
 #harbor-toggle.has-active-contract>span:last-child{background:#a1dbd0}
+
+.sea-find-status{margin:8px 0 0;padding:7px 8px;border-left:2px solid #6cc9ce;color:#b9e2dd;background:#183338;font:var(--type-10-12,.75rem) monospace;line-height:1.35;white-space:pre-line}.sea-find-status[hidden],#sea-find-recover[hidden],#sea-find-chart[hidden]{display:none}#sea-find-recover,#sea-find-chart{color:#a9e3dd;border-color:#509da2}
+
+#dock-services{width:min(30rem,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+#dock-service-list{margin:12px 0}
+#dock-service-list label{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;min-height:44px;padding:8px 0;border-top:1px solid var(--line);cursor:pointer}
+#dock-service-list input{width:18px;height:18px;margin:0;accent-color:var(--amber)}
+#dock-service-list small{display:block;color:var(--muted);margin-top:3px}
+#dock-service-list strong,.dock-service-summary strong{font-variant-numeric:tabular-nums;white-space:nowrap}
+.dock-service-summary,.dock-service-actions{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.dock-service-summary{padding:10px 0 15px;border-top:1px solid var(--line)}
+#dock-service-funds:not([hidden]){color:#ffb1ac}
+.dock-service-actions button,.dock-service-actions button.primary{width:auto;min-height:44px;padding:10px 14px;text-align:center}
+.dock-service-actions button:not(.primary){border:1px solid var(--line);background:#192d33}
+#dock-service-list label:focus-within{outline:2px solid var(--amber);outline-offset:2px}

@@ -1,63 +1,65 @@
-import {applyRivalTheft,stepSoloRival,rivalPose} from './rival.mjs?v=0.18.111';
-import {createDeckCadence} from './deck-monitor.mjs?v=0.18.111';
-import {acceptContract,activeContract,availableContract,contractCountdown,contractOffer} from './harbor-contracts.mjs?v=0.18.111';
-import {releases} from './release-history.mjs?v=0.18.111';
-import {STORM_SYSTEMS,systemStage,systemServiceCost} from './storm-systems.mjs?v=0.18.111';
-import {crabCondition} from './crab-condition.mjs?v=0.18.111';
-import {potChartPoint,unlocatedPot,driftCompass} from './storm-buoys.mjs?v=0.18.111';
-import {beginDamageRepair,canPatchDamage,canRepairVesselSystem,repairVesselSystem} from './simulation.mjs?v=0.18.111';
-import {createSoloHerald} from './herald.mjs?v=0.18.111';
-import {createMarineLife} from './marine-life.mjs?v=0.18.111';
-import {createMarketVideo} from './market-video.mjs?v=0.18.111';
-import {towedNetPose} from './deck-work.mjs?v=0.18.111';
-import {createHeraldView} from './herald-view.mjs?v=0.18.111';
-import {createCrewChatter} from './crew-chatter.mjs?v=0.18.111';
-import {initFishingChart} from './fishing-chart.mjs?v=0.18.111';
-import {deckSign} from './vessel-profile.mjs?v=0.18.111';
-import {drawPrecipitation} from './precipitation.mjs?v=0.18.111';
-import {replaceLostPots,LOST_POT_PRICE} from './simulation.mjs?v=0.18.111';
-import {skillRank,shopReady} from './career.mjs?v=0.18.111';
-import {salmonMarket,isTowedNet,towNetLimit} from './salmon-market.mjs?v=0.18.111';
-import {OVERBOARD_NOTICE,settleOverboard,dispatchReplacement,replacementPose} from './man-overboard.mjs?v=0.18.111';
-import {seaLane} from './navigation.mjs?v=0.18.111';
-import {newWorldCode,newPlayerToken,cleanPlayerName,createMultiplayer,createPeerSmoother,createWorldClock} from './multiplayer.mjs?v=0.18.111';
-import {startWaypointTravel,advanceWaypointTravel} from './time-to-waypoint.mjs?v=0.18.111';
-import {CRAB_SPECIES,crabSpeciesName} from './crab-species.mjs?v=0.18.111';
-import {LIGHTING_PROFILES} from './light-upgrades.mjs?v=0.18.111';
-import {claimFirstBoatGrant,firstBoatNotice} from './first-boat.mjs?v=0.18.111';
-import {crabGroundQuote,crabCargoQuote,crabMarketHoursRemaining,marketCycle} from './catch-value.mjs?v=0.18.111';
-import {watchDonations,appendDonation} from './donation-feed.mjs?v=0.18.111';
-import {DONATION_FEED_URL} from './donation-config.mjs?v=0.18.111';
-import {watchUpdates,formatUpdateNotice,createAutoReload,takeUpdateResume,installedUpdates} from './update-check.mjs?v=0.18.111';
-import {energyPrice,solarPower} from './energy.mjs?v=0.18.111';
-import {createMessageQueue} from './message-queue.mjs?v=0.18.111';
-import {visibleFleet} from './fleet-visuals.mjs?v=0.18.111';
-import {transitionWeather,renderSeaWeather} from './weather-transition.mjs?v=0.18.111';
-import {ownedUpgrades,createLastHaul} from './hud-status.mjs?v=0.18.111';
-import {createIntro} from './intro.mjs?v=0.18.111';
-import {fleetNoticeCount} from './fleet.mjs?v=0.18.111';
-import {redeemDeveloperCode} from './developer-code.mjs?v=0.18.111';
-import {potSoakStage} from './pot-soak.mjs?v=0.18.111';
-import {createLiveWeather} from './live-weather.mjs?v=0.18.111';
-import {dockingStage,PORT_QUAYS,nearestQuay} from './harbor.mjs?v=0.18.111';
-import {fuelEconomy,fuelToGround} from './fuel-economy.mjs?v=0.18.111';
-import {scanSonar,drawSonar} from './sonar.mjs?v=0.18.111';
-import {sonarRadius} from './sonar-signal.mjs?v=0.18.111';
-import {rareCount,rareValue} from './rare-catch.mjs?v=0.18.111';
-import {clipChartWater} from './chart-water.mjs?v=0.18.111';
-import {groundsAt,groundReport,sortGroundReports,groundMotion} from './fishing-grounds.mjs?v=0.18.111';
-import {createSoundscape} from './soundscape.mjs?v=0.18.111';
-import {daylightAt,WORLD_LAND,WORLD_CENTER,WORLD_BOUNDS,PLACES,worldToGeo,clearWater,ST_PAUL_DIESEL} from './world.mjs?v=0.18.111';
-import {getLanguage,setLanguage,formatMoney,translateText,localizeTree} from './i18n.mjs?v=0.18.111';
-import {createShop} from './shop.mjs?v=0.18.111';
-import {restoreSeason,seasonJSON} from './saves.mjs?v=0.18.111';
-import {vesselStats,toggleAutomation} from './career.mjs?v=0.18.111';
-import {pickupAllPots,skipperCommand,createGame,step,notify,conditions,depthAt,PORT,distance,nearPort,handlePot,dock,undock,canUndock,service,beginTow,towDestination,towFee,atDieselStation,getUnstuck,clamp,potAction,POT_RANGE,jobProgress,setAutopilot,autopilotRouteStart,applyAutopilotRoute,setRudder,potBearing,workingSide} from './simulation.mjs?v=0.18.111';
-import {createOcean,drawFallback} from './ocean.mjs?v=0.18.111';
-import {createScene,zoomCamera} from './scene.mjs?v=0.18.111';
-import {drawGroundMotion,drawSonarRange,createChartView,chartPoint,chartWorld,panChart,zoomChart,followVessel,fitPots,updateChartFollow,remainingWaypoints} from './chart.mjs?v=0.18.111';
-import {createWake} from './wake.mjs?v=0.18.111';
-import {advanceVoyage} from './voyage.mjs?v=0.18.111';
+import {SEA_FIND_RANGE,SECRET_RADIUS,SECRET_RATE,spottedSeaBuoy,seaFindFlashes,seaFindItem,seaFindValue} from './sea-finds.mjs?v=0.18.112';
+import {applyRivalTheft,stepSoloRival,rivalPose} from './rival.mjs?v=0.18.112';
+import {createDeckCadence} from './deck-monitor.mjs?v=0.18.112';
+import {acceptContract,activeContract,availableContract,contractCountdown,contractOffer} from './harbor-contracts.mjs?v=0.18.112';
+import {releases} from './release-history.mjs?v=0.18.112';
+import {STORM_SYSTEMS,systemStage,systemServiceCost} from './storm-systems.mjs?v=0.18.112';
+import {crabCondition} from './crab-condition.mjs?v=0.18.112';
+import {potChartPoint,unlocatedPot,driftCompass} from './storm-buoys.mjs?v=0.18.112';
+import {beginSeaFindRecovery,beginDamageRepair,canPatchDamage,canRepairVesselSystem,repairVesselSystem} from './simulation.mjs?v=0.18.112';
+import {createSoloHerald} from './herald.mjs?v=0.18.112';
+import {createMarineLife} from './marine-life.mjs?v=0.18.112';
+import {createMarketVideo} from './market-video.mjs?v=0.18.112';
+import {towedNetPose} from './deck-work.mjs?v=0.18.112';
+import {createHeraldView} from './herald-view.mjs?v=0.18.112';
+import {createCrewChatter} from './crew-chatter.mjs?v=0.18.112';
+import {initFishingChart} from './fishing-chart.mjs?v=0.18.112';
+import {deckSign} from './vessel-profile.mjs?v=0.18.112';
+import {drawPrecipitation} from './precipitation.mjs?v=0.18.112';
+import {dockServiceOptions,buyDockServices} from './simulation.mjs?v=0.18.112';
+import {skillRank,shopReady} from './career.mjs?v=0.18.112';
+import {salmonMarket,isTowedNet,towNetLimit} from './salmon-market.mjs?v=0.18.112';
+import {OVERBOARD_NOTICE,settleOverboard,dispatchReplacement,replacementPose} from './man-overboard.mjs?v=0.18.112';
+import {seaLane} from './navigation.mjs?v=0.18.112';
+import {newWorldCode,newPlayerToken,cleanPlayerName,createMultiplayer,createPeerSmoother,createWorldClock} from './multiplayer.mjs?v=0.18.112';
+import {startWaypointTravel,advanceWaypointTravel} from './time-to-waypoint.mjs?v=0.18.112';
+import {CRAB_SPECIES,crabSpeciesName} from './crab-species.mjs?v=0.18.112';
+import {LIGHTING_PROFILES} from './light-upgrades.mjs?v=0.18.112';
+import {claimFirstBoatGrant,firstBoatNotice} from './first-boat.mjs?v=0.18.112';
+import {crabGroundQuote,crabCargoQuote,crabMarketHoursRemaining,marketCycle} from './catch-value.mjs?v=0.18.112';
+import {watchDonations,appendDonation} from './donation-feed.mjs?v=0.18.112';
+import {DONATION_FEED_URL} from './donation-config.mjs?v=0.18.112';
+import {watchUpdates,formatUpdateNotice,createAutoReload,takeUpdateResume,installedUpdates} from './update-check.mjs?v=0.18.112';
+import {energyPrice,solarPower} from './energy.mjs?v=0.18.112';
+import {createMessageQueue} from './message-queue.mjs?v=0.18.112';
+import {visibleFleet} from './fleet-visuals.mjs?v=0.18.112';
+import {transitionWeather,renderSeaWeather} from './weather-transition.mjs?v=0.18.112';
+import {ownedUpgrades,createLastHaul} from './hud-status.mjs?v=0.18.112';
+import {createIntro} from './intro.mjs?v=0.18.112';
+import {fleetNoticeCount} from './fleet.mjs?v=0.18.112';
+import {redeemDeveloperCode} from './developer-code.mjs?v=0.18.112';
+import {potSoakStage} from './pot-soak.mjs?v=0.18.112';
+import {volkovPotsOnDeck} from './volkov-pots.mjs?v=0.18.112';
+import {createLiveWeather} from './live-weather.mjs?v=0.18.112';
+import {dockingStage,PORT_QUAYS,nearestQuay} from './harbor.mjs?v=0.18.112';
+import {fuelEconomy,fuelToGround} from './fuel-economy.mjs?v=0.18.112';
+import {scanSonar,drawSonar} from './sonar.mjs?v=0.18.112';
+import {sonarRadius} from './sonar-signal.mjs?v=0.18.112';
+import {rareById,rareCount,rareValue} from './rare-catch.mjs?v=0.18.112';
+import {clipChartWater} from './chart-water.mjs?v=0.18.112';
+import {groundsAt,groundReport,sortGroundReports,groundMotion} from './fishing-grounds.mjs?v=0.18.112';
+import {createSoundscape} from './soundscape.mjs?v=0.18.112';
+import {daylightAt,WORLD_LAND,WORLD_CENTER,WORLD_BOUNDS,PLACES,worldToGeo,clearWater,ST_PAUL_DIESEL} from './world.mjs?v=0.18.112';
+import {getLanguage,setLanguage,formatMoney,translateText,localizeTree} from './i18n.mjs?v=0.18.112';
+import {createShop} from './shop.mjs?v=0.18.112';
+import {restoreSeason,seasonJSON} from './saves.mjs?v=0.18.112';
+import {vesselStats,toggleAutomation} from './career.mjs?v=0.18.112';
+import {pickupAllPots,skipperCommand,createGame,step,notify,conditions,depthAt,PORT,distance,nearPort,handlePot,dock,undock,canUndock,service,beginTow,towDestination,towFee,atDieselStation,getUnstuck,clamp,potAction,POT_RANGE,jobProgress,setAutopilot,autopilotRouteStart,applyAutopilotRoute,setRudder,potBearing,workingSide} from './simulation.mjs?v=0.18.112';
+import {createOcean,drawFallback} from './ocean.mjs?v=0.18.112';
+import {createScene,surfaceHeight,zoomCamera} from './scene.mjs?v=0.18.112';
+import {drawGroundMotion,drawSonarRange,createChartView,chartPoint,chartWorld,panChart,zoomChart,followVessel,fitPots,updateChartFollow,remainingWaypoints} from './chart.mjs?v=0.18.112';
+import {createWake} from './wake.mjs?v=0.18.112';
+import {advanceVoyage} from './voyage.mjs?v=0.18.112';
 let sonarFrame='';const messageQueue=createMessageQueue();let ownedSignature='';const lastHaulDisplay=createLastHaul();
 const wake=createWake(),heraldView=createHeraldView(),soloHerald=createSoloHerald();
 const $=id=>document.getElementById(id),canvas=$('world'),ctx=canvas.getContext('2d'),sea=$('ocean'),chart=$('chart'),map=chart.getContext('2d');
@@ -140,7 +142,7 @@ addEventListener('beforeunload',()=>{if(!updateReleasing)save();});
 function togglePause(){if(!started||state.tow||$('harbor').open||$('career').open||$('chart-dialog').open)return;state.paused=!state.paused;keys.clear();save();updateUI();}
 function keyboardCode(e){return ({a:'KeyA',d:'KeyD',w:'KeyW',s:'KeyS',x:'KeyX',e:'KeyE',u:'KeyU'})[e.key?.toLowerCase()]||e.code||e.key;}
 function centerRudder(){for(const code of ['KeyA','KeyD','ArrowLeft','ArrowRight'])keys.delete(code);setRudder(state,0);}
-addEventListener('keydown',e=>{const code=keyboardCode(e);if(state.tow||$('owned-dialog').open||$('radio-dialog').open||$('intro').open||$('code-dialog').open||$('save-confirm').open||$('message-popup').open||$('refuel-prompt').open)return;if(($('career').open||$('harbor').open||$('chart-dialog').open)&&code!=='Escape')return;if(code!=='Escape'&&(e.target.closest('select,textarea,input:not([type=range]),[contenteditable=true]')||(e.target.closest('button')&&code==='Enter')))return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(code))e.preventDefault();if(e.repeat)return;if(code==='Escape'){if($('chart-dialog').open){e.preventDefault();$('chart-dialog').close();}else if($('career').open)$('career').close();else if($('harbor').open)$('harbor').close();else togglePause();return;}if(!started||state.paused||$('harbor').open||$('career').open)return;keys.add(code);if(['KeyA','KeyD','ArrowLeft','ArrowRight'].includes(code))setRudder(state,state.rudder*35+(['KeyA','ArrowLeft'].includes(code)?-2:2));if(code==='KeyX')centerRudder();if(code==='Space'){handlePot(state);save();}if(code==='KeyE'){dock(state);save();}if(code==='KeyU')castOffFromControls();});
+addEventListener('keydown',e=>{const code=keyboardCode(e);if(state.tow||$('owned-dialog').open||$('radio-dialog').open||$('intro').open||$('code-dialog').open||$('save-confirm').open||$('message-popup').open||$('dock-services').open)return;if(($('career').open||$('harbor').open||$('chart-dialog').open)&&code!=='Escape')return;if(code!=='Escape'&&(e.target.closest('select,textarea,input:not([type=range]),[contenteditable=true]')||(e.target.closest('button')&&code==='Enter')))return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(code))e.preventDefault();if(e.repeat)return;if(code==='Escape'){if($('chart-dialog').open){e.preventDefault();$('chart-dialog').close();}else if($('career').open)$('career').close();else if($('harbor').open)$('harbor').close();else togglePause();return;}if(!started||state.paused||$('harbor').open||$('career').open)return;keys.add(code);if(['KeyA','KeyD','ArrowLeft','ArrowRight'].includes(code))setRudder(state,state.rudder*35+(['KeyA','ArrowLeft'].includes(code)?-2:2));if(code==='KeyX')centerRudder();if(code==='Space'){handlePot(state);save();}if(code==='KeyE'){dock(state);save();}if(code==='KeyU')castOffFromControls();});
 addEventListener('keyup',e=>keys.delete(keyboardCode(e))); addEventListener('blur',()=>keys.clear());
 if(sandbox)document.querySelector('.intro-foot').textContent='ISOLATED CAREER CHECK · NO SAVING';
 $('start').textContent=saved?'CONTINUE YOUR SEASON →':'TAKE COMMAND →';
@@ -197,7 +199,7 @@ function requestWaypoint(target,append){
  function launch(start,end,grid,complete){
   let worker;
   try{
-   worker=new Worker(new URL('./waypoint-worker.mjs?v=0.18.111',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./waypoint-worker.mjs?v=0.18.112',import.meta.url),{type:'module'});
    waypointWorkers.add(worker);
    const done=route=>{
     if(!waypointWorkers.delete(worker))return;
@@ -352,7 +354,7 @@ function planTow(){
   save();updateUI();
  }
  for(const grid of grids)try{
-  const worker=new Worker(new URL('./waypoint-worker.mjs?v=0.18.111',import.meta.url),{type:'module'});
+  const worker=new Worker(new URL('./waypoint-worker.mjs?v=0.18.112',import.meta.url),{type:'module'});
   workers.add(worker);
   const done=route=>{
    if(!workers.delete(worker))return;
@@ -384,6 +386,11 @@ $('save-upload').onclick=()=>{$('save-file').value='';$('save-file').click();};
 $('save-file').onchange=async()=>{const file=$('save-file').files?.[0];if(!file)return;pendingSeason=null;keys.clear();state.paused=true;$('save-import-confirm').disabled=true;$('save-file-status').textContent='Reading save file…';$('save-confirm').showModal();try{if(file.size>2000000)throw Error('Save file is too large.');const data=JSON.parse(await file.text());if(!restoreSeason(data))throw Error('Invalid or incompatible season. Your current save is unchanged.');pendingSeason=data;$('save-file-status').textContent=file.name;$('save-import-confirm').disabled=false;}catch(error){$('save-file-status').textContent=error instanceof SyntaxError?'Invalid JSON file.':error.message;}localizeTree($('save-confirm'));};
 $('save-import-cancel').onclick=()=>{$('save-confirm').close();pendingSeason=null;canvas.focus();};
 $('save-import-confirm').onclick=()=>{if(!pendingSeason)return;changeSeason('import',pendingSeason);state.paused=true;save();$('save-confirm').close();pendingSeason=null;canvas.focus();};
+$('sea-find-chart').onclick=()=>{
+ const find=spottedSeaBuoy(state)||state.seaFinds?.ground;
+ if(find){Object.assign(chartView,{x:find.x,y:find.y,scale:.055,follow:false});drawChart();focusChartTarget();}
+};
+$('sea-find-recover').onclick=()=>{if(!waypointTravel)beginSeaFindRecovery(state);save();updateUI();};
 $('rare-catch-open').onclick=()=>{keys.clear();company.open('collection');};
 for(const select of document.querySelectorAll('[data-language]')){select.value=getLanguage();select.onchange=()=>{setLanguage(select.value);state.language=getLanguage();document.documentElement.lang=getLanguage();for(const other of document.querySelectorAll('[data-language]'))other.value=getLanguage();if(!sandbox)try{localStorage.setItem('dangerous-waters-language',getLanguage());}catch{}showFontSize();company.refresh();updateUI();save();};}
 const ownedDialog=$('owned-dialog'),ownedToggle=$('owned-toggle');let ownedWasPaused;
@@ -457,14 +464,14 @@ const automaticUpdate=createAutoReload({
 const stopUpdateChecks=sandbox?()=>{}:watchUpdates({currentVersion:gameVersion,notify:version=>automaticUpdate.offer(version)});
 addEventListener('pagehide',event=>{if(!event.persisted)stopUpdateChecks();},{once:true});
 function showQueuedMessage(){messageQueue.collect(state);if(!started||document.querySelector('dialog[open]'))return;if(state.tow?.phase==='film'){
- intro.start({source:'./tow.mp4?v=0.18.111',onFinish:()=>{state.tow.phase='planning';save();updateUI();}});return;
+ intro.start({source:'./tow.mp4?v=0.18.112',onFinish:()=>{state.tow.phase='planning';save();updateUI();}});return;
 }
 if(state.tow?.phase==='planning'){planTow();return;}
 if(state.tow)return;
 if(state.specialCatchFilm){
- intro.start({source:'./special-catch.mp4?v=0.18.111',onFinish:()=>{state.specialCatchFilm=false;save();updateUI();}});return;
+ intro.start({source:'./special-catch.mp4?v=0.18.112',onFinish:()=>{state.specialCatchFilm=false;save();updateUI();}});return;
 }
-if(state.overboard?.phase==='film'){save();intro.start({source:state.crewLosses>1?'./another-lost.mp4?v=0.18.111':'./man-overboard.mp4?v=0.18.111',onFinish:()=>{settleOverboard(state);save();updateUI();}});return;}
+if(state.overboard?.phase==='film'){save();intro.start({source:state.crewLosses>1?'./another-lost.mp4?v=0.18.112':'./man-overboard.mp4?v=0.18.112',onFinish:()=>{settleOverboard(state);save();updateUI();}});return;}
 if(state.overboard?.phase==='notice'){activeMessageKind='overboard';keys.clear();$('message-popup-title').textContent='MAN OVERBOARD';const cost=state.overboard.cost;
  $('message-popup-text').textContent=translateText(OVERBOARD_NOTICE)+(Number.isFinite(cost)?'\n\n'+translateText('Funeral and family payment:')+' '+formatMoney(cost)+' (10%).':'');localizeTree($('message-popup'));$('message-popup').showModal();$('message-popup-ok').focus();return;}if(state.career.firstBoatReward==='pending'&&!firstBoatAcknowledgement){firstBoatWasPaused=state.paused;state.paused=true;save();$('intro').setAttribute('aria-label',translateText('First boat celebration'));$('intro-video').setAttribute('aria-label',translateText('First boat celebration video'));intro.start({source:'./new-boat.mp4',onFinish:()=>{firstBoatAcknowledgement=true;state.paused=firstBoatWasPaused;messageQueue.enqueue({kind:'firstBoat',text:firstBoatNotice(getLanguage())});updateUI();}});return;}if(!sandbox&&seenRelease!==gameVersion){
  const changes=installedUpdates(releases,gameVersion,seenRelease),sv=getLanguage()==='sv',language=getLanguage();
@@ -475,42 +482,47 @@ if(state.overboard?.phase==='notice'){activeMessageKind='overboard';keys.clear()
   $('message-popup').showModal();$('message-popup-ok').focus();return;
  }
 }const entry=messageQueue.next();if(!entry)return;activeMessageKind=entry.kind;keys.clear();if(entry.kind==='update')save();$('message-popup-title').textContent=entry.kind==='firstBoat'?'YOUR FIRST BOAT':entry.kind==='update'?'GAME UPDATE AVAILABLE':entry.kind==='incident'?'REPAIR & VESSEL ALERT':'FLEET RADIO';$('message-popup-text').textContent=entry.kind==='update'&&entry.version?formatUpdateNotice(entry.version,entry.notes,getLanguage()):entry.text;localizeTree($('message-popup'));$('message-popup').showModal();$('message-popup-ok').focus();}
-let offeredMooring=state.moored;
-const refuelPrompt=$('refuel-prompt');
-const replacePotsButton=$('replace-lost-pots');
-replacePotsButton.onclick=()=>{
- if(state.moored!==offeredMooring||!replaceLostPots(state))return;
- replacePotsButton.hidden=true;
- if($('refuel-accept').hidden)refuelPrompt.close();
- else updateDockOptions();
- save();updateUI();
-};
-function updateDockOptions(){
- const stats=vesselStats(state),needed=Math.max(0,stats.tank-state.fuel);
- const electric=stats.powertrain==='electric',cost=needed*energyPrice(stats)*stats.serviceCost;
- const count=state.lostPots||0,potCost=count*LOST_POT_PRICE,affordable=state.money>=cost-1e-6;
- $('refuel-prompt-title').textContent=needed<1?'Dock services':electric?'Recharge after docking?':'Refuel after docking?';
- $('refuel-accept').textContent=electric?'Charge battery':'Fill tank';
- $('refuel-accept').hidden=needed<1;
- $('refuel-accept').disabled=!affordable;
- $('refuel-prompt-text').textContent=needed<1?'':(electric?'Full charge: ':'Full tank: ')+money(cost)+(affordable?'':' · Insufficient funds.');
- replacePotsButton.hidden=!count;
- replacePotsButton.disabled=state.money<potCost;
- replacePotsButton.textContent=`Replace lost pots (${count}) · ${money(potCost)}`;
- localizeTree(refuelPrompt);
+let offeredMooring=state.moored,dockQuote=[];
+const dockServices=$('dock-services'),dockServiceList=$('dock-service-list'),dockServiceAccept=$('dock-service-accept');
+let selectedDockServices=[],dockServiceTotal=0;
+function refreshDockTotal(){
+ selectedDockServices=dockQuote.filter(({id})=>dockServiceList.elements.namedItem(id)?.checked);
+ dockServiceTotal=selectedDockServices.reduce((total,option)=>total+option.cost,0);
+ const affordable=state.money>=dockServiceTotal;
+ $('dock-service-total').textContent=formatMoney(dockServiceTotal);
+ $('dock-service-funds').hidden=affordable;
+ dockServiceAccept.disabled=!selectedDockServices.length||!affordable;
 }
-$('refuel-decline').onclick=()=>refuelPrompt.close();
-$('refuel-accept').onclick=()=>{
- if(state.moored===offeredMooring)service(state,'fuel');
- if(state.lostPots)updateDockOptions();else refuelPrompt.close();
- save();updateUI();
+function renderDockOptions(options){
+ dockQuote=options;
+ dockServiceList.replaceChildren(...options.map(({id,label,detail,count,cost})=>{
+  const row=document.createElement('label'),box=document.createElement('input'),name=document.createElement('span'),price=document.createElement('strong');
+  box.type='checkbox';box.name=id;
+  name.textContent=translateText(label)+(count?` (${count})`:'');
+  if(detail){const caption=document.createElement('small');caption.textContent=translateText(detail);name.append(caption);}
+  price.textContent=formatMoney(cost);row.append(box,name,price);return row;
+ }));
+ refreshDockTotal();
+}
+dockServiceList.onchange=refreshDockTotal;
+$('dock-service-decline').onclick=()=>dockServices.close();
+dockServiceAccept.onclick=()=>{
+ if(state.moored!==offeredMooring){dockServices.close();return;}
+ if(!buyDockServices(state,selectedDockServices.map(({id})=>id),dockServiceTotal)){
+  const options=dockServiceOptions(state);
+  if(options.length)renderDockOptions(options);else dockServices.close();
+  return;
+ }
+ dockServices.close();save();updateUI();
 };
-refuelPrompt.addEventListener('close',()=>canvas.focus());
-function offerDockRefuel(){
+dockServices.addEventListener('close',()=>canvas.focus());
+function offerDockServices(){
  if(!started||!state.moored||state.moored===offeredMooring||document.querySelector('dialog[open]'))return;
+ const options=dockServiceOptions(state);
+ if(state.deckJob||state.tow||state.overboard)return;
  offeredMooring=state.moored;
- if(vesselStats(state).tank-state.fuel<1&&!state.lostPots)return;
- updateDockOptions();keys.clear();refuelPrompt.showModal();
+ if(!options.length)return;
+ renderDockOptions(options);keys.clear();localizeTree(dockServices);dockServices.showModal();
 }
 const radioDialog=$('radio-dialog'),radioTarget=$('radio-target'),radioDraft=$('radio-draft'),incomingRadio=$('radio-incoming');
 let shownRadio=null,replyingTo=null,sendingRadio=false,radioRoster='';
@@ -574,7 +586,30 @@ function refreshRadio(){
  if($('radio-received').textContent!==call.text)$('radio-received').textContent=call.text;
  $('radio-reply').disabled=sendingRadio||!multiplayer.peers.some(p=>p.id===call.sender);
 }
+function updateSeaFindUI(){
+ const buoy=spottedSeaBuoy(state),last=state.seaFinds?.last,ground=state.seaFinds?.ground;
+ const meters=buoy?distance(state,buoy):Infinity,sv=getLanguage()==='sv',locale=sv?'sv':'en',value=seaFindValue(state);
+ const find=last?.id?seaFindItem(last.id):null;
+ let text=buoy?`${translateText('BLINKING BUOY')} · ${Math.round(meters)} m`:'';
+ if(buoy&&state.deckJob?.seaFind)text+=sv?' · Bärgning pågår':' · Recovering';
+ if(last?.kind==='logbook')text+=`
+${ground?(sv?'Loggbok: hemligt krabbgrund markerat på sjökortet.':'Logbook: secret crab ground marked on the chart.'):(sv?'Loggbokens grund är borta.':'The logbook ground is gone.')}`;
+ else if(last?.kind==='volkov')text+=`
+${sv?'Bärgat: en Volkov-tina, 200 kg och 3× fyllning.':'Recovered: a Volkov pot, 200 kg and 3× fill rate.'}`;
+ else if(last?.kind==='rare')text+=`
+${sv?'Specialfynd':'Special catch'}: ${rareById(last.id)?.name||''}`;
+ else if(find)text+=`
+${find.name[locale]} · ${find.value?formatMoney(find.value):sv?'Inget värde':'No sale value'}
+${find.description[locale]}`;
+ if(value)text+=`
+${sv?'Bärgarlön i Dutch Harbor':'Salvage payout at Dutch Harbor'}: ${formatMoney(value)}`;
+ const box=$('sea-find-status'),content=text.trim();box.hidden=!content;if(box.textContent!==content)box.textContent=content;
+ $('sea-find-chart').hidden=!(buoy||ground);
+ $('sea-find-recover').hidden=!buoy||meters>=SEA_FIND_RANGE||state.deckJob?.seaFind===true;
+ $('sea-find-recover').disabled=!!(state.paused||state.deckJob||state.moored||state.tow||state.overboard||waypointTravel);
+}
 function updateUI(){
+ updateSeaFindUI();
  showMusicControl();
  const towing=!!state.tow;
  for(const element of document.querySelectorAll('header, .left-panel, .right-panel > :not(.chart-panel), footer .controls, footer .simulation > :not(#renderer), .side-instruments, #kofi-support'))element.inert=towing;
@@ -583,7 +618,7 @@ function updateUI(){
  if($('harbor').open)updateContractPanel();
  updateDeckMonitor();
  showQueuedMessage();
- offerDockRefuel();
+ offerDockServices();
  refreshRadio();
  soloHerald.sync(state);
  heraldView.update(state.worldId,started&&!towing&&!state.overboard&&!document.querySelector('dialog[open]'),()=>soloHerald.take()??multiplayer.nextHerald());
@@ -618,16 +653,16 @@ function updateUI(){
  const iceDisplay=$('weather-ice');iceDisplay.hidden=!iceJob&&!(state.ice>.01);iceDisplay.textContent=translateText('VESSEL ICE')+' · '+Math.round((state.ice||0)*100)+'%';
  const economy=fuelEconomy(state,stats,w);$('fuel-economy-value').textContent=economy.litersPerNm!==null?`${economy.litersPerNm.toFixed(2)} ${stats.powertrain==='electric'?'kWh':'L'}/NM`:economy.rate>0?'IDLE':'ENGINE OFF';$('fuel-burn-meter').value=economy.burn;$('fuel-burn-label').textContent=economy.burn>.75?'HIGH BURN':economy.burn>.4?'MODERATE BURN':'LOW BURN';$('fuel-economy').dataset.band=economy.burn>.75?'high':economy.burn>.4?'moderate':'low';
  $('rare-catch-open').textContent=`SPECIAL CATCHES · ${rareCount(state)} ABOARD · ${money(rareValue(state))}`;
- $('cargo').textContent=state.cargo+state.salmon;$('catch-split').textContent=`${state.cargo} / ${state.salmon} kg`;$('cargo-meter').max=stats.capacity;$('cargo-capacity').textContent=stats.capacity.toLocaleString(getLanguage()==='sv'?'sv-SE':'en-US')+' KG';const haul=lastHaulDisplay(state.lastHaul,performance.now());$('last-haul').hidden=!haul;if(haul){$('last-haul').textContent='+'+haul.kg+' KG';$('last-haul').title=state.lastHaul?.crabSpecies?crabSpeciesName(state.lastHaul.crabSpecies,getLanguage()):'';$('last-haul').style.opacity=haul.opacity;}$('cargo-meter').value=state.cargo+state.salmon;$('deck').textContent=`${state.deck} / ${stats.potCapacity}`;$('pots').textContent=state.pots.length;$('money').textContent=money(state.money);$('depth').textContent=`DEPTH ${depthAt(state.x,state.y)} M`;const geo=worldToGeo(state.x,state.y);$('coordinates').textContent=`${geo.lat.toFixed(4)}° N ${Math.abs(geo.lon).toFixed(4)}° ${geo.lon<0?'W':'E'}`;$('sea-position').textContent=`${depthAt(state.x,state.y)} M DEPTH · ${Math.round(distance(state,nearestQuay(state)))} M TO HARBOR`;
+ $('cargo').textContent=state.cargo+state.salmon;$('catch-split').textContent=`${state.cargo} / ${state.salmon} kg`;$('cargo-meter').max=stats.capacity;$('cargo-capacity').textContent=stats.capacity.toLocaleString(getLanguage()==='sv'?'sv-SE':'en-US')+' KG';const haul=lastHaulDisplay(state.lastHaul,performance.now());$('last-haul').hidden=!haul;if(haul){$('last-haul').textContent='+'+haul.kg+' KG';$('last-haul').title=state.lastHaul?.crabSpecies?crabSpeciesName(state.lastHaul.crabSpecies,getLanguage()):'';$('last-haul').style.opacity=haul.opacity;}$('cargo-meter').value=state.cargo+state.salmon;const volkovDeck=volkovPotsOnDeck(state);$('deck').textContent=`${state.deck-volkovDeck} / ${stats.potCapacity}`;$('volkov-deck').textContent=volkovDeck;$('volkov-deck-row').hidden=!(volkovDeck||state.pots.some(p=>p.volkov)||state.deckJob?.volkov||state.suspendedDeckWork?.volkov);$('pots').textContent=state.pots.length;$('money').textContent=money(state.money);$('depth').textContent=`DEPTH ${depthAt(state.x,state.y)} M`;const geo=worldToGeo(state.x,state.y);$('coordinates').textContent=`${geo.lat.toFixed(4)}° N ${Math.abs(geo.lon).toFixed(4)}° ${geo.lon<0?'W':'E'}`;$('sea-position').textContent=`${depthAt(state.x,state.y)} M DEPTH · ${Math.round(distance(state,nearestQuay(state)))} M TO HARBOR`;
  fishingChart.update();
  refreshStormService(stats);
- const collecting=state.skipperMission?.kind==='pickupAll',pickupUnlocked=!!skillRank(state.career,'pickupAll');$('pickup-all').disabled=!pickupUnlocked||(!collecting&&(!!state.deckJob||!state.pots.length));$('pickup-all').textContent=collecting?'CANCEL PICKUP ALL':pickupUnlocked?'PICKUP ALL POTS':'PICKUP ALL POTS · LOCKED';$('pickup-all').setAttribute('aria-pressed',String(collecting));
+ const collecting=state.skipperMission?.kind==='pickupAll',pickupUnlocked=!!(skillRank(state.career,'pickupAll')&&skillRank(state.career,'autoHaul'));$('pickup-all').disabled=!pickupUnlocked||(!collecting&&(!!state.deckJob||!state.pots.length));$('pickup-all').textContent=collecting?'CANCEL PICKUP ALL':pickupUnlocked?'PICKUP ALL POTS':'PICKUP ALL POTS · LOCKED';$('pickup-all').setAttribute('aria-pressed',String(collecting));
  for(const [id,rank,label]of [['skipper-home',1,'RETURN & DOCK'],['skipper-pot',2,'OLDEST POT']]){const locked=(skillRank(state.career,'steer')||0)<rank;$(id).disabled=locked||!!state.deckJob||(id==='skipper-pot'&&!state.pots.length);$(id).textContent=label+(locked?' · LOCKED':'');}
  const atFuelStation=atDieselStation(state);
  $('st-paul-refuel').hidden=!atFuelStation;
  $('st-paul-refuel').disabled=Math.abs(state.speed)>1||!!state.deckJob||state.fuel>=stats.tank||state.money<=0;
  $('rescue').textContent='REQUEST TOW · '+money(towFee(state));
- const ready=nearPort(state)&&Math.abs(state.speed)<1&&!state.deckJob&&!state.incident;$('shop-toggle').hidden=!nearPort(state);$('shop-toggle').disabled=!shopReady(state);const notices=fleetNoticeCount(state);$('fleet-alert').textContent=notices?'✉ '+notices:'';$('fleet-alert').hidden=!notices;$('fleet-toggle').classList.toggle('has-fleet-message',notices>0);$('fleet-toggle').title=notices?(getLanguage()==='sv'?'Flottmeddelanden som kräver uppmärksamhet':'Fleet messages need attention'):'';$('pot-spacing').value=String(stats.spacing);$('pot-spacing').disabled=!skillRank(state.career,'autoDeploy')||state.career.fishing!=='crab';$('fishery').value=state.career.fishing;$('fishery').querySelector('[value=salmon]').disabled=!stats.salmon;$('fishery').disabled=!!state.deckJob||isTowedNet(state.nets[0]);for(const [id,key,label] of [['auto-deploy','autoDeploy','AUTO SET'],['auto-haul','autoHaul','AUTO HAUL'],['intelligent-auto-set','intelligentAutoSet','INTELLIGENT AUTO SET']]){const b=$(id),unlocked=!!skillRank(state.career,key);b.disabled=!unlocked||state.career.fishing!=='crab';b.textContent=`${label} · ${!unlocked?'LOCKED':state.career[key]?((key==='autoHaul'&&state.autoHaulSlowing||key!=='autoHaul'&&state.autoSetSlowing)?(skillRank(state.career,'maxSpeedHauling')?'12.5 KN LIMIT':skillRank(state.career,'highSpeedHaul')?'6.5 KN LIMIT':'4.5 KN LIMIT'):'ON'):'OFF'}`;b.setAttribute('aria-pressed',String(state.career[key]));}$('dock-status').textContent=ready?`You are in the service area. Balance ${money(state.money)}.`:`${Math.round(distance(state,nearestQuay(state)))} meters to harbor. Slow below 2 knots for service.`;
+ const ready=nearPort(state)&&Math.abs(state.speed)<1&&!state.deckJob&&!state.incident;$('shop-toggle').hidden=!nearPort(state);$('shop-toggle').disabled=!shopReady(state);const notices=fleetNoticeCount(state);$('fleet-alert').textContent=notices?'✉ '+notices:'';$('fleet-alert').hidden=!notices;$('fleet-toggle').classList.toggle('has-fleet-message',notices>0);$('fleet-toggle').title=notices?(getLanguage()==='sv'?'Flottmeddelanden som kräver uppmärksamhet':'Fleet messages need attention'):'';$('pot-spacing').value=String(stats.spacing);$('pot-spacing').disabled=!skillRank(state.career,'autoDeploy')||state.career.fishing!=='crab';$('fishery').value=state.career.fishing;$('fishery').querySelector('[value=salmon]').disabled=!stats.salmon;$('fishery').disabled=!!state.deckJob||isTowedNet(state.nets[0]);for(const [id,key,label] of [['auto-deploy','autoDeploy','AUTO SET'],['auto-haul','autoHaul','AUTO HAUL'],['intelligent-auto-set','intelligentAutoSet','INTELLIGENT AUTO SET']]){const b=$(id),unlocked=!!skillRank(state.career,key)&&(key!=='intelligentAutoSet'||state.career[key]||!!(state.career.parts.sonar&&skillRank(state.career,'autoDeploy')));b.disabled=!unlocked||state.career.fishing!=='crab';b.textContent=`${label} · ${!unlocked?'LOCKED':state.career[key]?((key==='autoHaul'&&state.autoHaulSlowing||key!=='autoHaul'&&state.autoSetSlowing)?(skillRank(state.career,'maxSpeedHauling')?'12.5 KN LIMIT':skillRank(state.career,'highSpeedHaul')?'6.5 KN LIMIT':'4.5 KN LIMIT'):'ON'):'OFF'}`;b.setAttribute('aria-pressed',String(state.career[key]));}$('dock-status').textContent=ready?`You are in the service area. Balance ${money(state.money)}.`:`${Math.round(distance(state,nearestQuay(state)))} meters to harbor. Slow below 2 knots for service.`;
  for(const b of document.querySelectorAll('[data-service]')){b.disabled=!ready;b.querySelector('small').textContent=b.dataset.service==='fuel'?`${(energyPrice(stats)*stats.serviceCost).toFixed(2)} kr / ${stats.powertrain==='electric'?'kWh':'liter'} · fill to ${stats.tank} ${stats.powertrain==='electric'?'kWh':'L'}`:`${Math.round(160*stats.serviceCost)} kr / percentage point`;}$('sell').disabled=!ready;const mayUndock=canUndock(state);$('undock').disabled=!mayUndock;$('undock-quick').hidden=false;$('undock-quick').disabled=!mayUndock;$('undock-quick').title=mayUndock?'Cast off and move clear of the quay.':state.deckJob?'Finish the deck operation first.':Math.abs(state.speed)>=1?'Slow below 2 knots to undock.':'Available alongside the service quay.';
  const upgrades=ownedUpgrades(state),signature=JSON.stringify(upgrades)+getLanguage();if(signature!==ownedSignature){ownedSignature=signature;for(const [id,items] of [['owned-skills',upgrades.skills],['owned-parts',[...upgrades.parts,...upgrades.legacy]]]){const host=$(id);host.replaceChildren();if(!items.length){const p=document.createElement('p');p.textContent='None purchased yet';host.append(p);}for(const item of items){const p=document.createElement('p'),name=document.createElement('span'),rank=document.createElement('b');name.textContent=item.name;rank.textContent=item.rank+' / '+(item.maxRank??(upgrades.legacy.includes(item)?3:5));p.title=item.description||'';p.append(name,rank);host.append(p);}}}
  if(state.message!==lastMessage){$('toast').textContent=state.message;lastMessage=state.message;toastAge=0;}$('toast').style.opacity=toastAge<9?'1':'0';
@@ -730,11 +765,17 @@ function drawChart(){
  for(const place of PLACES){if(place.name==='Dutch Harbor')continue;if(scale<.0004&&['Unalaska','Amaknak Island','Unalaska Island','Akutan','Akutan Island','Unimak Island'].includes(place.name))continue;if(scale>.001&&place.name!=='Dutch Harbor'&&Math.hypot(place.x-state.x,place.y-state.y)>20000)continue;const p=point(place.x,place.y);if(p.x<0||p.x>cw||p.y<0||p.y>ch)continue;map.fillStyle='#afc1b3';chartFont();map.fillText(place.name,p.x+4,p.y-4);}
  const groundLabels=[];map.save();clipChartWater(map,point,cw,ch);for(const g of groundsAt(watchHour())){const p=point(g.x,g.y);map.strokeStyle=CRAB_SPECIES[g.species].color+'99';map.setLineDash([3,4]);map.beginPath();map.ellipse(p.x,p.y,g.rx*scale,g.ry*scale,g.angle,0,Math.PI*2);map.fillStyle=CRAB_SPECIES[g.species].color+'18';map.fill();map.stroke();map.setLineDash([]);if(g.rx*scale<8){map.fillStyle=CRAB_SPECIES[g.species].color;map.beginPath();map.arc(p.x,p.y,2,0,Math.PI*2);map.fill();}drawGroundMotion(map,p,groundMotion(g,skillRank(state.career,'crab'),watchHour()));map.fillStyle='#b5d4c5';const fs=$('chart-dialog').open?(smallFont?11:14):(smallFont?9:11);chartFont(fs,fs);const reports=groundForecast(g),species=scale>.003?crabSpeciesName(g.species,getLanguage()):'',lines=[g.name,reports,species].filter(Boolean),lh=(fs+3)*chartDpr;const label={x:p.x-22*chartDpr,y:p.y-lh,w:Math.max(...lines.map(line=>map.measureText(translateText(line)).width))+8*chartDpr,h:lines.length*lh+2*chartDpr};if(g.rx*scale>=18&&!groundLabels.some(r=>label.x<r.x+r.w&&label.x+label.w>r.x&&label.y<r.y+r.h&&label.y+label.h>r.y)){groundLabels.push(label);for(const [i,line] of lines.entries())map.fillText(line,label.x,p.y+i*lh);}}map.restore();
  fishingChart.draw(map,point,scale,cw,ch,chartDpr,chartFont);
+ const secret=state.seaFinds?.ground,foundBuoy=spottedSeaBuoy(state);
+ if(secret||foundBuoy){map.save();map.strokeStyle='#7edce1';map.fillStyle='#cef7f2';chartFont();
+  if(secret){const p=point(secret.x,secret.y);map.setLineDash([4,3]);map.beginPath();map.arc(p.x,p.y,Math.max(7*chartDpr,SECRET_RADIUS*scale),0,Math.PI*2);map.stroke();map.setLineDash([]);map.fillText(translateText('SECRET CRAB GROUND')+' · '+formatMoney(SECRET_RATE)+'/kg',p.x+9*chartDpr,p.y-7*chartDpr);}
+  if(foundBuoy){const p=point(foundBuoy.x,foundBuoy.y);map.beginPath();map.moveTo(p.x,p.y-4);map.lineTo(p.x+4,p.y);map.lineTo(p.x,p.y+4);map.lineTo(p.x-4,p.y);map.closePath();map.fill();if(scale>.04)map.fillText(translateText('BLINKING BUOY'),p.x+7,p.y-6);}
+  map.restore();
+ }
  const fuelDock=point(ST_PAUL_DIESEL.x,ST_PAUL_DIESEL.y);
  map.fillStyle='#efb763';map.fillRect(fuelDock.x-3,fuelDock.y-3,6,6);
  chartFont();map.fillText(translateText('ST. PAUL DIESEL'),fuelDock.x+7,fuelDock.y+3);
  for(const quay of PORT_QUAYS){const port=point(quay.x,quay.y);map.fillStyle='#d8d9c8';map.fillRect(port.x-3,port.y-3,6,6);chartFont(11,7);map.fillText((quay.name||'Dutch Harbor').toUpperCase(),port.x-28,port.y+13);}
- for(const pot of state.pots){const known=potChartPoint(pot),p=point(known.x,known.y);if(unlocatedPot(pot)){drawDriftHint(p,pot);continue;}const ready=distance(state,pot)<POT_RANGE&&workingSide(state,pot);map.strokeStyle=ready?'#9dd7ae':'#e4ac6477';map.beginPath();map.arc(p.x,p.y,POT_RANGE*scale,0,Math.PI*2);map.stroke();map.fillStyle=ready?'#9dd7ae':'#e4ac64';map.beginPath();map.arc(p.x,p.y,2.5,0,Math.PI*2);map.fill();if(scale>.12){chartFont();map.fillText(String(pot.id),p.x+5,p.y-5);}}
+ for(const pot of state.pots){const known=potChartPoint(pot),p=point(known.x,known.y);if(unlocatedPot(pot)){drawDriftHint(p,pot);continue;}const ready=distance(state,pot)<POT_RANGE&&workingSide(state,pot);map.strokeStyle=ready?'#9dd7ae':'#e4ac6477';map.beginPath();map.arc(p.x,p.y,POT_RANGE*scale,0,Math.PI*2);map.stroke();map.fillStyle=pot.volkov?'#c5a5ef':ready?'#9dd7ae':'#e4ac64';map.beginPath();map.arc(p.x,p.y,pot.volkov?3.5:2.5,0,Math.PI*2);map.fill();if(scale>.12){chartFont();map.fillText((pot.volkov?'V':'')+pot.id,p.x+5,p.y-5);}}
  for(const fleet of [...state.career.fleet,...(state.remotePlayers||[])]){map.fillStyle=fleet.color;map.strokeStyle=fleet.color;for(const pot of fleet.pots){const known=potChartPoint(pot),p=point(known.x,known.y);map.beginPath();map.arc(p.x,p.y,2,0,Math.PI*2);map.fill();}const p=point(fleet.x,fleet.y);map.save();map.translate(p.x,p.y);map.rotate(fleet.heading);map.beginPath();map.moveTo(6,0);map.lineTo(-4,-3);map.lineTo(-4,3);map.closePath();map.fill();map.restore();if(scale>.08){chartFont();map.fillText(fleet.name,p.x+7,p.y-5);}}
  for(const net of state.nets){const p=point(net.x,net.y);map.strokeStyle='#b3dec7';map.lineWidth=3;map.beginPath();map.moveTo(p.x-8,p.y);map.lineTo(p.x+8,p.y);map.stroke();map.lineWidth=1;chartFont();map.fillStyle='#b3dec7';map.fillText('SALMON NET',p.x+10,p.y);}
 
@@ -743,12 +784,12 @@ function drawChart(){
  drawSonarRange(map,boat,scanRange,scale,chartDpr);
  if(state.autopilot){const nav=state.autopilot;map.strokeStyle='#e4ac64';map.setLineDash([4,4]);map.beginPath();map.moveTo(boat.x,boat.y);for(const node of (nav.route||[nav]).slice(nav.index||0)){const p=point(node.x,node.y);map.lineTo(p.x,p.y);}map.stroke();map.setLineDash([]);for(const [i,node] of remaining.entries()){const p=point(node.x,node.y);map.fillStyle='#11272e';map.beginPath();map.arc(p.x,p.y,9*chartDpr,0,Math.PI*2);map.fill();map.stroke();map.fillStyle='#f0c58a';chartFont(11,9);map.textAlign='center';map.fillText(String(i+1),p.x,p.y+4*chartDpr);map.textAlign='start';}}
 
- map.save();map.translate(boat.x,boat.y);map.rotate(state.heading);map.fillStyle='#f0be7c';map.beginPath();map.moveTo(7,0);map.lineTo(-5,-4);map.lineTo(-3,0);map.lineTo(-5,4);map.closePath();map.fill();map.restore();map.fillStyle='#9db3b3';chartFont(11,9);map.fillText('N ↑',cw-27*chartDpr,17*chartDpr);chart.setAttribute('aria-label',`Chart: ${vesselStats(state).name}; ${scanRange?translateText('Sonar Autolog range')+' '+scanRange+' m; ':''}${state.pots.length} own pots; ${state.career.fleet.map(b=>`${b.name} ${Math.round(b.x)}, ${Math.round(b.y)}, ${b.pots.length} fleet pots`).join('; ')||'no hired vessels'}`);
+ map.save();map.translate(boat.x,boat.y);map.rotate(state.heading);map.fillStyle='#f0be7c';map.beginPath();map.moveTo(7,0);map.lineTo(-5,-4);map.lineTo(-3,0);map.lineTo(-5,4);map.closePath();map.fill();map.restore();map.fillStyle='#9db3b3';chartFont(11,9);map.fillText('N ↑',cw-27*chartDpr,17*chartDpr);chart.setAttribute('aria-label',`Chart: ${vesselStats(state).name}; ${scanRange?translateText('Sonar Autolog range')+' '+scanRange+' m; ':''}${secret?translateText('SECRET CRAB GROUND')+'; ':''}${foundBuoy?translateText('BLINKING BUOY')+'; ':''}${state.pots.length} own pots; ${state.career.fleet.map(b=>`${b.name} ${Math.round(b.x)}, ${Math.round(b.y)}, ${b.pots.length} fleet pots`).join('; ')||'no hired vessels'}`);
  $('chart-status').textContent=state.tow?'SCROLL: ZOOM · DRAG: PAN':planningWaypoint?'PLANNING ROUTE…':state.autopilot?`AUTOPILOT · ${remaining.length} WAYPOINTS · ${Math.round(distance(state,state.autopilot))} M TO DESTINATION`:`SCROLL: ZOOM · DRAG: PAN · RIGHT CLICK: AP`;$('ap-cancel').disabled=!!state.tow||(!state.autopilot&&!planningWaypoint);$('time-to-waypoint').disabled=!!state.tow||(!state.autopilot&&!waypointTravel);$('time-to-waypoint').textContent=waypointTravel?'CANCEL TRAVEL':'SKIP TO WAYPOINT';map.fillStyle='#9db3b3';chartFont(11,7);const bar=Math.min(70,cw/3),meters=Math.round(bar/scale);map.fillRect(10,ch-12,bar,1);map.fillText(meters>=1852?`${(meters/1852).toFixed(1)} NM`:`${meters} M`,10,ch-17);
 }
 function drawHarbor(){ctx.fillStyle='#34433a';ctx.strokeStyle='#729082';for(const land of WORLD_LAND){ctx.beginPath();for(const ring of [land.outer,...land.holes]){ring.forEach((v,i)=>{const p=pos(v.x,v.y);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);});ctx.closePath();}ctx.fill('evenodd');ctx.stroke();}}
 function drawGrounds(){ctx.save();clipChartWater(ctx,pos,width,height);for(const g of groundsAt(watchHour())){const p=pos(g.x,g.y);if(p.x< -200||p.x>width+200||p.y< -200||p.y>height+200)continue;ctx.save();ctx.strokeStyle='#8db8a626';ctx.setLineDash([3,15]);ctx.beginPath();ctx.ellipse(p.x,p.y,g.rx*view.scale,g.ry*view.scale,g.angle,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#b8d0bd77';ctx.textAlign='center';ctx.font=smallFont?'9px monospace':'12px monospace';ctx.fillText(g.name,p.x,p.y);drawGroundMotion(ctx,p,groundMotion(g,skillRank(state.career,'crab'),watchHour()));ctx.restore();}ctx.restore();}
-function drawPots(t){for(const pot of state.pots){if(unlocatedPot(pot))continue;const p=pos(pot.x,pot.y);ctx.save();ctx.translate(p.x,p.y+Math.sin(t*2+pot.id)*2);ctx.save();ctx.strokeStyle=distance(state,pot)<POT_RANGE?'#a8dcb7aa':'#e4ac6455';ctx.setLineDash([5,6]);ctx.beginPath();ctx.arc(0,0,POT_RANGE*view.scale,0,Math.PI*2);ctx.stroke();ctx.restore();ctx.strokeStyle='#cdbd9b66';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-12,20);ctx.stroke();ctx.shadowBlur=8;ctx.shadowColor='#edb56d66';ctx.fillStyle='#e5a352';ctx.beginPath();ctx.ellipse(0,0,5,8,Math.sin(t)*.1,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#f2e4bf';ctx.fillRect(-3,-2,6,3);ctx.fillStyle='#d3d9c8';ctx.font='8px monospace';ctx.fillText(`${String(pot.id).padStart(2,'0')} · ${(state.hour-pot.setAt).toFixed(1)} h · ${translateText(potSoakStage(state.hour-pot.setAt))}`,10,-5);ctx.restore();}}
+function drawPots(t){for(const pot of state.pots){if(unlocatedPot(pot))continue;const p=pos(pot.x,pot.y);ctx.save();ctx.translate(p.x,p.y+Math.sin(t*2+pot.id)*2);ctx.save();ctx.strokeStyle=distance(state,pot)<POT_RANGE?'#a8dcb7aa':'#e4ac6455';ctx.setLineDash([5,6]);ctx.beginPath();ctx.arc(0,0,POT_RANGE*view.scale,0,Math.PI*2);ctx.stroke();ctx.restore();ctx.strokeStyle='#cdbd9b66';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-12,20);ctx.stroke();ctx.shadowBlur=8;ctx.shadowColor='#edb56d66';ctx.fillStyle=pot.volkov?'#c5a5ef':'#e5a352';ctx.beginPath();ctx.ellipse(0,0,5,8,Math.sin(t)*.1,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#f2e4bf';ctx.fillRect(-3,-2,6,3);ctx.fillStyle='#d3d9c8';ctx.font='8px monospace';ctx.fillText(`${pot.volkov?translateText('VOLKOV POT')+' ':''}${String(pot.id).padStart(2,'0')} · ${(state.hour-pot.setAt).toFixed(1)} h · ${translateText(potSoakStage(state.hour-pot.setAt))}`,10,-5);ctx.restore();}}
 function drawWakeFallback(){for(const p of wake.points){const screen=pos(p.x,p.z),age=wake.time-p.born;ctx.save();ctx.translate(screen.x,screen.y);ctx.rotate(p.heading);ctx.strokeStyle=`rgba(190,215,217,${Math.max(0,1-age/42)*.2})`;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,0,10+age*.4,4+age*.6,0,0,Math.PI*2);ctx.stroke();ctx.restore();}}
 function boatPath(){ctx.beginPath();ctx.moveTo(54,0);ctx.bezierCurveTo(43,-10,31,-15,13,-16);ctx.lineTo(-49,-16);ctx.lineTo(-55,-11);ctx.lineTo(-55,11);ctx.lineTo(-49,16);ctx.lineTo(13,16);ctx.bezierCurveTo(31,15,43,10,54,0);ctx.closePath();}
 function drawFleetFallback(){for(const v of visibleFleet(state)){const b=v.boat;if(v.visible){const p=pos(b.x,b.y);ctx.save();ctx.translate(p.x,p.y);ctx.rotate(b.heading);if(b.rival)ctx.scale(b.length/24,b.beam/7.6);ctx.fillStyle=b.color||'#70c9df';ctx.strokeStyle=b.rival?'#62656b':'#d8e3dc';ctx.beginPath();ctx.moveTo(17*view.scale,0);ctx.lineTo(8*view.scale,4*view.scale);ctx.lineTo(-12*view.scale,4*view.scale);ctx.lineTo(-12*view.scale,-4*view.scale);ctx.lineTo(8*view.scale,-4*view.scale);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();if(b.rival){const a=Math.cos(b.heading),z=Math.sin(b.heading);for(let n=0;n<12;n++){const q=(n/12+clock*.12)%1;ctx.beginPath();ctx.fillStyle=`rgba(12,13,16,${(1-q)*.65})`;ctx.arc(p.x-a*q*47+Math.sin(q*15)*5,p.y-z*q*47-q*24,(4+q*15)*view.scale,0,Math.PI*2);ctx.fill();}}}for(const pot of v.pots){const p=pos(pot.x,pot.y);ctx.fillStyle=b.color||'#70c9df';ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill();}}}
@@ -850,8 +891,16 @@ function drawWildlifeFallback(life){
  }
 }
 function drawLightGlows(){if(state.lights===false)return;ctx.save();ctx.globalCompositeOperation='screen';for(const p of scene3D.lightPositions()){if(!p.visible)continue;const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.radius);g.addColorStop(0,p.warm?'#ffe3a0cc':'#d9edffcc');g.addColorStop(.15,p.warm?'#ffbf5a55':'#b9deff55');g.addColorStop(1,'#aaccff00');ctx.fillStyle=g;ctx.fillRect(p.x-p.radius,p.y-p.radius,p.radius*2,p.radius*2);}ctx.restore();}
+function drawSeaFindLight(t,w){
+ const b=spottedSeaBuoy(state);if(!b||state.deckJob?.seaFind&&jobProgress(state)>.12)return;
+ const p=scene3D?scene3D.project(b.x,b.y,surfaceHeight(b.x,b.y,t,w.waves,w)+2.4):pos(b.x,b.y);
+ if(p.visible===false||p.x<0||p.y<0||p.x>width||p.y>height)return;
+ ctx.save();const flash=seaFindFlashes(t),range=distance(state,b);
+ if(flash||!scene3D){ctx.shadowBlur=flash?18:0;ctx.shadowColor='#9ef8ff';ctx.fillStyle=flash?'#defcff':'#509a9f';ctx.beginPath();ctx.arc(p.x,p.y,flash?5:3,0,Math.PI*2);ctx.fill();}
+ ctx.shadowBlur=0;ctx.font=smallFont?'9px monospace':'12px monospace';ctx.fillStyle='#b9ffff';ctx.fillText(translateText('BLINKING BUOY')+' · '+Math.round(range)+' M',p.x+10,p.y-12);ctx.restore();
+}
 function drawBuoyLabels(){const action=potAction(state);for(const p of state.pots){if(unlocatedPot(p))continue;const inRange=distance(state,p)<POT_RANGE&&workingSide(state,p),selected=p===action.pot;ctx.save();ctx.strokeStyle=inRange?'#a8dcb7aa':selected?'#e4ac6488':'#e4ac6433';ctx.lineWidth=selected?1.5:1;ctx.setLineDash(inRange?[]:[5,6]);ctx.beginPath();let first=true;for(let i=0;i<=64;i++){const a=i*Math.PI/32,q=scene3D.project(p.x+Math.cos(a)*POT_RANGE,p.y+Math.sin(a)*POT_RANGE,.15);if(!q.visible)continue;if(first){ctx.moveTo(q.x,q.y);first=false;}else ctx.lineTo(q.x,q.y);}ctx.stroke();ctx.restore();}
-for(const p of state.pots){if(unlocatedPot(p))continue;if(state.deckJob?.kind==='haul'&&state.deckJob.potId===p.id&&jobProgress(state)>.12)continue;const screen=scene3D.project(p.x,p.y,2.7);if(!screen.visible)continue;ctx.font=smallFont?'9px monospace':'12px monospace';ctx.fillStyle='#ebcf99';ctx.fillText(`POT ${String(p.id).padStart(2,'0')} · ${Math.round(distance(state,p))} M · ${(state.hour-p.setAt).toFixed(1)} H · ${translateText(potSoakStage(state.hour-p.setAt))}`,screen.x+9,screen.y-6);}}
+for(const p of state.pots){if(unlocatedPot(p))continue;if(state.deckJob?.kind==='haul'&&state.deckJob.potId===p.id&&jobProgress(state)>.12)continue;const screen=scene3D.project(p.x,p.y,2.7);if(!screen.visible)continue;ctx.font=smallFont?'9px monospace':'12px monospace';ctx.fillStyle=p.volkov?'#c5a5ef':'#ebcf99';ctx.fillText(`${p.volkov?translateText('VOLKOV POT'):'POT'} ${String(p.id).padStart(2,'0')} · ${Math.round(distance(state,p))} M · ${(state.hour-p.setAt).toFixed(1)} H · ${translateText(potSoakStage(state.hour-p.setAt))}`,screen.x+9,screen.y-6);}}
 // Let the normal harbor pilot finish casting off before jumping to the waypoint.
 const canStepVoyage=()=>!waypointTravel||state.deckJob?.kind==='undock';
 let backgroundLast=performance.now();
@@ -930,7 +979,7 @@ state.hoseTarget=close&&!state.paused&&!state.deckJob&&!state.incident&&now-(nea
   if(!cameraReady){cameraReady=true;updateDeckMonitor();}
  }
  const captureDeck=showDeck&&(!state.paused||lastDeckRenderKey!==renderKey)&&cameraDue(now);
- if(!state.paused||renderKey!==lastRenderKey||captureDeck){lastRenderKey=renderKey;ctx.clearRect(0,0,width,height);if(scene3D){if(scene3D.draw(state,w,clock,width,height,dpr,wake,marineLife,captureDeck?cameraImage:null))lastDeckRenderKey=renderKey;for(const p of [...(state.remotePlayers||[]),...(state.rivalVessel?[state.rivalVessel]:[])]){const q=scene3D.project(p.x,p.y,p.rival?19:12);if(q.visible&&Math.hypot(p.x-state.x,p.y-state.y)<900){ctx.fillStyle="#f3dba9";ctx.font="12px monospace";ctx.fillText(p.name,q.x,q.y);}}drawBuoyLabels();drawLightGlows();}else{if(gpu)renderer.draw(state,w,clock,view);else drawFallback(ctx,w,clock,view,width,height);drawWakeFallback();if(state.dieselSlick){const slick=state.dieselSlick,p=pos(slick.x,slick.y);ctx.fillStyle="rgba(5,7,8,"+Math.min(.7,slick.remaining/20)+")";ctx.beginPath();ctx.ellipse(p.x,p.y,24*view.scale,15*view.scale,0,0,Math.PI*2);ctx.fill();}drawGrounds();drawHarbor();drawPots(clock);drawFleetFallback();drawBoat(w,clock);drawTowedNetFallback();drawWildlifeFallback(marineLife);}atmosphere(w,clock);
+ if(!state.paused||renderKey!==lastRenderKey||captureDeck){lastRenderKey=renderKey;ctx.clearRect(0,0,width,height);if(scene3D){if(scene3D.draw(state,w,clock,width,height,dpr,wake,marineLife,captureDeck?cameraImage:null))lastDeckRenderKey=renderKey;for(const p of [...(state.remotePlayers||[]),...(state.rivalVessel?[state.rivalVessel]:[])]){const q=scene3D.project(p.x,p.y,p.rival?19:12);if(q.visible&&Math.hypot(p.x-state.x,p.y-state.y)<900){ctx.fillStyle="#f3dba9";ctx.font="12px monospace";ctx.fillText(p.name,q.x,q.y);}}drawBuoyLabels();drawSeaFindLight(clock,w);drawLightGlows();}else{if(gpu)renderer.draw(state,w,clock,view);else drawFallback(ctx,w,clock,view,width,height);drawWakeFallback();if(state.dieselSlick){const slick=state.dieselSlick,p=pos(slick.x,slick.y);ctx.fillStyle="rgba(5,7,8,"+Math.min(.7,slick.remaining/20)+")";ctx.beginPath();ctx.ellipse(p.x,p.y,24*view.scale,15*view.scale,0,0,Math.PI*2);ctx.fill();}drawGrounds();drawHarbor();drawPots(clock);drawSeaFindLight(clock,w);drawFleetFallback();drawBoat(w,clock);drawTowedNetFallback();drawWildlifeFallback(marineLife);}atmosphere(w,clock);
  if(scene3D)drawReplacementOverlay(scene3D.replacementPosition,clock);
  else if(state.overboard?.phase==='flight')drawReplacementOverlay(replacementPose(state.overboard,state,{x:state.x-Math.cos(state.heading)*4,y:state.y-Math.sin(state.heading)*4,height:2}),clock,true);}
  updateCrewBubble(currentWeather,wallDt);

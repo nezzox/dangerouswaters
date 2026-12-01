@@ -1,10 +1,11 @@
-import {CAPTAIN_FEE,captainOffer,finishCaptainHire,legacyCaptain,normalizeCaptain,restoreCaptainMarket,useCaptain} from './captains.mjs?v=0.18.111';
-import {iceLevel} from './vessel-ice.mjs?v=0.18.111';
-import {chooseBerth, nearestQuay, quayPoint, QUAY} from './harbor.mjs?v=0.18.111';
-import {MATTHEW_QUAY} from './world.mjs?v=0.18.111';
-import {ensureRareState,rareCount} from './rare-catch.mjs?v=0.18.111';
-import {INCIDENT_INTERVAL_SCALE,INCIDENT_SCHEDULE_VERSION} from './balance.mjs?v=0.18.111';
-import {SKILLS,PARTS,BOATS,SKILL_SYSTEMS,PART_SYSTEMS,boatById} from './catalog.mjs?v=0.18.111';
+import {volkovPotsOnDeck} from './volkov-pots.mjs?v=0.18.112';
+import {CAPTAIN_FEE,captainOffer,finishCaptainHire,legacyCaptain,normalizeCaptain,restoreCaptainMarket,useCaptain} from './captains.mjs?v=0.18.112';
+import {iceLevel} from './vessel-ice.mjs?v=0.18.112';
+import {chooseBerth, nearestQuay, quayPoint, QUAY} from './harbor.mjs?v=0.18.112';
+import {MATTHEW_QUAY} from './world.mjs?v=0.18.112';
+import {ensureRareState,rareCount} from './rare-catch.mjs?v=0.18.112';
+import {INCIDENT_INTERVAL_SCALE,INCIDENT_SCHEDULE_VERSION} from './balance.mjs?v=0.18.112';
+import {SKILLS,PARTS,BOATS,SKILL_SYSTEMS,PART_SYSTEMS,boatById} from './catalog.mjs?v=0.18.112';
 const finite=(n,f=0)=>Number.isFinite(n)?n:f,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 export const inHarbor=s=>Math.hypot(s.x-160,s.y-80)<230||Math.hypot(s.x-MATTHEW_QUAY.x,s.y-MATTHEW_QUAY.y)<230;
 export const shopReady=s=>inHarbor(s)&&(!s.career?.requiresDock||!!s.moored)&&Math.abs(s.speed)<1&&!s.deckJob&&!s.incident&&!s.tow&&!s.overboard;
@@ -35,8 +36,17 @@ export function vesselStats(s){
  serviceCost:Math.max(.4,1-v('service')*.04-part('workshop')*.05),roll:Math.max(.3,1-v('stability')*.05-part('stabilizer')*.07),spacing:[80,160,220].includes(c.potSpacing)?c.potSpacing:80,minSoak:2-(Math.max(1,v('autoHaul'))-1)*.2};
 }
 const result=(ok,message)=>({ok,message});
-export function buyItem(s,category,id){ensureCareer(s);const item=(category==='skills'?SKILLS:category==='parts'?PARTS:[]).find(x=>x.id===id);if(!item)return result(false,'Unknown item.');if(!shopReady(s))return result(false,'Stop in harbor and finish all work before purchasing.');const owned=category==='skills'?s.career.skills:s.career.parts,current=owned[item.key]||0;if(current!==item.rank-1)return result(false,current>=item.rank?'Already owned.':'Purchase the previous rank first.');if(item.key==='intelligentAutoSet'&&!s.career.skills.autoDeploy)return result(false,'Purchase Auto Set I first.');if(item.key==='nets'&&!vesselStats(s).salmon)return result(false,'A salmon-capable hull is required.');if(s.money<item.price)return result(false,'Insufficient funds.');s.money-=item.price;owned[item.key]=item.rank;s.capacity=vesselStats(s).capacity;if(category==='parts'&&item.key==='racks')s.deck+=4;return result(true,`${item.name} acquired.`);}
-export function toggleAutomation(s,key){ensureCareer(s);if(!['autoDeploy','autoHaul','intelligentAutoSet'].includes(key)||!skillRank(s.career,key))return result(false,'Purchase this skill in the harbor shop first.');if(key==='intelligentAutoSet'&&!s.career[key]&&!s.career.parts.sonar)return result(false,'Install a sonar before enabling Intelligent Auto Set.');s.career[key]=!s.career[key];if(key==='intelligentAutoSet'||key==='autoDeploy'&&s.career[key])s.intelligentSetRunout=0;if(key==='intelligentAutoSet'&&s.career[key])s.career.autoDeploy=false;if(key==='autoDeploy'&&s.career[key])s.career.intelligentAutoSet=false;return result(true,`${key==='intelligentAutoSet'?'Intelligent Auto Set':key==='autoDeploy'?'Auto set':'Auto haul'} ${s.career[key]?'enabled':'disabled'}.`);}
+export function upgradePrerequisite(career,parts,key,salmon){
+ if(key==='nets'&&!salmon)return 'A salmon-capable hull is required.';
+ if(key==='intelligentAutoSet'){
+  if(!skillRank(career,'autoDeploy'))return 'Purchase Auto Set I first.';
+  if(!parts.sonar)return 'Install a sonar before enabling Intelligent Auto Set.';
+ }
+ if(key==='pickupAll'&&!skillRank(career,'autoHaul'))return 'Purchase Auto Haul I first.';
+ return '';
+}
+export function buyItem(s,category,id){ensureCareer(s);const item=(category==='skills'?SKILLS:category==='parts'?PARTS:[]).find(x=>x.id===id);if(!item)return result(false,'Unknown item.');if(!shopReady(s))return result(false,'Stop in harbor and finish all work before purchasing.');const owned=category==='skills'?s.career.skills:s.career.parts,current=owned[item.key]||0;if(current!==item.rank-1)return result(false,current>=item.rank?'Already owned.':'Purchase the previous rank first.');const blocked=upgradePrerequisite(s.career,s.career.parts,item.key,vesselStats(s).salmon);if(blocked)return result(false,blocked);if(s.money<item.price)return result(false,'Insufficient funds.');s.money-=item.price;owned[item.key]=item.rank;s.capacity=vesselStats(s).capacity;if(category==='parts'&&item.key==='racks')s.deck+=4;return result(true,`${item.name} acquired.`);}
+export function toggleAutomation(s,key){ensureCareer(s);if(!['autoDeploy','autoHaul','intelligentAutoSet'].includes(key)||!skillRank(s.career,key))return result(false,'Purchase this skill in the harbor shop first.');if(key==='intelligentAutoSet'&&!s.career[key]){const blocked=upgradePrerequisite(s.career,s.career.parts,key);if(blocked)return result(false,blocked);}s.career[key]=!s.career[key];if(key==='intelligentAutoSet'||key==='autoDeploy'&&s.career[key])s.intelligentSetRunout=0;if(key==='intelligentAutoSet'&&s.career[key])s.career.autoDeploy=false;if(key==='autoDeploy'&&s.career[key])s.career.intelligentAutoSet=false;return result(true,`${key==='intelligentAutoSet'?'Intelligent Auto Set':key==='autoDeploy'?'Auto set':'Auto haul'} ${s.career[key]?'enabled':'disabled'}.`);}
 export function installedVesselValue(vessel){
  return boatById(vessel.boat).price+PARTS.filter(p=>p.rank<=(vessel.parts?.[p.key]||0)).reduce((total,p)=>total+p.price,0)
   +18000*(vessel.engine||0)+12000*(vessel.hold||0)+8000*(vessel.gear||0);
@@ -46,7 +56,7 @@ export function tradeValue(s){
 }
 function vesselSnapshot(s){
  return {boat:s.career.boat,parts:{...s.career.parts},engine:s.engine,hold:s.hold,gear:s.gear,
-  capacity:s.capacity,deck:s.deck,fuel:s.fuel,hull:s.hull,ice:iceLevel(s.ice),lostPots:s.lostPots||0,systemDamage:s.systemDamage,fishing:s.career.fishing};
+  capacity:s.capacity,deck:s.deck,volkovDeck:volkovPotsOnDeck(s),fuel:s.fuel,hull:s.hull,ice:iceLevel(s.ice),lostPots:s.lostPots||0,systemDamage:s.systemDamage,fishing:s.career.fishing};
 }
 function emptyVessel(s){
  return !s.cargo&&!s.salmon&&!rareCount(s)&&!s.pots.length&&!s.nets.length;
@@ -56,7 +66,7 @@ function activateVessel(s,vessel,berth){
  const harbor=nearestQuay(s);
  const position=berth||{...quayPoint(0,-110,harbor),heading:harbor.heading};
  const {boat,parts={},skills={},engine=0,hold=0,gear=0,capacity,deck,fuel,hull,ice,lostPots=0,systemDamage={}}=vessel;
- Object.assign(s,position,{engine,hold,gear,capacity,deck,fuel,hull,ice:iceLevel(ice),lostPots,systemDamage,buoyStormExposure:0,crabAges:[],crabTankHours:0,
+ Object.assign(s,position,{engine,hold,gear,capacity,deck,volkovDeck:volkovPotsOnDeck(vessel),fuel,hull,ice:iceLevel(ice),lostPots,systemDamage,buoyStormExposure:0,crabAges:[],crabTankHours:0,
   speed:0,desiredKnots:0,throttle:0,rudder:0,autopilot:null,skipperMission:null,
   intelligentSetRunout:0,moored:berth?{...berth}:null});
  const personal=s.career.vesselSkills;
@@ -68,7 +78,7 @@ export function commissionFleetVessel(s,vessel,offer=null){
  const n=s.career.nextFleet++,hull=boatById(vessel.boat);
  const harbor=nearestQuay(s);
  const berth=harbor===QUAY?{x:270,y:40+(n%3)*20}:quayPoint(0,-160,harbor);
- const b={...vessel,id:`fleet-${n}`,name:hull.name,...berth,heading:0,
+ const b={...vessel,...(volkovPotsOnDeck(vessel)>0?{inventoryTracked:true}:{}),id:`fleet-${n}`,name:hull.name,...berth,heading:0,
   phase:offer===null?'service':'outbound',timer:0,pots:[],cargo:0,salmon:0,expenses:0,earnings:0,trips:0,request:null,
   fishing:vessel.fishing==='salmon'&&hull.salmon?'salmon':'crab',color:['#70c9df','#cda0ed','#ea859d','#91c97a'][n%4]};
  useCaptain(b,offer===false?legacyCaptain(b.id):offer);
@@ -129,7 +139,7 @@ export function switchOwnedBoat(s,id){
   replacement.upgradeOrders=(captain.upgradeOrders||[]).filter(order=>order.startsWith('skill-'));
  }else s.career.storedBoats[index]=previous;
  const equipped=captain?vesselStats({...captain,career:{...s.career,boat:captain.boat,parts:captain.parts}}):null;
- activateVessel(s,equipped?{...next,skills:undefined,deck:Math.max(0,equipped.potCapacity-(next.lostPots||0))}:next,berth);
+ activateVessel(s,equipped?{...next,skills:undefined,deck:next.inventoryTracked?next.deck:Math.max(0,equipped.potCapacity-(next.lostPots||0))}:next,berth);
  return result(true,`Now aboard ${boatById(next.boat).name}.`);
 }
 export function creditLimit(s){return Math.min(2000000,Math.max(50000,Math.round(boatById(s.career?.boat).price*.5)));}

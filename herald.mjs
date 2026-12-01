@@ -1,5 +1,6 @@
-import {BOATS,STARTER} from './catalog.mjs?v=0.18.111';
-import {formatMoney} from './i18n.mjs?v=0.18.111';
+import {SECRET_RATE} from './sea-finds.mjs?v=0.18.112';
+import {BOATS,STARTER} from './catalog.mjs?v=0.18.112';
+import {formatMoney} from './i18n.mjs?v=0.18.112';
 
 const boats=new Map([STARTER,...BOATS].map(b=>[b.id,b]));
 export const HERALD_PORTS={dutch:'Dutch Harbor',matthew:'St Matthew Harbor'};
@@ -10,7 +11,7 @@ export function readHerald(raw,now=Date.now()){
     /[\x00-\x1f\x7f]/.test(raw.name)||!boats.has(raw.boat)||!Object.hasOwn(HERALD_PORTS,raw.port))return null;
  const {id,name,boat,port,crab,salmon,crabRate,gross,net,bonus,sentAt,capacity,fleet,crew,contractBonus=0}=raw;
  if(![crab,salmon,crabRate,gross,net,bonus,contractBonus].every(n=>Number.isFinite(n)&&n>=0&&n<=1e10)||
-    crab+salmon>2e6||(!crab&&!salmon&&!bonus)||crabRate>1400||net>gross||bonus+contractBonus>gross+1e-6||(contractBonus>0&&!crab)||
+    crab+salmon>2e6||(!crab&&!salmon&&!bonus)||crabRate>SECRET_RATE||net>gross||bonus+contractBonus>gross+1e-6||(contractBonus>0&&!crab)||
     (Object.hasOwn(raw,'capacity')&&(!Number.isFinite(capacity)||capacity<900||capacity>1e6||crab+salmon>capacity))||
     (Object.hasOwn(raw,'fleet')&&fleet!==true)||(Object.hasOwn(raw,'crew')&&(!fleet||!Number.isFinite(crew)||crew<0||crew>gross-net+1e-6))||
     !Number.isFinite(sentAt)||sentAt<now-ageLimit||sentAt>now+30_000)return null;
