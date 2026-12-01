@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame,dock,beginDamageRepair,repairVesselSystem,step,handlePot,pickupAllPots} from '../simulation.mjs';
+import {createGame,dock,beginDamageRepair,canRepairVesselSystem,repairVesselSystem,step,handlePot,pickupAllPots} from '../simulation.mjs';
 import {restoreSeason,seasonJSON} from '../saves.mjs';
 import {recordCrabCondition,crabCondition,tickCrabCondition,landedCrabCondition} from '../crab-condition.mjs';
 import {addCrabCatch} from '../catch-value.mjs';
@@ -19,6 +19,34 @@ test('waves strain loaded parts, warn before failure, never damage a sheltered v
  assert.equal(systemStage(s,'engine'),'failed');
  assert.deepEqual(messages.map(x=>x[1]),['warning','failed']);
  assert.equal(systemStage(s,'crane'),undefined);
+});
+test('existing storm wear persists without increasing in calm water or alongside',()=>{
+ const s=sea();s.career.nextIncident=1e8;
+ s.systemDamage={engine:{wear:.72,stage:'warning'}};
+ s.weatherOverride='calm';s.throttle=1;
+ for(let i=0;i<60;i++)step(s,1);
+ assert.deepEqual(s.systemDamage.engine,{wear:.72,stage:'warning'});
+ Object.assign(s,{x:180,y:100,speed:0,throttle:0});
+ dock(s);assert.equal(s.deckJob?.kind,'unload');
+ for(let i=0;i<250&&s.deckJob;i++)step(s,1);
+ assert(s.moored);
+ s.weatherOverride=null;s.realWeather={value:{...storm,rain:0,fog:0,front:1}};
+ for(let i=0;i<60;i++)step(s,1);
+ assert.deepEqual(s.systemDamage.engine,{wear:.72,stage:'warning'});
+ assert(systemServiceCost(s,'engine')>0);
+ assert(repairVesselSystem(s,'engine'));
+ assert.equal(systemStage(s,'engine'),undefined);
+});
+test('permanent repair is available only when alongside, ready and affordable',()=>{
+ const s=broken(sea()), price=systemServiceCost(s,'engine');
+ assert(!canRepairVesselSystem(s,price));
+ Object.assign(s,{x:180,y:100,speed:0,moored:{x:180,y:100},money:price-1});
+ assert(!canRepairVesselSystem(s,price));
+ s.money=price;
+ assert(canRepairVesselSystem(s,price));
+ s.deckJob={kind:'undock'};assert(!canRepairVesselSystem(s,price));s.deckJob=null;
+ assert(repairVesselSystem(s,'engine'));
+ assert(!canRepairVesselSystem(s,systemServiceCost(s,'engine')));
 });
 test('failed engine stops propulsion; patch throttles to 5 kn and survives upload until costly dockside repair',()=>{
  let s=broken(sea());s.career.nextIncident=1e8;

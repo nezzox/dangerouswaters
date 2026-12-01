@@ -1,4 +1,4 @@
-import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.108';
+import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.109';
 // Saved money/prices remain in legacy SEK units. Fixed game conversion: 10 SEK = 1 USD.
 // Translation is applied at the presentation boundary; save data and simulation never change language.
 let language='en';
@@ -331,7 +331,7 @@ const sv={
  'Captain preparing the next trip.':'Kaptenen förbereder nästa tur.','landed catch:':'landade fångst:','liters of diesel bunkered.':'liter diesel bunkrat.','Towed to harbor. Cost':'Bogserad till hamnen. Kostnad','You need':'Du behöver','for bait.':'för bete.','emptied.':'tömd.','upgraded to level':'uppgraderad till nivå',
  'kg crab +':'kg krabba +','kg salmon landed. Net':'kg lax landat. Netto','loan repaid':'amorterat','You are in the service area. Balance':'Du är i serviceområdet. Saldo','meters to harbor. Slow below 2 knots for service.':'meter till hamnen. Sänk farten under 2 knop för service.',
  'no hired vessels':'inga anställda kaptener','own pots':'egna tinor','fleet pots':'flottans tinor',
- 'CRAB CONDITION':'KRABBORNAS KONDITION','FIELD REPAIR':'LAGNING TILL HAVS','PERMANENT REPAIR':'PERMANENT REPARATION','TEMPORARY REPAIR':'PROVISORISK LAGNING','TEMPORARILY PATCHED':'PROVISORISKT LAGAD','PATCHED · MAX 5 KN':'LAGAD · MAX 5 KN','STRAIN WARNING':'HÖG BELASTNING','FAILED':'UR FUNKTION','DRIFT':'DRIFT','Propulsion':'Framdrivning','Deck crane':'Däckskran','Pot winch':'Tinvinsch','Tank circulation':'Tankcirkulation','Estimated condition of the crab aboard. Poor condition reduces the landing price.':'Uppskattad kondition på krabborna ombord. Dålig kondition sänker lossningspriset.',
+ 'CRAB CONDITION':'KRABBORNAS KONDITION','FIELD REPAIR':'LAGNING TILL HAVS','PERMANENT REPAIR':'PERMANENT REPARATION','TEMPORARY REPAIR':'PROVISORISK LAGNING','TEMPORARILY PATCHED':'PROVISORISKT LAGAD','PATCHED · MAX 5 KN':'LAGAD · MAX 5 KN','Repairs available':'Reparationer tillgängliga','STORM WEAR · SERVICE ADVISED':'STORMSLITAGE · SERVICE REKOMMENDERAS','Wear from earlier heavy seas remains until repaired in port.':'Slitage från tidigare hård sjö finns kvar tills du reparerar i hamn.','FAILED':'UR FUNKTION','DRIFT':'DRIFT','Propulsion':'Framdrivning','Deck crane':'Däckskran','Pot winch':'Tinvinsch','Tank circulation':'Tankcirkulation','Estimated condition of the crab aboard. Poor condition reduces the landing price.':'Uppskattad kondition på krabborna ombord. Dålig kondition sänker lossningspriset.',
  'Drone Survey':'Drönarsökning','Drone Survey · Locked':'Drönarsökning · Låst','Drone Survey · In Flight':'Drönarsökning · I luften',
  'Funeral and family payment:':'Begravning och ersättning till familjen:',
  'HELICOPTER DEPARTING':'HELIKOPTERN FLYGER IVÄG',

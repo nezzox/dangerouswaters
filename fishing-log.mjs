@@ -1,4 +1,4 @@
-import {inWorld,isLand} from './world.mjs?v=0.18.108';
+import {inWorld,isLand} from './world.mjs?v=0.18.109';
 
 export const SOUNDER_CELL=32;
 export const FISHING_PRESSURE_RECOVERY_HOURS=6*24;

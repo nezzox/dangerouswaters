@@ -1,6 +1,21 @@
 // Published history. Add each new release here alongside release-notes.json.
 export const releases=[
  {
+  "version": "0.18.109",
+  "notes": {
+   "en": [
+    "The vessel panel labels accumulated storm wear as service advised, separate from the active heavy-sea warning.",
+    "Harbor Services highlights with a wrench when a hull or equipment repair can be bought, alongside any contract badge or timer.",
+    "Vessel damage warnings now appear in red directly below Deck Cam, even when the camera image is hidden."
+   ],
+   "sv": [
+    "Båtpanelen skiljer sparat stormslitage, som kan repareras i hamn, från varningen för pågående belastning i hård sjö.",
+    "Harbor Services lyser upp med en skiftnyckel när du kan köpa en skrov- eller utrustningsreparation. Kontraktsmärket och timern behålls.",
+    "Båtens skadevarningar visas nu i rött direkt under däckkameran, även när kamerabilden är dold."
+   ]
+  }
+ },
+ {
   "version": "0.18.108",
   "notes": {
    "en": [
