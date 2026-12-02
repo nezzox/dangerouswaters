@@ -12,11 +12,11 @@ figcaption{padding:3px 6px;font-size:12px}a{color:#efcc89}output{color:#e1c087}
 <output id="summary">Loading WebGL fixture…</output>
 <main id="cards"></main>
 <script type="module">
-import {createScene} from '../scene.mjs?v=0.18.124';
-import {createGame,dock,step} from '../simulation.mjs?v=0.18.124';
-import {BOATS} from '../catalog.mjs?v=0.18.124';
-import {QUAY,quayPoint,dockingPose} from '../harbor.mjs?v=0.18.124';
-import {MATTHEW_QUAY} from '../world.mjs?v=0.18.124';
+import {createScene} from '../scene.mjs?v=0.18.125';
+import {createGame,dock,step} from '../simulation.mjs?v=0.18.125';
+import {BOATS} from '../catalog.mjs?v=0.18.125';
+import {QUAY,quayPoint,dockingPose} from '../harbor.mjs?v=0.18.125';
+import {MATTHEW_QUAY} from '../world.mjs?v=0.18.125';
 const params=new URLSearchParams(location.search);
 const styles=['catamaran','barge','island','landing','stormbreaker','ironline','deepwell','harborhand','stillwater','fullcircle','legacy-dual'];
 const family=styles.includes(params.get('family'))?params.get('family'):'catamaran';

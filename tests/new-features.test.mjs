@@ -78,12 +78,13 @@ test('host clock can move backward on reconnect and never leaks into a solo save
  const clock=createWorldClock(),s=createGame();
  assert.equal(clock.update('ALPHA1',{id:'host',hour:18},0),18);
  assert(clock.update('ALPHA1',{id:'host',hour:18.1},1000)>=18.1);
- assert(clock.update('ALPHA1',{id:'host',hour:18.1},1500)>18.1);
- assert.equal(clock.update('ALPHA1',null,2500),undefined);
+ const lastShared=clock.update('ALPHA1',{id:'host',hour:18.1},1500);
+ assert(lastShared>18.1);
+ assert.equal(clock.update('ALPHA1',null,2500),lastShared);
  assert.equal(clock.update('ALPHA1',{id:'host',hour:14},3000),14);
  assert.equal(clock.update('BRAVO2',{id:'host',hour:8},3100),8);
- s.worldHour=14;
- assert.equal(load(s).worldHour,undefined);
+ s.worldHour=14;s.lightHour=13.7;
+ assert.equal(load(s).worldHour,undefined);assert.equal(load(s).lightHour,undefined);
  assert.equal(load(s).hour,s.hour);
 });
 test('a captain can hand over an idle vessel in the same harbor',()=>{

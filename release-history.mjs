@@ -1,6 +1,19 @@
 // Published history. Add each new release here alongside release-notes.json.
 export const releases=[
  {
+  "version": "0.18.125",
+  "notes": {
+   "en": [
+    "Longwake locks the helm while working a line. Setting speed respects the boat, propulsion and sea conditions. Hauling stays in place.",
+    "World lighting holds steady through brief multiplayer interruptions and changes smoothly when a different clock takes over."
+   ],
+   "sv": [
+    "Longwake låser rodret under linarbete. Farten vid sättning anpassas efter båt, motor och sjö. Vid halning ligger båten kvar.",
+    "Världsljuset håller sig stabilt vid korta avbrott i multiplayer och växlar mjukt när en annan klocka tar över."
+   ]
+  }
+ },
+ {
   "version": "0.18.124",
   "notes": {
    "en": [

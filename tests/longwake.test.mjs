@@ -1,13 +1,14 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {boatById} from '../catalog.mjs';
-import {createGame,startLongwakeSet,startLongwakeHaul,cancelLongwake,step,tickAutomation,releasePoint} from '../simulation.mjs';
+import {createGame,startLongwakeSet,startLongwakeHaul,cancelLongwake,step,tickAutomation,releasePoint,setRudder,longwakeSpeedLimit} from '../simulation.mjs';
 import {restoreSeason,seasonJSON} from '../saves.mjs';
 import {longwakeGroups,longwakeEndpointIds,LONGWAKE_SPACING} from '../longwake.mjs';
 import {groundsAt,crabHotspot} from '../fishing-grounds.mjs';
 import {intelligentSetSignal} from '../sonar-signal.mjs';
 import {sounderCellKey} from '../fishing-log.mjs';
 import {deckWorkPose,longwakeFeedPose} from '../deck-work.mjs';
+import {startWaypointTravel} from '../time-to-waypoint.mjs';
 
 const ship=boatById('boat-26-1');
 const sea=()=>{
@@ -178,4 +179,33 @@ test('after hooking either end, Longwake reels in pots far outside the reach rin
   assert.equal(s.pots.length,0);assert.equal(s.deck,18);
   assert(Math.abs(s.x-from)<15,'boat sailed down the line');
  }
+});
+
+test('Longwake locks helm and working-speed cap for both ordinary and intelligent strings',()=>{
+ for(const smart of [false,true]){
+  const s=smart?smartSea():sea();s.speed=2;s.desiredKnots=12;
+  assert(startLongwakeSet(s,3));
+  const heading=s.heading,route={x:s.x+800,y:s.y+800};
+  s.autopilot=route;
+  for(let i=0;i<180;i++){
+   setRudder(s,35);
+   step(s,.1,()=>1);
+   assert.equal(s.heading,heading);
+   assert.equal(s.autopilot,route);
+   assert(s.speed*1.94384<=4.901);
+  }
+  assert(cancelLongwake(s));setRudder(s,35);
+  assert.equal(s.autopilot,null);assert.equal(s.rudder,1);
+ }
+});
+
+test('Longwake respects a patched motor even with faster deck work and cannot skip while a line is armed',()=>{
+ const s=sea();s.career.skills.maxSpeedHauling=1;
+ s.systemDamage={engine:{wear:1,stage:'patched'}};
+ assert(startLongwakeSet(s,3));
+ assert.equal(longwakeSpeedLimit(s),5);
+ s.autopilot={x:s.x+900,y:s.y};
+ assert.equal(startWaypointTravel(s),null);
+ assert(cancelLongwake(s));
+ assert(startWaypointTravel(s));
 });

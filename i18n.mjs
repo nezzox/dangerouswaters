@@ -1,5 +1,5 @@
-import {MORE_SPECIAL_CATCHES} from './special-catch-variants.mjs?v=0.18.124';
-import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.124';
+import {MORE_SPECIAL_CATCHES} from './special-catch-variants.mjs?v=0.18.125';
+import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.125';
 // Saved money/prices remain in legacy SEK units. Fixed game conversion: 10 SEK = 1 USD.
 // Translation is applied at the presentation boundary; save data and simulation never change language.
 let language='en';
@@ -307,7 +307,7 @@ const sv={
  'DOCKING / UNLOADING':'TILLÄGGNING / LOSSNING','HAULING':'HALAR','SETTING':'SÄTTER','NET WORK':'NÄTARBETE','SPACE · SET NEW POT':'SPACE · SÄTT NY TINA','SPACE · HAUL POT':'SPACE · HALA TINA',
  'SPACE · SET SALMON NET':'SPACE · SÄTT LAXNÄT','SPACE · RETRIEVE SALMON NET':'SPACE · TA UPP LAXNÄT','SALMON NET':'LAXNÄT','H SOAK':'TIM I VATTNET','NEAREST':'NÄRMASTE','BUOY':'BOJ','APPROACH':'NÄRMA DIG','WORKING AREA':'ARBETSOMRÅDE',
  'Rigging pot':'Riggar tinan','Feeding pot over the stern roller':'Matar tinan över akterrullen',
- 'POTS ON LINE':'TINOR PÅ LINAN','SET LINE':'SÄTT LINA','HAUL LINE':'HALA LINA','STOP LINE':'STOPPA LINAN','LINE':'LINA','Pots set':'Tinor satta','Pots left':'Tinor kvar','Course':'Kurs','Hold fishing speed':'Håll fiskefart',
+ 'POTS ON LINE':'TINOR PÅ LINAN','SET LINE':'SÄTT LINA','HAUL LINE':'HALA LINA','STOP LINE':'STOPPA LINAN','LINE':'LINA','Pots set':'Tinor satta','Pots left':'Tinor kvar','Course':'Kurs','Hold fishing speed':'Håll fiskefart','Course locked':'Kursen är låst',
  'To haul, bring either end buoy astern. Longwake reels the whole line in from there.':'Lägg valfri ändboj akterut. Longwake halar hela linan därifrån.',
  'Split-bow crabber':'Krabbåt med delad för',
  'Wide circular deck and offset starboard wheelhouse. Set and haul through the open bow; approach a buoy head-on to bring it between the two bows.':'Brett, runt däck med styrhytten på styrbordssidan. Sätt och hala tinor genom öppningen i fören. Styr rakt mot bojen så att den hamnar mellan förspetsarna.',

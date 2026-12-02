@@ -1,8 +1,8 @@
-import {createWeatherMusic} from './weather-music.mjs?v=0.18.124';
-import {deckDamageMix,haulEffects} from './deck-effects.mjs?v=0.18.124';
-import {haulerRunning} from './line-hauler.mjs?v=0.18.124';
-import {replacementPose} from './man-overboard.mjs?v=0.18.124';
-import {seaFogStrength} from './maritime-fog.mjs?v=0.18.124';
+import {createWeatherMusic} from './weather-music.mjs?v=0.18.125';
+import {deckDamageMix,haulEffects} from './deck-effects.mjs?v=0.18.125';
+import {haulerRunning} from './line-hauler.mjs?v=0.18.125';
+import {replacementPose} from './man-overboard.mjs?v=0.18.125';
+import {seaFogStrength} from './maritime-fog.mjs?v=0.18.125';
 export function rivalSoundMix(state,weather){
  const boat=state.rivalVessel;
  if(!boat||state.paused)return {rumble:0,detail:0,pan:0};
