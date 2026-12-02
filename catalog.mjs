@@ -1,4 +1,4 @@
-import {upgradeBenefit} from './upgrade-benefits.mjs?v=0.18.122';
+import {upgradeBenefit} from './upgrade-benefits.mjs?v=0.18.123';
 // Most disciplines/systems have five ranks; intelligent automation is a separate single purchase.
 export const SKILL_SYSTEMS=[
  ['autoDeploy','Automatic pot setting','Automation',4500],
@@ -85,10 +85,18 @@ const SKYBRIDGE={id:'boat-24-1',name:'Skybridge',type:'Elevated aft-bridge crabb
  pots:156,capacity:22400,powertrain:'diesel',tank:18400,color:24,
  description:'Elevated wheelhouse on two aft towers and sheltered pot storage below. The rail feeder prepares the next pot while the crane works, shortening the setting cycle by 18%.'};
 const NIGHTGLASS={id:'boat-25-1',name:'Nightglass',type:'Enclosed bow-work crabber',group:'Crab',hullStyle:'nightglass',hauler:'starboard',
- rank:10,salmon:false,offshore:true,length:70.8,beam:16.5,crew:7,price:14850000,deckSign:1,top:8.4,protection:2.31,
+ rank:10,salmon:false,offshore:true,length:70.8,beam:16.5,crew:7,price:148500000,deckSign:1,top:8.4,protection:2.31,
  pots:136,capacity:21500,powertrain:'diesel',tank:19200,color:25,
  description:'Low enclosed deck with an aft wheelhouse, a compact bow crane and a reversible pot elevator. Separate crab chute and deep V12 diesel.'};
-export const BOATS=[...CLASSIC_BOATS,...OFFSHORE_BOATS,SKYBRIDGE,NIGHTGLASS];
+const LONGWAKE={id:'boat-26-1',name:'Longwake',type:'Stern-roller string crabber',group:'Crab',hullStyle:'longwake',hauler:'stern',
+ rank:10,salmon:false,offshore:true,length:73.6,beam:13.8,crew:9,price:12500000,deckSign:1,top:8.5,protection:1.87,
+ pots:112,capacity:19600,powertrain:'diesel',tank:16600,color:26,
+ description:'Set 2–12 pots through a stern roller on a common line. Pick up either end buoy and work the line in order.'};
+const SPLIT_BOW={id:'boat-27-1',name:'Forkwake',type:'Split-bow crabber',group:'Crab',hullStyle:'splitbow',hauler:'bow',
+ rank:10,salmon:false,offshore:true,length:76.8,beam:30.8,crew:9,price:14800000,deckSign:1,top:7.9,protection:1.92,
+ pots:138,capacity:22400,powertrain:'diesel',tank:19200,color:27,
+ description:'Wide circular deck and offset starboard wheelhouse. Set and haul through the open bow; approach a buoy head-on to bring it between the two bows.'};
+export const BOATS=[...CLASSIC_BOATS,...OFFSHORE_BOATS,SKYBRIDGE,NIGHTGLASS,LONGWAKE,SPLIT_BOW];
 // Keep retired hull IDs resolvable for existing seasons, fleets and multiplayer peers.
 export const SHOP_BOATS=BOATS.filter(b=>b.hullStyle!=='stormbreaker'&&b.hullStyle!=='harborhand');
 export const boatById=id=>id==='nordvind'?STARTER:BOATS.find(b=>b.id===id)||STARTER;

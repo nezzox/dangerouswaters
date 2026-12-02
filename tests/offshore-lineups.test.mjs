@@ -14,9 +14,9 @@ import {tickStormSystems} from '../storm-systems.mjs';
 
 const boats=BOATS.filter(b=>b.offshore);
 test('all offshore hulls fit the complete inventory and each crew station accessible at full load',()=>{
- assert.equal(boats.length,62);
- assert.deepEqual([...new Set(boats.map(hullWaterKind))],[6,7,8,9,10,11,12,13]);
- for(const style of OFFSHORE_HULL_STYLES)assert.equal(boats.filter(b=>b.hullStyle===style).length,['skybridge','nightglass'].includes(style)?1:10,style);
+ assert.equal(boats.length,64);
+ assert.deepEqual([...new Set(boats.map(hullWaterKind))],[6,7,8,9,10,11,12,13,14,15]);
+ for(const style of OFFSHORE_HULL_STYLES)assert.equal(boats.filter(b=>b.hullStyle===style).length,['skybridge','nightglass','longwake','splitbow'].includes(style)?1:10,style);
  for(const b of boats){
   const count=b.pots?b.pots+32:0,cabin=crewCabin(b);
   assert.equal(rackPositions(count,b).length,count,b.name);
@@ -42,12 +42,12 @@ test('all offshore hull sizes reach and leave both quays with a neighboring occu
   }
  }
 });
-test('the working well and the stern opening expose sea, not the hull water mask',()=>{
+test('the working well and the bow and stern openings expose sea, not the hull water mask',()=>{
  for(const b of boats.filter(waterOpening)){
   const [a,c,z]=waterOpening(b);
   for(const y of [-.9,.25,1.25])for(const x of [a+.01,(a+c)/2,c-.01]){
    assert(!insideHullWater([x,y,0],b),b.name);
-   assert(insideHullWater([x,y,z+.30],b),b.name);
+   assert(insideHullWater([x,y,z+(b.hauler==='bow'?.045:.30)],b),b.name);
   }
  }
 });

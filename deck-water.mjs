@@ -1,5 +1,5 @@
-import {HULL_STATIONS,hullWidthAt,splineStation} from './fenders.mjs?v=0.18.122';
-import {fishingHullProfile,FISHING_HULL_STYLES,OFFSHORE_HULL_STYLES,waterOpening,CATAMARAN_HULL_STATIONS} from './vessel-profile.mjs?v=0.18.122';
+import {HULL_STATIONS,hullWidthAt,splineStation} from './fenders.mjs?v=0.18.123';
+import {fishingHullProfile,FISHING_HULL_STYLES,OFFSHORE_HULL_STYLES,waterOpening,CATAMARAN_HULL_STATIONS} from './vessel-profile.mjs?v=0.18.123';
 
 const hullStyles=[...FISHING_HULL_STYLES,...OFFSHORE_HULL_STYLES];
 const submergedFraction=y=>Math.max(0,Math.min(1,(y+1.3)/1.65));
@@ -80,6 +80,7 @@ float containOceanCrest(vec3 relative){
  if(any(greaterThan(abs(relative.xz),vec2(47.))))return relative.y;
  vec3 p=hullLocalPoint(relative);
  float edge=max(max(-12.-p.x,p.x-12.2),abs(p.z)-hullHalfWidth(p.x));
+ if(uHullRamp==${hullWaterKind({hullStyle:"splitbow"})}.&&waterOpeningAt(p))return relative.y;
  float blend=1.-smoothstep(.05,1.25,edge);
  // Deck wash is rendered separately. Keep the open-water mesh below the deck at its edge.
  return relative.y-max(0.,p.y-1.62)*blend/max(.25,uHullInverse[1][1]);

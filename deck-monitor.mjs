@@ -1,6 +1,6 @@
-import {lookAt,multiply,perspective} from './math3d.mjs?v=0.18.122';
-import {bridgeHeights} from './deck-effects.mjs?v=0.18.122';
-import {fishingHullProfile,isSkybridge,isNightglass,vesselExterior,workX} from './vessel-profile.mjs?v=0.18.122';
+import {lookAt,multiply,perspective} from './math3d.mjs?v=0.18.123';
+import {bridgeHeights} from './deck-effects.mjs?v=0.18.123';
+import {fishingHullProfile,isSkybridge,isLongwake,isNightglass,vesselExterior,workX,isSplitBow} from './vessel-profile.mjs?v=0.18.123';
 
 export const DECK_MONITOR_WIDTH=320,DECK_MONITOR_HEIGHT=180;
 const interval=1000/20;
@@ -27,13 +27,13 @@ export function deckMonitorCamera(frame,design,side=0,view='deck',hullFrame=fram
   return {eye,target,vp:multiply(projection,lookAt(eye,target,vector(hullFrame,[0,1,0])))};
  }
  if(hull){
-  if(isNightglass(design)){
+  if(isNightglass(design)||isSplitBow(design)){
    const eye=point(frame,hull.camera.eye),target=point(frame,hull.camera.target);
    return {eye,target,vp:multiply(gantryProjection,lookAt(eye,target,vector(frame,[0,1,0])))};
   }
-  const eye=point(frame,hull.camera.eye),wide=hull.hullStyle==='ironline'||isSkybridge(design);
+  const eye=point(frame,hull.camera.eye),wide=hull.hullStyle==='ironline'||isSkybridge(design)||isLongwake(design);
   // The working load passes above the portal while crew and the winch stay in the lower half of the feed.
-  const target=point(frame,[hull.camera.target[0],hull.camera.target[1]+(hull.hullStyle==='ironline'?1.3:0),workingSide(hull.camera.target[2],side)]);
+  const target=point(frame,[hull.camera.target[0],hull.camera.target[1]+(hull.hullStyle==='ironline'?1.3:0),isLongwake(design)?0:workingSide(hull.camera.target[2],side)]);
   return {eye,target,vp:multiply(wide?gantryProjection:projection,lookAt(eye,target,vector(frame,[0,1,0])))};
  }
  const profile=vesselExterior(design),bridge=profile?bridgeHeights(profile):null;

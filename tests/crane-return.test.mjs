@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {BOATS,STARTER,boatById} from '../catalog.mjs';
 import {createGame,handlePot,step} from '../simulation.mjs';
-import {beginCraneReturn,craneParkPose,CRANE_RETURN_SECONDS,deckWorkPose,returningCranePose} from '../deck-work.mjs?v=0.18.122';
+import {beginCraneReturn,craneParkPose,CRANE_RETURN_SECONDS,deckWorkPose,returningCranePose} from '../deck-work.mjs?v=0.18.123';
 import {createCrew,commandCrew,stepCrew,crewPose} from '../crew.mjs';
 import {articulatedCraneElbow,cranePivotLocal,isDeepwell,workingCraneSide} from '../crane-style.mjs';
-import {deckSign,fishingHullProfile,FULL_CIRCLE_CABIN_OUTLINE,isNightglass,waterOpening} from '../vessel-profile.mjs';
+import {deckSign,fishingHullProfile,FULL_CIRCLE_CABIN_OUTLINE,isNightglass,isSplitBow,waterOpening} from '../vessel-profile.mjs';
 import {hullWidthAt} from '../fenders.mjs';
 import {deckHardware,potBounds,rackPositions} from '../vessel-style.mjs';
 
@@ -22,13 +22,13 @@ test('all fishing hulls: release-to-park is continuous, unloaded and clear of ra
  let trails=0;
  for(const b of hulls)for(const side of optionsFor(b))for(const deck of [0,b.pots-1,b.pots+36-1]){
   const vessel={deck},hour=112.35,info=`${b.name} / side ${side} / ${deck} pots`;
-  const well=isDeepwell(b)?waterOpening(b):null;
+  const well=isDeepwell(b)||isSplitBow(b)?waterOpening(b):null;
   const inWell=(x,z)=>well&&x>well[0]&&x<well[1]&&Math.abs(z)<well[2];
   const fittings=[...rackPositions(deck,b).map(potBounds),...deckHardware(b).solid.filter(box=>!well||box.max[1]!==18)];
   // The actual well curb is a thin lip, not the tall no-walking prism.
   if(well){const [lo,hi,z]=well;
    for(const side of [-1,1])fittings.push({min:[lo,1.6,side*z-.08],max:[hi,2.28,side*z+.08]});
-   for(const x of [lo,hi])fittings.push({min:[x-.08,1.6,-z],max:[x+.08,2.28,z]});
+   for(const x of isSplitBow(b)?[lo]:[lo,hi])fittings.push({min:[x-.08,1.6,-z],max:[x+.08,2.28,z]});
   }
   const cabin=fishingHullProfile(b)?.cabin,park=craneParkPose(b,side),base=cranePivotLocal(b,side);
   const outsideMount=fittings.filter(box=>!within(base,box)||box.max[1]<base[1]-.1);
@@ -64,7 +64,7 @@ test('all fishing hulls: release-to-park is continuous, unloaded and clear of ra
    // The mounting joint may touch its own support. Otherwise sample the
    // same jib segments the renderer draws, including the space above racks.
    if(n%4===0){
-    const joints=b.id==='nordvind'?[base,pose.craneTip]:[base,articulatedCraneElbow(base,pose.craneTip,isDeepwell(b)||isNightglass(b)),pose.craneTip];
+    const joints=b.id==='nordvind'?[base,pose.craneTip]:[base,articulatedCraneElbow(base,pose.craneTip,isDeepwell(b)||isNightglass(b)||isSplitBow(b)),pose.craneTip];
     for(let i=1;i<joints.length;i++)for(let j=1;j<=6;j++){
      const point=along(joints[i-1],joints[i],j/6);
      for(const box of outsideMount)if(within(point,box))

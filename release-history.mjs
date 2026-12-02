@@ -1,6 +1,21 @@
 // Published history. Add each new release here alongside release-notes.json.
 export const releases=[
  {
+  "version": "0.18.123",
+  "notes": {
+   "en": [
+    "Longwake sets a line of 2–12 pots over the stern roller. Haul it from either of the two end buoys.",
+    "Forkwake has a rounded hull and an offset wheelhouse. Set and retrieve pots through the opening between the two bows.",
+    "Nightglass has a more audible diesel engine and now costs $14,850,000."
+   ],
+   "sv": [
+    "Longwake sätter 2–12 tinor på samma lina över akterrullen. Hala linan från valfri ändboj.",
+    "Forkwake har ett rundat skrov och styrhytten på sidan. Sätt och hala tinor genom öppningen mellan förspetsarna.",
+    "Nightglass dieselmotor hörs tydligare och båten kostar nu 14 850 000 dollar."
+   ]
+  }
+ },
+ {
   "version": "0.18.122",
   "notes": {
    "en": [

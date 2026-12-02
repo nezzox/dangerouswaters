@@ -9,11 +9,11 @@ test('lamp origins are attached to emitter lenses on every catalog geometry',()=
  for(const b of [STARTER,...BOATS]){
   const lamps=workLights(b),geometry=buildVessel(0,b),emitter=[];
   for(let i=0;i<geometry.length;i+=11)if(geometry[i+10]>1.65)emitter.push([geometry[i],geometry[i+1],geometry[i+2]]);
-  assert.equal(lamps.filter(l=>l.deck).length,2,b.name);
+  assert.equal(lamps.filter(l=>l.deck).length,b.hullStyle==='longwake'?4:2,b.name);
   for(const l of lamps){
    const origin=l.origin.map((v,i)=>i===0?v*deckSign(b):v);
    assert(emitter.some(p=>Math.hypot(...p.map((v,i)=>v-origin[i]))<.032),b.name+' glow detached from lens');
-   if(l.deck){assert(l.direction[1]<-.4);assert(['skybridge','nightglass'].includes(b.hullStyle)?l.origin[0]>l.attachment[0]:l.origin[0]<l.attachment[0]||b.forwardWork);}
+   if(l.deck){assert(l.direction[1]<-.4);assert(['skybridge','nightglass','splitbow'].includes(b.hullStyle)?l.origin[0]>l.attachment[0]:l.origin[0]<l.attachment[0]||b.forwardWork);}
   }
  }
 });

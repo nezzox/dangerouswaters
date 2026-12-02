@@ -1,5 +1,5 @@
-import {clearWater,inWorld} from './world.mjs?v=0.18.122';
-import {seaLane} from './navigation.mjs?v=0.18.122';
+import {clearWater,inWorld} from './world.mjs?v=0.18.123';
+import {seaLane} from './navigation.mjs?v=0.18.123';
 export const DRIFT_REVEAL_RANGE=105;
 const STORM_CHECK_SECONDS=125,STORM_REACH=15000,STORM_POT_AGE=1;
 export const unlocatedPot=pot=>!!pot.drift&&!pot.drift.found;
@@ -39,7 +39,7 @@ export function tickPotDrift(s,dt,weather,sheltered,onChange=()=>{}){
  s.buoyStormExposure=(s.buoyStormExposure||0)+dt*Math.min(2,(weather.waves-5.5)/1.5);
  if(s.buoyStormExposure<STORM_CHECK_SECONDS)return;
  s.buoyStormExposure=0;
- const p=s.pots.find(p=>!p.drift&&s.hour-p.setAt>=STORM_POT_AGE&&Math.hypot(s.x-p.x,s.y-p.y)>350&&Math.hypot(s.x-p.x,s.y-p.y)<STORM_REACH);
+ const p=s.pots.find(p=>!p.longwake&&!p.drift&&s.hour-p.setAt>=STORM_POT_AGE&&Math.hypot(s.x-p.x,s.y-p.y)>350&&Math.hypot(s.x-p.x,s.y-p.y)<STORM_REACH);
  if(!p)return;
  const moved=sweptPoint(p,weather);if(!moved)return;
  p.drift={originX:p.x,originY:p.y,bearing:moved.bearing,found:false};p.x=moved.x;p.y=moved.y;

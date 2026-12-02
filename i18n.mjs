@@ -1,5 +1,5 @@
-import {MORE_SPECIAL_CATCHES} from './special-catch-variants.mjs?v=0.18.122';
-import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.122';
+import {MORE_SPECIAL_CATCHES} from './special-catch-variants.mjs?v=0.18.123';
+import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.123';
 // Saved money/prices remain in legacy SEK units. Fixed game conversion: 10 SEK = 1 USD.
 // Translation is applied at the presentation boundary; save data and simulation never change language.
 let language='en';
@@ -305,7 +305,28 @@ const sv={
  'Approaching the unloading berth':'Går in mot lossningskajen','Harbor crane unloading the hold':'Hamnkranen tömmer lastrummet','Aligning for the berth':'Riktar in båten mot kajen','Backing into the berth':'Backar in till kajen','Clearing the pier':'Går fri från bryggan','Repositioning clear of the pier':'Flyttar båten fri från bryggan','Securing mooring lines':'Förtöjer båten',
  'DOCKING / UNLOADING':'TILLÄGGNING / LOSSNING','HAULING':'HALAR','SETTING':'SÄTTER','NET WORK':'NÄTARBETE','SPACE · SET NEW POT':'SPACE · SÄTT NY TINA','SPACE · HAUL POT':'SPACE · HALA TINA',
  'SPACE · SET SALMON NET':'SPACE · SÄTT LAXNÄT','SPACE · RETRIEVE SALMON NET':'SPACE · TA UPP LAXNÄT','SALMON NET':'LAXNÄT','H SOAK':'TIM I VATTNET','NEAREST':'NÄRMASTE','BUOY':'BOJ','APPROACH':'NÄRMA DIG','WORKING AREA':'ARBETSOMRÅDE',
- 'Rigging pot':'Riggar tinan','Raising pot on the bow lift':'Lyfter tinan till fördäcket','Lowering pot into covered storage':'Sänker tinan till den täckta stuvningen','Feeding next pot from under the bridge':'Matar fram nästa tina under hytten','Stowing pot beneath the bridge':'Ställer undan tinan under hytten','Swinging over the working well':'Svänger kranen över brunnen','Lowering through the working well':'Sänker tinan genom brunnen','Swinging crane outboard':'Svänger ut kranen','Lowering pot':'Sänker tinan','Hoisting pot':'Lyfter tinan','Swinging over the deck':'Svänger in över däcket','Emptying and sorting':'Tömmer och sorterar','Stowing pot':'Ställer undan tinan','Throwing hook toward buoy':'Kastar kroken mot bojen','Retrieving buoy to hauler':'Drar bojen till halaren',
+ 'Rigging pot':'Riggar tinan','Feeding pot over the stern roller':'Matar tinan över akterrullen',
+ 'POTS ON LINE':'TINOR PÅ LINAN','SET LINE':'SÄTT LINA','HAUL LINE':'HALA LINA','STOP LINE':'STOPPA LINAN','LINE':'LINA','Pots set':'Tinor satta','Pots left':'Tinor kvar','Course':'Kurs','Hold fishing speed':'Håll fiskefart',
+ 'To haul, bring either line buoy astern and follow the chart line.':'För att hala, lägg en av ändbojarna akterut och följ linan på kartan.',
+ 'Split-bow crabber':'Krabbåt med delad för',
+ 'Wide circular deck and offset starboard wheelhouse. Set and haul through the open bow; approach a buoy head-on to bring it between the two bows.':'Brett, runt däck med styrhytten på styrbordssidan. Sätt och hala tinor genom öppningen i fören. Styr rakt mot bojen så att den hamnar mellan förspetsarna.',
+ 'Line up the buoy with the opening in the bow.':'Rikta in bojen mot öppningen i fören.',
+ 'Line up the blinking buoy with the opening in the bow.':'Rikta in den blinkande bojen mot öppningen i fören.',
+ 'through the split bow.':'genom öppningen i fören.',
+ 'Forkwake held the pot: no clear water in the bow opening.':'Forkwake behöll tinan ombord: vattnet i föröppningen är inte fritt.',
+ 'Finish or cancel the Longwake line first.':'Avsluta eller stoppa Longwake-linan först.',
+ 'Longwake: start the line in open water with the deck clear.':'Longwake: starta linan på öppet vatten med fritt däck.',
+ 'Longwake: not enough pots or bait for that line.':'Longwake: det räcker inte med tinor eller bete för den linan.',
+ 'Longwake: choose a clear course for the whole line.':'Longwake: välj en fri kurs för hela linan.',
+ 'Longwake: hold course at fishing speed to set the line.':'Longwake: håll kurs och fiskefart för att sätta linan.',
+ 'Longwake: clear the deck before recovering a line.':'Longwake: gör klart arbetet på däck innan du halar en lina.',
+ 'Longwake: put an end buoy astern and point along its marked line.':'Longwake: lägg ändbojen akterut och styr längs linan på kartan.',
+ 'Longwake: the line is still soaking.':'Longwake: linan behöver ligga i vattnet längre.',
+ 'Longwake: follow the line at fishing speed.':'Longwake: följ linan i fiskefart.',
+ 'Longwake line stopped. Already set pots stay on the chart.':'Longwake-linan stoppad. Redan satta tinor ligger kvar på kartan.',
+ 'Longwake: line set. Return to either end buoy.':'Longwake: linan är satt. Återvänd till en av ändbojarna.',
+ 'Longwake: all pots on the line are aboard.':'Longwake: alla tinor på linan är ombord.',
+ 'Longwake line stopped: shallow or obstructed water.':'Longwake-linan stoppad: grunt vatten eller hinder.','Raising pot on the bow lift':'Lyfter tinan till fördäcket','Lowering pot into covered storage':'Sänker tinan till den täckta stuvningen','Feeding next pot from under the bridge':'Matar fram nästa tina under hytten','Stowing pot beneath the bridge':'Ställer undan tinan under hytten','Swinging over the working well':'Svänger kranen över brunnen','Lowering through the working well':'Sänker tinan genom brunnen','Swinging crane outboard':'Svänger ut kranen','Lowering pot':'Sänker tinan','Hoisting pot':'Lyfter tinan','Swinging over the deck':'Svänger in över däcket','Emptying and sorting':'Tömmer och sorterar','Stowing pot':'Ställer undan tinan','Throwing hook toward buoy':'Kastar kroken mot bojen','Retrieving buoy to hauler':'Drar bojen till halaren',
  'DUTCH HARBOR / SERVICE BERTH':'DUTCH HARBOR / SERVICEKAJ','Prepare for the next trip.':'Gör klart för nästa tur.','Dock to trade and unload.':'Lägg till för handel och lossning.','DOCK & UNLOAD CATCH':'LÄGG TILL & LOSSA FÅNGST',
  'REFUEL DIESEL':'TANKA DIESEL','REPAIR HULL':'REPARERA SKROV','FOUR EXTRA POTS':'FYRA EXTRA TINOR','ENGINE':'MOTOR','HOLD':'LASTRUM','Pots':'Tinor',
  'ST. PAUL DIESEL':'ST. PAUL DIESEL','REQUEST TOW':'BESTÄLL BOGSERING','REQUEST TOW · UP TO':'BESTÄLL BOGSERING · HÖGST','Start over':'Börja om','This replaces your saved season.':'Detta ersätter din sparade säsong.','START NEW SEASON':'STARTA NY SÄSONG',

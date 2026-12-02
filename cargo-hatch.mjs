@@ -1,8 +1,8 @@
-import {deckSign,isNightglass,NIGHTGLASS_HATCH,workX} from './vessel-profile.mjs?v=0.18.122';
+import {deckSign,isNightglass,NIGHTGLASS_HATCH,workX,isSplitBow,SPLIT_BOW} from './vessel-profile.mjs?v=0.18.123';
 
 // Normalized model coordinates. The leaf runs inside the deck, never above it.
 export const HATCH_Z=-.5,HATCH_HALF=.9,HATCH_DECK_Y=1.7,HATCH_LEAF_Y=1.635,HATCH_LEAF_SIZE=1.836,HATCH_TRAVEL=1.86;
-export const cargoHatchLocal=design=>isNightglass(design)?NIGHTGLASS_HATCH:{x:workX(design,-1.9),z:HATCH_Z};
+export const cargoHatchLocal=design=>isSplitBow(design)?SPLIT_BOW.hatch:isNightglass(design)?NIGHTGLASS_HATCH:{x:workX(design,-1.9),z:HATCH_Z};
 export function cargoHatchAperture(design){
  const {x:localX,z}=cargoHatchLocal(design),x=deckSign(design)*localX;
  return {minX:x-HATCH_HALF,maxX:x+HATCH_HALF,minZ:z-HATCH_HALF,maxZ:z+HATCH_HALF,deckY:HATCH_DECK_Y};

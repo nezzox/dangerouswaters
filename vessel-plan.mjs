@@ -1,14 +1,15 @@
-import {hullWidthAt} from './fenders.mjs?v=0.18.122';
-import {craneParkPose} from './deck-work.mjs?v=0.18.122';
-import {cranePivotLocal,hasRotaryCrane,workingCraneSide} from './crane-style.mjs?v=0.18.122';
-import {CATAMARAN_HULL_STATIONS,fishingHullProfile,isNightglass,NIGHTGLASS_LIFT,NIGHTGLASS_WORK,LANDING_RAMP_HALF_WIDTH,FULL_CIRCLE_CABIN_OUTLINE,waterOpening,offshoreFittings} from './vessel-profile.mjs?v=0.18.122';
-import {workLights} from './deck-effects.mjs?v=0.18.122';
-import {rackPositions} from './vessel-style.mjs?v=0.18.122';
+import {hullWidthAt} from './fenders.mjs?v=0.18.123';
+import {craneParkPose} from './deck-work.mjs?v=0.18.123';
+import {cranePivotLocal,hasRotaryCrane,workingCraneSide} from './crane-style.mjs?v=0.18.123';
+import {CATAMARAN_HULL_STATIONS,fishingHullProfile,isNightglass,NIGHTGLASS_LIFT,NIGHTGLASS_WORK,LANDING_RAMP_HALF_WIDTH,FULL_CIRCLE_CABIN_OUTLINE,waterOpening,offshoreFittings,isSplitBow} from './vessel-profile.mjs?v=0.18.123';
+import {workLights} from './deck-effects.mjs?v=0.18.123';
+import {rackPositions} from './vessel-style.mjs?v=0.18.123';
 
 const color=rgb=>`rgb(${rgb.map(v=>Math.round(v*255)).join(',')})`;
-function outline(ctx,stations){
+function outline(ctx,stations,opening){
  ctx.beginPath();
  for(const [x,z] of stations)ctx.lineTo(x,z);
+ if(opening){const [a,b,z]=opening;for(const [x,w] of [[b,z],[a,z],[a,-z],[b,-z]])ctx.lineTo(x,w);}
  for(let i=stations.length-1;i>=0;i--)ctx.lineTo(stations[i][0],-stations[i][1]);
  ctx.closePath();
 }
@@ -17,7 +18,8 @@ export function drawFishingPlan(ctx,design,{deck=0,lights=false,rank=0,pose=null
  const {cabin,stations,hull,trim,house}=profile;
  ctx.save();ctx.lineJoin='round';ctx.lineWidth=.11;
  ctx.fillStyle=color(profile.deck);ctx.strokeStyle=color(trim);
- outline(ctx,stations);ctx.fill();ctx.stroke();
+ const opening=waterOpening(design);
+ outline(ctx,stations,isSplitBow(design)?opening:null);ctx.fill();ctx.stroke();
  if(design.hullStyle==='catamaran'){
   for(const side of [-1,1]){
    ctx.beginPath();for(const [x,z,w] of CATAMARAN_HULL_STATIONS)ctx.lineTo(x,side*z+w*.8);
@@ -29,8 +31,7 @@ export function drawFishingPlan(ctx,design,{deck=0,lights=false,rank=0,pose=null
   ctx.fillStyle=color(hull);ctx.fillRect(10.65,-LANDING_RAMP_HALF_WIDTH,1.52,LANDING_RAMP_HALF_WIDTH*2);
   ctx.strokeStyle=color(trim);ctx.beginPath();ctx.moveTo(12.15,-LANDING_RAMP_HALF_WIDTH);ctx.lineTo(12.15,LANDING_RAMP_HALF_WIDTH);ctx.stroke();
  }
- const opening=waterOpening(design);
- if(opening){
+ if(opening&&!isSplitBow(design)){
   const [a,b,z]=opening;
   ctx.fillStyle='#233f4b';ctx.fillRect(a,-z,b-a,z*2);ctx.strokeStyle=color(trim);ctx.strokeRect(a,-z,b-a,z*2);
  }

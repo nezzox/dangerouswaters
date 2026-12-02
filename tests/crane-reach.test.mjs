@@ -1,9 +1,9 @@
-import{test}from 'node:test';import assert from 'node:assert/strict';import{BOATS,STARTER}from '../catalog.mjs';import{deckWorkPose}from '../deck-work.mjs';import{releasePoint,createGame}from '../simulation.mjs';import{deckSign,hullPaint,waterOpening}from '../vessel-profile.mjs';import{craneColor,isDeepwell}from '../crane-style.mjs';
+import{test}from 'node:test';import assert from 'node:assert/strict';import{BOATS,STARTER}from '../catalog.mjs';import{deckWorkPose}from '../deck-work.mjs';import{releasePoint,createGame}from '../simulation.mjs';import{deckSign,hullPaint,isSplitBow,waterOpening}from '../vessel-profile.mjs';import{craneColor,isDeepwell}from '../crane-style.mjs';
 test('all crane lowering paths clear the hull including half the pot width',()=>{
  for(const b of [STARTER,...BOATS])for(const p of [.5,.7,.9]){
   const pose=deckWorkPose({kind:'deploy',layout:b.hauler,elapsed:p*14,duration:14},null,b),s=createGame();
   s.career.boat=b.id;s.heading=0;const point=releasePoint(s);
-  if(isDeepwell(b)){
+  if(isSplitBow(b)||isDeepwell(b)){
    const [aft,fore,half]=waterOpening(b),[x,,z]=pose.position;
    const potX=.9*24/b.length,potZ=.9*7.6/b.beam;
    assert(x-potX>aft&&x+potX<fore&&Math.abs(z)+potZ<half,b.name);

@@ -10,7 +10,8 @@ test('Nightglass gets a darker two-layer diesel without changing other hulls or 
   const special={...common,career:{boat:'boat-25-1'}},deep=engineVoice(special,0);
   assert(deep.motorHz<old.motorHz&&deep.cutoff<old.cutoff);
   assert(deep.bassGain>old.bassGain);
-  assert(deep.motorGain+deep.bassGain<=old.motorGain+old.bassGain);
+  assert(deep.motorGain+deep.bassGain>=1.65*(old.motorGain+old.bassGain)
+  && deep.cutoff>=150);
   assert.notEqual(engineVoice(special,.2).motorGain,deep.motorGain);
   assert.equal(ambientMix(special,weather,false).engine,0);
  }

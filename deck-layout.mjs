@@ -1,6 +1,6 @@
-import {hullWidthAt} from './fenders.mjs?v=0.18.122';
-import {deckSign,fishingHullProfile,isSkybridge,isNightglass,NIGHTGLASS_WORK,workX} from './vessel-profile.mjs?v=0.18.122';
-import {rackPositions,rackFootprints,rackFootprintKey,potBounds,rackFrames,rackScale,deckHardware} from './vessel-style.mjs?v=0.18.122';
+import {hullWidthAt} from './fenders.mjs?v=0.18.123';
+import {deckSign,fishingHullProfile,isSkybridge,isNightglass,NIGHTGLASS_WORK,workX,isSplitBow} from './vessel-profile.mjs?v=0.18.123';
+import {rackPositions,rackFootprints,rackFootprintKey,potBounds,rackFrames,rackScale,deckHardware} from './vessel-style.mjs?v=0.18.123';
 export const CREW_RADIUS=.26,CREW_SPACING=.62;
 export const CABIN_DOOR={x:.18,z:1.65};
 export function potPositions(count,design={}){return rackPositions(count,design);}
@@ -28,11 +28,11 @@ export function canStand(x,z,count=8,door=false,design={}){
  if(profile){
   const sky=isSkybridge(design),towerDoor=sky&&door&&x>=profile.door.x-.12&&x<=profile.door.face+.34&&Math.abs(z-profile.door.z)<.32;
   const entering=door&&x>=profile.cabin.aft-.55&&x<=profile.door.x+.12&&Math.abs(z-profile.door.z)<=.54-CREW_RADIUS;
-  if(sky?x>9.2:x>profile.cabin.aft-CREW_RADIUS&&!entering)return false;
+  if(isSplitBow(design)?x>10.9:sky?x>9.2:x>profile.cabin.aft-CREW_RADIUS&&!entering)return false;
   const xMin=profile.stations[0][0]+CREW_RADIUS+.14;
   const physical=x*deckSign(design);
   if(x<xMin||Math.abs(z)+CREW_RADIUS+.12>Math.min(hullWidthAt(physical-CREW_RADIUS,design),hullWidthAt(physical+CREW_RADIUS,design)))return false;
-  if(towerDoor)return true;
+  if(towerDoor||isSplitBow(design)&&entering)return true;
  }else{
  if(deckSign(design)<0&&Math.abs(z)+CREW_RADIUS+.08>Math.min(hullWidthAt(-x-CREW_RADIUS,design),hullWidthAt(-x+CREW_RADIUS,design)))return false;
  if(design.forwardWork&&x< -8)return door&&x>=-8.8&&z>=1.3&&z<=2;
@@ -51,7 +51,7 @@ const gridCache=new Map();
 function deckGrid(count,door,design){
  const key=[design.id||'',design.hullStyle||'',design.length,design.beam,design.hauler||'',!!design.salmon,rackFootprintKey(count,design),door].join('/');
  if(gridCache.has(key))return gridCache.get(key);
- const profile=fishingHullProfile(design),zMax=profile?Math.max(...profile.stations.map(s=>s[1])):3,xMin=isNightglass(design)?(door?profile.door.x-.12:NIGHTGLASS_WORK.start):profile?profile.stations[0][0]:-11.25,xMax=isNightglass(design)?10.9:isSkybridge(design)?9.2:profile?(door?profile.door.x+.12:profile.cabin.aft):.75;
+ const profile=fishingHullProfile(design),zMax=profile?Math.max(...profile.stations.map(s=>s[1])):3,xMin=isNightglass(design)?(door?profile.door.x-.12:NIGHTGLASS_WORK.start):profile?profile.stations[0][0]:-11.25,xMax=isNightglass(design)||isSplitBow(design)?10.9:isSkybridge(design)?9.2:profile?(door?profile.door.x+.12:profile.cabin.aft):.75;
  const zStart=Math.floor(-zMax*4)/4,width=Math.round(-zStart*8)+1,nodes=[];
  for(let ix=0;ix<=Math.ceil((xMax-xMin)*4);ix++)for(let iz=0;iz<width;iz++){
   const x=xMin+ix*.25,z=zStart+iz*.25;

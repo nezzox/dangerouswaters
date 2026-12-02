@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {deckMonitorCamera,createDeckCadence} from '../deck-monitor.mjs';
 import {STARTER,BOATS} from '../catalog.mjs';
-import {workX,deckFrame,isSkybridge,isNightglass,NIGHTGLASS_LIFT,NIGHTGLASS_HATCH,NIGHTGLASS_CRANE} from '../vessel-profile.mjs';
+import {workX,deckFrame,isSplitBow,SPLIT_BOW,isSkybridge,isNightglass,NIGHTGLASS_LIFT,NIGHTGLASS_HATCH,NIGHTGLASS_CRANE} from '../vessel-profile.mjs';
 import {identity,transform,project} from '../math3d.mjs';
 
 test('secondary view follows the actual working side of every hull',()=>{
@@ -10,10 +10,10 @@ test('secondary view follows the actual working side of every hull',()=>{
   for(const side of b.hauler==='both'?[-1,1]:[1]){
    const camera=deckMonitorCamera(identity(),b,side);
    assert(camera.eye.every(Number.isFinite),b.id);
-   assert(Math.sign(camera.target[0]-camera.eye[0])===Math.sign((isNightglass(b)?8:isSkybridge(b)?0:workX(b,-8))-camera.eye[0]),b.id);
-   const p=project(camera.vp,isNightglass(b)?[NIGHTGLASS_LIFT.x,2,NIGHTGLASS_LIFT.z]:[workX(b,-5),2,side*3],320,180);
+   assert(Math.sign(camera.target[0]-camera.eye[0])===Math.sign((isNightglass(b)||isSplitBow(b)?8:isSkybridge(b)?0:workX(b,-8))-camera.eye[0]),b.id);
+   const p=project(camera.vp,isSplitBow(b)?[SPLIT_BOW.winch[0],2.65,SPLIT_BOW.winch[2]]:isNightglass(b)?[NIGHTGLASS_LIFT.x,2,NIGHTGLASS_LIFT.z]:[workX(b,-5),2,side*3],320,180);
    assert(p.visible&&p.x>=0&&p.x<=320&&p.y>=0&&p.y<=180,b.id);
-   const hoist=project(camera.vp,isNightglass(b)?[NIGHTGLASS_CRANE.drop[0],4,NIGHTGLASS_CRANE.drop[2]]:b.hauler==='stern'?[-13.5,4,0]:[workX(b,-3.1),4,side*5.6],320,180);
+   const hoist=project(camera.vp,isSplitBow(b)?[SPLIT_BOW.dropX,4,0]:isNightglass(b)?[NIGHTGLASS_CRANE.drop[0],4,NIGHTGLASS_CRANE.drop[2]]:b.hauler==='stern'?[-13.5,4,0]:[workX(b,-3.1),4,side*5.6],320,180);
    assert(hoist.visible&&hoist.x>=0&&hoist.x<=320&&hoist.y>=0&&hoist.y<=180,b.id+' hoist '+JSON.stringify(hoist));
   }
   const odd=deckMonitorCamera(deckFrame(transform(14,3,-8,1,.2,.3),b),b,1);
@@ -33,7 +33,7 @@ test('full-size fitted hulls keep both crane consoles and active hoists in the l
   for(let i=0;i<3;i++)frame[5*i]=scale[i];
   for(const side of b.hauler==='both'?[-1,1]:[1]){
    const camera=deckMonitorCamera(frame,b,side);
-   for(const at of isNightglass(b)?[[NIGHTGLASS_LIFT.x,1.7,NIGHTGLASS_LIFT.z],[NIGHTGLASS_HATCH.x,1.7,NIGHTGLASS_HATCH.z],NIGHTGLASS_CRANE.control]:[[-5,1.77,side*3],[-1.7,2.85,side*2.1],[-3.1,4,side*5.6]]){
+   for(const at of isSplitBow(b)?[SPLIT_BOW.control,SPLIT_BOW.winch,[SPLIT_BOW.dropX,3.8,0]]:isNightglass(b)?[[NIGHTGLASS_LIFT.x,1.7,NIGHTGLASS_LIFT.z],[NIGHTGLASS_HATCH.x,1.7,NIGHTGLASS_HATCH.z],NIGHTGLASS_CRANE.control]:[[-5,1.77,side*3],[-1.7,2.85,side*2.1],[-3.1,4,side*5.6]]){
     const p=project(camera.vp,at.map((v,i)=>v*scale[i]),320,180);
     assert(p.visible&&p.x>=0&&p.x<=320&&p.y>=0&&p.y<=180,b.name+' '+side+' '+at);
    }

@@ -1,6 +1,6 @@
-import {boatById} from './catalog.mjs?v=0.18.122';
-import {isLand,MATTHEW_QUAY,DUTCH_QUAY} from './world.mjs?v=0.18.122';
-import {planSeaRoute} from './navigation.mjs?v=0.18.122';
+import {boatById} from './catalog.mjs?v=0.18.123';
+import {isLand,MATTHEW_QUAY,DUTCH_QUAY} from './world.mjs?v=0.18.123';
+import {planSeaRoute} from './navigation.mjs?v=0.18.123';
 // Shared frame on the new geographic quay. Positive inland points onto its apron.
 export const QUAY=DUTCH_QUAY;
 export function quayPoint(along=0,inland=0,quay=QUAY){return{x:quay.x+quay.tx*along-quay.ty*inland,y:quay.y+quay.ty*along+quay.tx*inland};}
@@ -89,7 +89,7 @@ function clearDockLeg(s,from,to){
 export function buildDockRoute(s,berth){
  const boat=hullAt(s),bow=bowDock(boat);
  const quay=nearestQuay(berth||(bow?s:BERTH));
- if(!berth)berth=bow?berthPose(boat,quay,0):BERTH;
+ if(!berth)berth=bow||boat.offshore?berthPose(boat,quay,0):BERTH;
  else if(bow||boat.offshore)berth=restoreBerth(berth,boat.id)||berth;
  const legs=[];let at={x:s.x,y:s.y,heading:s.heading},safe=true;
  const add=(x,y,h,label)=>{

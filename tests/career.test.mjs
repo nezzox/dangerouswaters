@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {SKILLS,PARTS,BOATS,SHOP_BOATS,boatById} from '../catalog.mjs';
 import {ensureCareer,buyItem,vesselStats,takeLoan,settleLanding,buyBoat,tradeValue,commissionFleetVessel} from '../career.mjs';
 import {createGame} from '../simulation.mjs';
-test('catalogs contain 104 skills including intelligent automation and full retrieval, 105 parts and 232 boats',()=>{for(const items of [SKILLS,PARTS,BOATS]){const count=items===SKILLS?104:items===BOATS?232:105;assert.equal(items.length,count);assert.equal(new Set(items.map(x=>x.id)).size,count);assert(items.every(x=>x.price>0&&x.description));}assert(BOATS.some(x=>x.salmon&&x.hauler==='both'));assert(BOATS.some(x=>x.deckSign===-1&&x.hauler==='starboard'));assert(BOATS.every(x=>x.hauler!=='stern'));});
+test('catalogs contain 104 skills including intelligent automation and full retrieval, 105 parts and 234 boats',()=>{for(const items of [SKILLS,PARTS,BOATS]){const count=items===SKILLS?104:items===BOATS?234:105;assert.equal(items.length,count);assert.equal(new Set(items.map(x=>x.id)).size,count);assert(items.every(x=>x.price>0&&x.description));}assert(BOATS.some(x=>x.salmon&&x.hauler==='both'));assert(BOATS.some(x=>x.deckSign===-1&&x.hauler==='starboard'));assert.deepEqual(BOATS.filter(x=>x.hauler==='stern').map(x=>x.hullStyle),['longwake']);});
 test('purchases require harbor, funds and prior rank; upgrades affect stats',()=>{const s=createGame();ensureCareer(s);s.money=1e7;const item=SKILLS.find(x=>x.key==='work'&&x.rank===1),next=SKILLS.find(x=>x.key==='work'&&x.rank===2);assert(!buyItem(s,'skills',next.id).ok);const before=vesselStats(s);assert(buyItem(s,'skills',item.id).ok);assert(vesselStats(s).work>before.work);assert(!buyItem(s,'skills',item.id).ok);s.x=1000;assert(!buyItem(s,'parts',PARTS[0].id).ok);});
 test('loans preserve accounting and automatically repay only from receipts',()=>{const s=createGame();ensureCareer(s);s.money=-500;assert(takeLoan(s,10000).ok);assert.equal(s.money,9500);assert.equal(s.career.debt,11000);const receipt=settleLanding(s,10000);assert.equal(receipt.repaid,1500);assert.equal(s.career.debt,9500);assert.equal(s.money,18000);assert(!takeLoan(s,Infinity).ok);});
 test('boat purchase requires explicit disposal and transfers old hull equipment to hired captain',()=>{const s=createGame();ensureCareer(s);s.money=1e8;buyItem(s,'parts',PARTS[0].id);const parts={...s.career.parts};assert(!buyBoat(s,BOATS[0].id,'invalid').ok);assert(buyBoat(s,BOATS.find(b=>b.salmon).id,'captain').ok);assert.equal(s.career.fleet.length,1);assert.deepEqual(s.career.fleet[0].parts,parts);assert.deepEqual(s.career.parts,{});assert(vesselStats(s).salmon);});
@@ -77,4 +77,16 @@ test('retired offshore models cannot be purchased but remain in existing saves',
  assert.equal(restoreSeason(JSON.parse(seasonJSON(invalid))),null);
  const available=createGame();available.money=1e9;
  assert(buyBoat(available,SHOP_BOATS[0].id,'dispatch').ok);
+});
+test('Nightglass displays and charges its new 14.85 million dollar list price',async()=>{
+ const {formatMoney}=await import('../i18n.mjs');
+ const nightglass=boatById('boat-25-1'),s=createGame();
+ assert.equal(formatMoney(nightglass.price,'en'),'$14,850,000');
+ s.money=148499999;
+ assert(!buyBoat(s,nightglass.id,'keep').ok);
+ assert.equal(s.money,148499999);
+ s.money=148500000;
+ assert(buyBoat(s,nightglass.id,'keep').ok);
+ assert.equal(s.money,0);
+ assert.equal(s.career.boat,nightglass.id);
 });

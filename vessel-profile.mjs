@@ -97,9 +97,24 @@ const fishingHulls={
   cabin:[-11.48,-7.42,0,2.20,4.92,6.11,1.30],floor:3.72,camera:[[5.04,4.78,-1.62],[8.95,2.01,.60]],
   hull:[.066,.099,.131],trim:[.11,.48,.56],house:[.105,.147,.179],deck:[.31,.375,.385],bottom:[.071,.080,.094],mast:1.04
  },
+ longwake:{
+  stations:[[-12,2.50],[-10.6,2.83],[-7.4,2.93],[4.4,2.94],[8.6,2.43],[11.18,1.42],[12.2,.28]],
+  cabin:[.62,6.12,0,1.92,4.14,5.25,1.28],camera:[[-.28,5.62,.09],[-10.6,2.10,0]],
+  hull:[.16,.27,.25],trim:[.74,.56,.27],house:[.74,.74,.66],deck:[.31,.33,.31],bottom:[.23,.085,.06],mast:1.55
+ },
+ splitbow:{
+  stations:[[-12,1.56],[-11.2,2.50],[-9.8,3.16],[-6.3,3.64],[-2,3.80],[2.5,3.78],[5.3,3.62],[7.6,3.42],[9.8,2.97],[11.3,2.22],[12.2,1.56]],
+  cabin:[.52,4.76,2.39,1.04,3.96,5.25,2.32],camera:[[5.07,5.27,2.36],[9.32,2.22,.13]],
+  hull:[.40,.46,.48],trim:[.54,.22,.115],house:[.69,.71,.67],deck:[.33,.365,.36],bottom:[.16,.19,.20],mast:1.55
+ },
 };
 export const FISHING_HULL_STYLES=['catamaran','barge','island','landing'];
 export const OFFSHORE_HULL_STYLES=Object.keys(fishingHulls).slice(4);
+export const isSplitBow=design=>design?.hullStyle==='splitbow';
+export const SPLIT_BOW={opening:[7.65,12.2,1.12],dropX:9.78,hatch:{x:5.74,z:-.63},
+ pivot:[6.91,4.30,1.94],control:[6.20,2.85,2.16],winch:[7.11,2.57,-1.47]};
+export const isLongwake=design=>design?.hullStyle==='longwake';
+export const LONGWAKE_GEAR={pivot:[-8.99,4.9,1.89],control:[-8.27,2.85,1.89],roller:[-11.90,1.96,0]};
 export const isSkybridge=design=>design?.hullStyle==='skybridge';
 export const SKYBRIDGE_TOWERS={aft:-10.78,fore:-8.00,z:2.55,halfWidth:.57};
 export const SKYBRIDGE_FEED={aft:-10.42,fore:-6.66,z:-.49,y:2.29};
@@ -108,7 +123,7 @@ export const NIGHTGLASS_WORK={start:5.35,doorZ:1.20};
 export const NIGHTGLASS_LIFT={x:6.64,z:-1.07,halfX:.73,halfZ:.79,top:1.7,bottom:.02};
 export const NIGHTGLASS_HATCH={x:8.61,z:-.88};
 export const NIGHTGLASS_CRANE={pivot:[7.16,4.17,2.11],control:[6.72,2.85,1.80],drop:[8.28,0,4.83],winch:[8.38,2.65,2.76]};
-export const waterOpening=design=>design?.hullStyle==='deepwell'?[-7.5,-4.7,1.1]:design?.hullStyle==='stillwater'?[-12,-8.60,1.42]:null;
+export const waterOpening=design=>isSplitBow(design)?SPLIT_BOW.opening:design?.hullStyle==='deepwell'?[-7.5,-4.7,1.1]:design?.hullStyle==='stillwater'?[-12,-8.60,1.42]:null;
 // Shared 3D obstacles keep rack layout, crew routes and mesh placement aligned.
 export const offshoreFittings=design=>({
  deepwell:[{x:-9.75,z:-2.27,l:2.55,w:1.75,h:3.52}],
@@ -117,7 +132,7 @@ export const offshoreFittings=design=>({
 const fittedHulls=Object.fromEntries(Object.entries(fishingHulls).map(([hullStyle,model])=>{
  const [aft,bow,z,halfWidth,sill,roof,doorZ]=model.cabin,[eye,target]=model.camera;
  const sky=hullStyle==='skybridge',door=hullStyle==='nightglass'?{x:NIGHTGLASS_WORK.start-.65,z:NIGHTGLASS_WORK.doorZ,face:NIGHTGLASS_WORK.start,direction:-1}:sky?{x:SKYBRIDGE_TOWERS.fore-.73,z:SKYBRIDGE_TOWERS.z,face:SKYBRIDGE_TOWERS.fore,direction:-1}:{x:aft+.78,z:doorZ};
- const exhausts=(hullStyle==='barge'?[z-.91]:hullStyle==='island'?[z+.50]:[z-.87,z+.87])
+ const exhausts=(hullStyle==='barge'?[z-.91]:(hullStyle==='island'||hullStyle==='splitbow')?[z+.50]:[z-.87,z+.87])
   .map((lateral,i)=>[aft+1.49+i*.20,roof+(hullStyle==='island'?1.68:1.04),lateral]);
  return [hullStyle,{...model,hullStyle,cabin:{aft,bow,z,halfWidth,sill,roof,doorZ,floor:model.floor??1.7},camera:{eye,target},door,exhausts:hullStyle==='nightglass'?[-1,1].map(side=>[-10.56,6.91,side*1.76]):sky?[-1,1].map(side=>[-10.19,roof+.83,side*2.50]):exhausts}];
 }));

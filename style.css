@@ -254,3 +254,4 @@
 .dock-service-actions button,.dock-service-actions button.primary{width:auto;min-height:44px;padding:10px 14px;text-align:center}
 .dock-service-actions button:not(.primary){border:1px solid var(--line);background:#192d33}
 #dock-service-list label:focus-within{outline:2px solid var(--amber);outline-offset:2px}
+.longwake-tools{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:7px;border-top:1px solid var(--line);padding-top:8px}.longwake-tools small{grid-column:1/-1;color:var(--muted);line-height:1.35}.longwake-tools #longwake-stop{grid-column:1/-1}

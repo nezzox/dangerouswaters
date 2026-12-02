@@ -1,10 +1,10 @@
 <!doctype html><meta charset="utf-8"><title>Fog QA</title><style>
 html,body{margin:0;background:#080e13;color:white}body{display:grid;grid-template-columns:repeat(2,1fr);gap:4px}figure{margin:0;position:relative}canvas{width:100%;height:auto;display:block}figcaption{position:absolute;background:#081217b8;padding:5px;font:14px sans-serif;left:8px;top:8px}</style>
 <script type="module">
-import {createScene} from '../scene.mjs?v=0.18.122';
-import {createGame,conditions} from '../simulation.mjs?v=0.18.122';
-import {rivalPose} from '../rival.mjs?v=0.18.122';
-import {buoyReveal,rivalReveal} from '../maritime-fog.mjs?v=0.18.122';
+import {createScene} from '../scene.mjs?v=0.18.123';
+import {createGame,conditions} from '../simulation.mjs?v=0.18.123';
+import {rivalPose} from '../rival.mjs?v=0.18.123';
+import {buoyReveal,rivalReveal} from '../maritime-fog.mjs?v=0.18.123';
 const poses=[['Far · diesel only',568,280],['Mid · silhouette',195,190],['Near · deck lights',67,71],['Clear · comparison',195,190]];
 for(const [i,[label,ship,buoy]] of poses.entries()){
  const fig=document.createElement('figure'),canvas=document.createElement('canvas'),caption=document.createElement('figcaption');
