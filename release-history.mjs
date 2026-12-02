@@ -1,6 +1,17 @@
 // Published history. Add each new release here alongside release-notes.json.
 export const releases=[
  {
+  "version": "0.18.126",
+  "notes": {
+   "en": [
+    "Skybridge’s crane hands each pot to a rail carriage that moves it under the wheelhouse. The sliding shutter opens again as the carriage brings out the next pot."
+   ],
+   "sv": [
+    "På Skybridge lämnar kranen tinan på en rälsvagn som kör in den under styrhytten. Skjutluckan öppnas igen när vagnen kör fram nästa tina."
+   ]
+  }
+ },
+ {
   "version": "0.18.125",
   "notes": {
    "en": [

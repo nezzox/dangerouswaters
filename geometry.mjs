@@ -1,12 +1,12 @@
-import {cargoHatchAperture,cargoHatchLocal,HATCH_HALF,HATCH_DECK_Y,HATCH_LEAF_SIZE,HATCH_TRAVEL} from './cargo-hatch.mjs?v=0.18.125';
-import {deckSign,hullPaint,vesselExterior,workX,HIGHWATER_SEARCHLIGHT,fishingHullProfile,CATAMARAN_HULL_STATIONS,offshoreFittings,waterOpening,FULL_CIRCLE_CABIN_OUTLINE,isNightglass,NIGHTGLASS_LIFT,NIGHTGLASS_WORK,isSkybridge,isLongwake,LONGWAKE_GEAR,SKYBRIDGE_TOWERS,SKYBRIDGE_FEED,LANDING_RAMP_HALF_WIDTH,LANDING_RAMP_HINGE,isSplitBow,SPLIT_BOW} from './vessel-profile.mjs?v=0.18.125';
-import {bridgeHeights,exhaustOutlets,workLights} from './deck-effects.mjs?v=0.18.125';
-import {craneColor,craneControlLocal,cranePivotLocal,isDeepwell} from './crane-style.mjs?v=0.18.125';
-import {crewStations} from './crew-stations.mjs?v=0.18.125';
-import {canStand} from './deck-layout.mjs?v=0.18.125';
-import {lineHaulerMounts} from './line-hauler.mjs?v=0.18.125';
-import {vesselStyle,rackPositions,rackFrames,gantryPlacement} from './vessel-style.mjs?v=0.18.125';
-import {HULL_STATIONS,hullWidthAt,splineStation} from './fenders.mjs?v=0.18.125';
+import {cargoHatchAperture,cargoHatchLocal,HATCH_HALF,HATCH_DECK_Y,HATCH_LEAF_SIZE,HATCH_TRAVEL} from './cargo-hatch.mjs?v=0.18.126';
+import {deckSign,hullPaint,vesselExterior,workX,HIGHWATER_SEARCHLIGHT,fishingHullProfile,CATAMARAN_HULL_STATIONS,offshoreFittings,waterOpening,FULL_CIRCLE_CABIN_OUTLINE,isNightglass,NIGHTGLASS_LIFT,NIGHTGLASS_WORK,isSkybridge,isLongwake,LONGWAKE_GEAR,SKYBRIDGE_TOWERS,SKYBRIDGE_FEED,SKYBRIDGE_BAY,LANDING_RAMP_HALF_WIDTH,LANDING_RAMP_HINGE,isSplitBow,SPLIT_BOW} from './vessel-profile.mjs?v=0.18.126';
+import {bridgeHeights,exhaustOutlets,workLights} from './deck-effects.mjs?v=0.18.126';
+import {craneColor,craneControlLocal,cranePivotLocal,isDeepwell} from './crane-style.mjs?v=0.18.126';
+import {crewStations} from './crew-stations.mjs?v=0.18.126';
+import {canStand} from './deck-layout.mjs?v=0.18.126';
+import {lineHaulerMounts} from './line-hauler.mjs?v=0.18.126';
+import {vesselStyle,rackPositions,rackFrames,gantryPlacement} from './vessel-style.mjs?v=0.18.126';
+import {HULL_STATIONS,hullWidthAt,splineStation} from './fenders.mjs?v=0.18.126';
 const steel=[.19,.24,.25],paint=[.68,.7,.64],dark=[.045,.08,.1],glass=[.055,.13,.17],brass=[.43,.31,.13],orange=[.72,.29,.065];
 export function geometry(){const data=[];
  function tri(a,b,c,color,rough=.6,emit=0){const u=b.map((x,i)=>x-a[i]),v=c.map((x,i)=>x-a[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],len=Math.hypot(...n);if(len<1e-8)return;for(const p of [a,b,c])data.push(...p,...n.map(x=>x/len),...color,rough,emit);}
@@ -833,8 +833,20 @@ function buildOffshoreDeck(g,design,accent){
    tube([aft+.59,3.63,zz+side*.47],[aft+.59,floor-.1,zz+side*.47],.09,dark,8);
   }
   const track=SKYBRIDGE_FEED;
-  for(const z of [track.z-.31,track.z+.31])box((track.aft+track.fore)/2,1.738,z,track.fore-track.aft+.85,.075,.075,trim,.53);
-  for(const x of [track.aft-.36,track.fore+.36])box(x,1.81,track.z,.12,.19,.77,steel,.63);
+  for(const z of [track.z-.31,track.z+.31])box((track.aft+track.fore)/2,1.738,z,track.fore-track.aft+1.0,.075,.075,trim,.53);
+  for(const x of [track.aft-.51,track.fore+.51])box(x,1.81,track.z,.10,.19,.77,steel,.63);
+  for(let x=track.aft+.22;x<track.fore+.30;x+=.43)box(x,1.734,track.z,.055,.065,.72,steel,.63);
+  // A shuttered transfer pocket beneath the wheelhouse hides the pot while it is racked.
+  const {doorX,doorBottom,doorHeight,doorTravel,halfWidth:bayHalf}=SKYBRIDGE_BAY;
+  const back=track.aft-.58,top=doorBottom+doorHeight+doorTravel+.08,h=top-1.74;
+  for(const side of [-1,1]){
+   box((back+doorX)/2,1.74+h/2,track.z+side*(bayHalf+.037),(doorX-back),h,.074,steel,.39);
+   box(doorX+.025,1.74+h/2,track.z+side*(bayHalf+.040),.12,h,.08,trim,.53);
+  }
+  box(back,1.74+h/2,track.z,.08,h,bayHalf*2,steel,.42);
+  box((back+doorX)/2,top,track.z,doorX-back+.20,.10,(bayHalf+.08)*2,steel,.46);
+  box(doorX+.077,top-.26,track.z,.065,.54,(bayHalf+.07)*2,steel,.53);
+  box(doorX+.114,top-.43,track.z,.025,.08,(bayHalf+.07)*2,trim,.58);
  }
  if(isLongwake(design)){
   const [x,y,z]=LONGWAKE_GEAR.roller,[cx,,cz]=LONGWAKE_GEAR.control;
@@ -921,7 +933,7 @@ export function buildArticulatedCrane(){
  hinge.tube([0,0,-.31],[0,0,.31],.10,steel,10);
  return {primary:primary.array(),outer:outer.array(),hinge:hinge.array()};
 }
-export function buildDeckEquipment(){const pot=geometry(),boom=geometry(),rope=geometry(),lid=geometry(),crab=geometry(),hook=geometry(),throwLine=geometry(),door=geometry(),fender=geometry(),retch=geometry(),softRope=geometry(),tote=geometry(),trolley=geometry(),haulerRotor=geometry(),craneControls=geometry(),controlLever=geometry(),skyFeeder=geometry(),bowLift=geometry(),fish=geometry(),netLine=geometry();
+export function buildDeckEquipment(){const pot=geometry(),boom=geometry(),rope=geometry(),lid=geometry(),crab=geometry(),hook=geometry(),throwLine=geometry(),door=geometry(),fender=geometry(),retch=geometry(),softRope=geometry(),tote=geometry(),trolley=geometry(),haulerRotor=geometry(),craneControls=geometry(),controlLever=geometry(),skyFeeder=geometry(),skyShutter=geometry(),bowLift=geometry(),fish=geometry(),netLine=geometry();
  for(const x of [-.85,.85])for(const y of [-.6,.6])pot.tube([x,y,-.85],[x,y,.85],.04,brass,6);for(const x of [-.85,.85])for(const z of [-.85,.85])pot.tube([x,-.6,z],[x,.6,z],.04,brass,6);for(const y of [-.6,.6])for(const z of [-.85,.85])pot.tube([-.85,y,z],[.85,y,z],.04,brass,6);
  for(let i=-.65;i<.8;i+=.25)for(const side of [-1,1]){pot.tube([i,-.6,side*.85],[i,.6,side*.85],.015,brass,4);pot.tube([side*.85,-.6,i],[side*.85,.6,i],.015,brass,4);}pot.tube([0,.6,0],[0,1.1,0],.035,steel,6);
  for(const side of [-1,1]){boom.tube([0,0,side*.12],[1.85,.68,side*.12],.11,orange,10);boom.tube([1.65,.61,side*.1],[3,1.1,side*.1],.075,orange,10);boom.tube([0,-.38,side*.16],[1.4,.18,side*.16],.09,steel,10);boom.tube([1.05,.04,side*.16],[2.35,.81,side*.16],.043,[.62,.65,.65],10);for(const at of [[0,0],[1.75,.65],[2.95,1.08]])boom.ellipsoid(at[0],at[1],side*.19,.1,.1,.04,steel,.3);}boom.tube([2.85,1.05,-.17],[2.85,1.05,.17],.16,dark,12);boom.tube([.2,.25,-.22],[1.5,.75,-.22],.022,dark,6);rope.tube([0,0,0],[0,1,0],.022,steel,6);
@@ -946,10 +958,14 @@ export function buildDeckEquipment(){const pot=geometry(),boom=geometry(),rope=g
  netLine.tube([0,0,0],[0,1,0],.037,[.69,.61,.39],6,.85);
  skyFeeder.box(0,.15,0,.91,.16,.74,[.45,.32,.13],.59);
  for(const x of [-.38,.38])skyFeeder.tube([x,.11,-.39],[x,.11,.39],.08,steel,8);
+ const {doorHeight,halfWidth}=SKYBRIDGE_BAY;
+ skyShutter.box(0,doorHeight/2,0,.084,doorHeight,halfWidth*2-.025,[.36,.41,.39],.47);
+ for(let y=.135;y<doorHeight;y+=.14)skyShutter.box(.045,y,0,.015,.018,halfWidth*2-.048,dark,.61);
+ skyShutter.box(.051,.09,0,.020,.07,halfWidth*2-.048,[.72,.45,.12],.43);
  const {halfX,halfZ}=NIGHTGLASS_LIFT;
  bowLift.box(0,-.071,0,2*halfX-.08,.142,2*halfZ-.08,[.21,.32,.35],.62);
  for(let x=-halfX+.18;x<halfX-.09;x+=.19)bowLift.box(x,.005,0,.056,.024,2*halfZ-.15,[.39,.45,.43],.64);
- return {bowLift:bowLift.array(),skyFeeder:skyFeeder.array(),fish:fish.array(),netLine:netLine.array(),craneControls:craneControls.array(),controlLever:controlLever.array(),haulerRotor:haulerRotor.array(),tote:tote.array(),trolley:trolley.array(),softRope:softRope.array(),door:door.array(),fender:fender.array(),retch:retch.array(),throwLine:throwLine.array(),hook:hook.array(),pot:pot.array(),boom:boom.array(),rope:rope.array(),lid:lid.array(),crab:crab.array()};
+ return {bowLift:bowLift.array(),skyFeeder:skyFeeder.array(),skyShutter:skyShutter.array(),fish:fish.array(),netLine:netLine.array(),craneControls:craneControls.array(),controlLever:controlLever.array(),haulerRotor:haulerRotor.array(),tote:tote.array(),trolley:trolley.array(),softRope:softRope.array(),door:door.array(),fender:fender.array(),retch:retch.array(),throwLine:throwLine.array(),hook:hook.array(),pot:pot.array(),boom:boom.array(),rope:rope.array(),lid:lid.array(),crab:crab.array()};
 }
 
 export function buildDeckWash(design={},includeBow=false){

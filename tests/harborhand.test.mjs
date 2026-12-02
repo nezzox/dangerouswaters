@@ -42,7 +42,7 @@ test('support improves existing field patch, and neither patches tank nor revive
  assert.equal(harborhandQuote(workshop,target,calm).key,undefined);
 });
 
-import {BOATS,STARTER} from '../catalog.mjs?v=0.18.125';
+import {BOATS,STARTER} from '../catalog.mjs?v=0.18.126';
 import {harborhandFleetOffer,tickFleet,useHarborhand} from '../fleet.mjs';
 import {createGame,handlePot,pickupAllPots,tickAutomation} from '../simulation.mjs';
 import {vesselStats} from '../career.mjs';

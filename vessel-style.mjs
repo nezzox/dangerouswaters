@@ -1,7 +1,7 @@
-import {craneControlLocal,cranePivotLocal,hasRotaryCrane,hasTwoHaulerSides,isDeepwell} from './crane-style.mjs?v=0.18.125';
-import {crewStations} from './crew-stations.mjs?v=0.18.125';
-import {hullWidthAt} from './fenders.mjs?v=0.18.125';
-import {deckSign,workX,fishingHullProfile,offshoreFittings,waterOpening,isSkybridge,isLongwake,LONGWAKE_GEAR,SKYBRIDGE_TOWERS,SKYBRIDGE_FEED,isNightglass,NIGHTGLASS_CRANE,NIGHTGLASS_HATCH,NIGHTGLASS_LIFT,isSplitBow,SPLIT_BOW} from './vessel-profile.mjs?v=0.18.125';
+import {craneControlLocal,cranePivotLocal,hasRotaryCrane,hasTwoHaulerSides,isDeepwell} from './crane-style.mjs?v=0.18.126';
+import {crewStations} from './crew-stations.mjs?v=0.18.126';
+import {hullWidthAt} from './fenders.mjs?v=0.18.126';
+import {deckSign,workX,fishingHullProfile,offshoreFittings,waterOpening,isSkybridge,isLongwake,LONGWAKE_GEAR,SKYBRIDGE_TOWERS,SKYBRIDGE_FEED,SKYBRIDGE_BAY,isNightglass,NIGHTGLASS_CRANE,NIGHTGLASS_HATCH,NIGHTGLASS_LIFT,isSplitBow,SPLIT_BOW} from './vessel-profile.mjs?v=0.18.126';
 export function vesselStyle(design={}){const family=Number(/^boat-(\d+)-/.exec(design.id||'')?.[1]||0),profile=fishingHullProfile(design);return {family:family||(profile?14:0),netLane:!!design.salmon,gantry:[2,3,4,6,9,10].includes(family),exhausts:[2,7,9,10].includes(family)?2:1,upperBridge:[6,9,10].includes(family),bowShield:family===7,radarArch:[1,3,5,8].includes(family)};}
 export function potRackPosition(i,design={}){return design.salmon?{x:-10+Math.floor(i/4)*2,z:1.7,y:2.4+(i%4)*1.25}:{x:-10+Math.floor(i/6)*2,z:-2.05+(i%2)*2.05,y:2.4+Math.floor((i%6)/2)*1.25};}
 
@@ -57,6 +57,11 @@ function buildDeckHardware(design={}){const style=vesselStyle(design),solid=[],w
  if(isSkybridge(design)){
   const {aft,fore,z,halfWidth}=SKYBRIDGE_TOWERS;
   for(const side of [-1,1])solid.push({min:[aft,1.7,side*z-halfWidth],max:[fore,5.54,side*z+halfWidth]});
+  const track=SKYBRIDGE_FEED,{doorX,doorBottom,doorHeight,doorTravel,halfWidth:bayHalf}=SKYBRIDGE_BAY;
+  const back=track.aft-.58,top=doorBottom+doorHeight+doorTravel+.08;
+  for(const wall of [track.z-bayHalf-.074,track.z+bayHalf])
+   solid.push({min:[back,1.74,wall],max:[doorX+.085,top,wall+.074]});
+  solid.push({min:[back-.04,1.74,track.z-bayHalf],max:[back+.04,top,track.z+bayHalf]});
  }
  const opening=waterOpening(design);
  if(opening){const [lo,hi,z]=opening;solid.push({min:[lo,1.6,-z],max:[hi,18,z]});}

@@ -1,5 +1,5 @@
-import {crabAbundance} from './fishing-grounds.mjs?v=0.18.125';
-import {isLand} from './world.mjs?v=0.18.125';
+import {crabAbundance} from './fishing-grounds.mjs?v=0.18.126';
+import {isLand} from './world.mjs?v=0.18.126';
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 // Best habitat fills at 3.6 kg per effective hour; poor habitat is much slower.
 export const POT_CAPACITY=90;

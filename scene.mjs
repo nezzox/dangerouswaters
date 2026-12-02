@@ -1,41 +1,41 @@
-import {longwakeBuoys} from './longwake.mjs?v=0.18.125';
-import {cargoHatchLocal,cargoHatchPosition,cargoUnloadHatch} from './cargo-hatch.mjs?v=0.18.125';
-import {seaFogStrength,rivalReveal,buoyReveal} from './maritime-fog.mjs?v=0.18.125';
-import {spottedSeaBuoy,seaFindFlashes} from './sea-finds.mjs?v=0.18.125';
-import {createDeckCapture,deckMonitorCamera,DECK_MONITOR_WIDTH,DECK_MONITOR_HEIGHT} from './deck-monitor.mjs?v=0.18.125';
-import {buildMarineLife} from './marine-life-mesh.mjs?v=0.18.125';
-import {isTowedNet,salmonTowPoint} from './salmon-market.mjs?v=0.18.125';
-import {daylightAt} from './world.mjs?v=0.18.125';
-import {atmosphereAt} from './atmosphere.mjs?v=0.18.125';
-import {replacementPose,replacementCamera,REPLACEMENT_HOVER} from './man-overboard.mjs?v=0.18.125';
-import {createAntialias} from './antialias.mjs?v=0.18.125';
-import {LIGHTING_PROFILES} from './light-upgrades.mjs?v=0.18.125';
-import {deckFrame,deckSign,fishingHullProfile,isLongwake,LONGWAKE_GEAR,isSkybridge,isNightglass,NIGHTGLASS_LIFT,SKYBRIDGE_FEED,vesselExterior,workX,isSplitBow} from './vessel-profile.mjs?v=0.18.125';
-import {deckDamageMix,exhaustCue,exhaustOutlets,haulEffects,workLights} from './deck-effects.mjs?v=0.18.125';
-import {createTerrainLoader} from './terrain-loader.mjs?v=0.18.125';
-import {articulatedCraneElbow,craneColor,craneControlLocal,cranePivotLocal,hasDualCranes,hasRotaryCrane,isDeepwell,workingCraneSide,isIronline,ironlineTrolleyPose} from './crane-style.mjs?v=0.18.125';
-import {rackScale} from './vessel-style.mjs?v=0.18.125';
-import {createRackInstances} from './rack-instances.mjs?v=0.18.125';
-import {lineHaulerMounts,haulerAtWork,haulerMotion} from './line-hauler.mjs?v=0.18.125';
-import {netWorkPose,towedNetPose} from './deck-work.mjs?v=0.18.125';
-import {visibleFleet,fleetColor} from './fleet-visuals.mjs?v=0.18.125';
-import {fleetStats} from './fleet.mjs?v=0.18.125';
-import {buildPortScenery,buildPortBoom,MATTHEW_FLOODLIGHTS,dutchApronLamps,dutchDockhandPose} from './port-scenery.mjs?v=0.18.125';
-import {buildGeography} from './geography-mesh.mjs?v=0.18.125';
-import {createBowImpact,createDeckWater,hullWaterKind,stepBowImpact,stepDeckWater} from './deck-water.mjs?v=0.18.125';
-import {dockingStage,QUAY,BERTH,PORT_QUAYS,berthsAt,quayPoint,canonicalBerth} from './harbor.mjs?v=0.18.125';
-import {vesselStats} from './career.mjs?v=0.18.125';
-import {boatById} from './catalog.mjs?v=0.18.125';
-import {createBuoyancy,hullWaveTarget,stepBuoyancy} from './buoyancy.mjs?v=0.18.125';
-import {buildFoam} from './foam.mjs?v=0.18.125';
-import {fenderPose,createFenderMotion,stepFenderMotion,ropePoints,hullWidthAt} from './fenders.mjs?v=0.18.125';
-import {inverseTransform,multiply,transform,perspective,lookAt,identity,project} from './math3d.mjs?v=0.18.125';
-import {geometry,buildRackPot,buildDeckWash,buildVessel,buildBuoy,buildOceanGrid,buildCrewParts,buildDeckEquipment,buildArticulatedCrane} from './geometry.mjs?v=0.18.125';
-import {craneParkPose,deckWorkPose,returningCranePose,skybridgeCarriage,nightglassLiftY,longwakeFeedPose} from './deck-work.mjs?v=0.18.125';
-import {createCrew,commandCrew,stepCrew,crewPose} from './crew.mjs?v=0.18.125';
-import * as shaders from './scene-shaders.mjs?v=0.18.125';
-export {seaHeight as surfaceHeight} from './sea-spectrum.mjs?v=0.18.125';
-import {seaHeight,seaSettings,directionalSpectrum} from './sea-spectrum.mjs?v=0.18.125';
+import {longwakeBuoys} from './longwake.mjs?v=0.18.126';
+import {cargoHatchLocal,cargoHatchPosition,cargoUnloadHatch} from './cargo-hatch.mjs?v=0.18.126';
+import {seaFogStrength,rivalReveal,buoyReveal} from './maritime-fog.mjs?v=0.18.126';
+import {spottedSeaBuoy,seaFindFlashes} from './sea-finds.mjs?v=0.18.126';
+import {createDeckCapture,deckMonitorCamera,DECK_MONITOR_WIDTH,DECK_MONITOR_HEIGHT} from './deck-monitor.mjs?v=0.18.126';
+import {buildMarineLife} from './marine-life-mesh.mjs?v=0.18.126';
+import {isTowedNet,salmonTowPoint} from './salmon-market.mjs?v=0.18.126';
+import {daylightAt} from './world.mjs?v=0.18.126';
+import {atmosphereAt} from './atmosphere.mjs?v=0.18.126';
+import {replacementPose,replacementCamera,REPLACEMENT_HOVER} from './man-overboard.mjs?v=0.18.126';
+import {createAntialias} from './antialias.mjs?v=0.18.126';
+import {LIGHTING_PROFILES} from './light-upgrades.mjs?v=0.18.126';
+import {deckFrame,deckSign,fishingHullProfile,isLongwake,LONGWAKE_GEAR,isSkybridge,isNightglass,NIGHTGLASS_LIFT,SKYBRIDGE_FEED,SKYBRIDGE_BAY,vesselExterior,workX,isSplitBow} from './vessel-profile.mjs?v=0.18.126';
+import {deckDamageMix,exhaustCue,exhaustOutlets,haulEffects,workLights} from './deck-effects.mjs?v=0.18.126';
+import {createTerrainLoader} from './terrain-loader.mjs?v=0.18.126';
+import {articulatedCraneElbow,craneColor,craneControlLocal,cranePivotLocal,hasDualCranes,hasRotaryCrane,isDeepwell,workingCraneSide,isIronline,ironlineTrolleyPose} from './crane-style.mjs?v=0.18.126';
+import {rackScale} from './vessel-style.mjs?v=0.18.126';
+import {createRackInstances} from './rack-instances.mjs?v=0.18.126';
+import {lineHaulerMounts,haulerAtWork,haulerMotion} from './line-hauler.mjs?v=0.18.126';
+import {netWorkPose,towedNetPose} from './deck-work.mjs?v=0.18.126';
+import {visibleFleet,fleetColor} from './fleet-visuals.mjs?v=0.18.126';
+import {fleetStats} from './fleet.mjs?v=0.18.126';
+import {buildPortScenery,buildPortBoom,MATTHEW_FLOODLIGHTS,dutchApronLamps,dutchDockhandPose} from './port-scenery.mjs?v=0.18.126';
+import {buildGeography} from './geography-mesh.mjs?v=0.18.126';
+import {createBowImpact,createDeckWater,hullWaterKind,stepBowImpact,stepDeckWater} from './deck-water.mjs?v=0.18.126';
+import {dockingStage,QUAY,BERTH,PORT_QUAYS,berthsAt,quayPoint,canonicalBerth} from './harbor.mjs?v=0.18.126';
+import {vesselStats} from './career.mjs?v=0.18.126';
+import {boatById} from './catalog.mjs?v=0.18.126';
+import {createBuoyancy,hullWaveTarget,stepBuoyancy} from './buoyancy.mjs?v=0.18.126';
+import {buildFoam} from './foam.mjs?v=0.18.126';
+import {fenderPose,createFenderMotion,stepFenderMotion,ropePoints,hullWidthAt} from './fenders.mjs?v=0.18.126';
+import {inverseTransform,multiply,transform,perspective,lookAt,identity,project} from './math3d.mjs?v=0.18.126';
+import {geometry,buildRackPot,buildDeckWash,buildVessel,buildBuoy,buildOceanGrid,buildCrewParts,buildDeckEquipment,buildArticulatedCrane} from './geometry.mjs?v=0.18.126';
+import {craneParkPose,deckWorkPose,returningCranePose,skybridgeTransfer,nightglassLiftY,longwakeFeedPose} from './deck-work.mjs?v=0.18.126';
+import {createCrew,commandCrew,stepCrew,crewPose} from './crew.mjs?v=0.18.126';
+import * as shaders from './scene-shaders.mjs?v=0.18.126';
+export {seaHeight as surfaceHeight} from './sea-spectrum.mjs?v=0.18.126';
+import {seaHeight,seaSettings,directionalSpectrum} from './sea-spectrum.mjs?v=0.18.126';
 const worldVector=(m,[x,y,z])=>[m[0]*x+m[4]*y+m[8]*z,m[1]*x+m[5]*y+m[9]*z,m[2]*x+m[6]*y+m[10]*z];
 const worldPoint=(m,point)=>worldVector(m,point).map((v,i)=>v+m[12+i]);
 function ortho(l,r,b,t,n,f){return new Float64Array([2/(r-l),0,0,0,0,2/(t-b),0,0,0,0,-2/(f-n),0,-(r+l)/(r-l),-(t+b)/(t-b),-(f+n)/(f-n),1]);}
@@ -237,7 +237,8 @@ export function createScene(canvas,{preview=false}={}){
    const tip=drawWorkingCrane(p,deck,v.stats,side,pose),position=pose.position;
    const cage=transform(...position);
    for(const [i,scale] of [[0,24/v.stats.length],[4,1/(1+(v.stats.length-24)*.012)],[8,7.6/v.stats.beam]])for(let k=0;k<3;k++)cage[i+k]*=scale;
-   if(pose.visible){cable(p,identity(),worldPoint(deck,tip),worldPoint(multiply(deck,cage),[0,1.1,0]));drawMesh(p,equipment.pot,multiply(deck,cage));}
+   if(pose.visible&&!pose.feeder){cable(p,identity(),worldPoint(deck,tip),worldPoint(multiply(deck,cage),[0,1.1,0]));drawMesh(p,equipment.pot,multiply(deck,cage));}
+   if(pose.emptyHook)drawSkybridgeHook(p,deck,tip,pose.emptyHook);
   }
   if(pose?.feeder){
    const cage=transform(...pose.position);
@@ -419,7 +420,16 @@ const parts=crewMeshes[m.role],pose=crewPose(m,crewModel.elapsed,w.waves,vesselS
   if(isNightglass(design))drawMesh(p,equipment.bowLift,multiply(boat,transform(NIGHTGLASS_LIFT.x,nightglassLiftY(job),NIGHTGLASS_LIFT.z)));
  }
  function drawSkybridgeCarriage(p,boat,design,job){
-  if(isSkybridge(design))drawMesh(p,equipment.skyFeeder,multiply(boat,transform(skybridgeCarriage(job),1.72,SKYBRIDGE_FEED.z)));
+  if(!isSkybridge(design))return;
+  const {x,door}=skybridgeTransfer(job),z=SKYBRIDGE_FEED.z,{doorX,doorBottom,doorTravel}=SKYBRIDGE_BAY;
+  drawMesh(p,equipment.skyFeeder,multiply(boat,transform(x,1.72,z)));
+  drawMesh(p,equipment.skyShutter,multiply(boat,transform(doorX,doorBottom+door*doorTravel,z)));
+ }
+ function drawSkybridgeHook(p,boat,tip,position){
+  cable(p,boat,tip,position);
+  const hook=transform(...position,Math.PI*.5);
+  for(let i=0;i<11;i++)if(i%4!==3)hook[i]*=.4;
+  drawMesh(p,equipment.hook,multiply(boat,hook));
  }
  function drawIronlineTrolley(p,boat,design,staging,job){
   if(!isIronline(design))return;
@@ -443,7 +453,8 @@ const parts=crewMeshes[m.role],pose=crewPose(m,crewModel.elapsed,w.waves,vesselS
   const {position,craneTip}=pose;
   if(design.id==='nordvind')drawWorkingCrane(p,boat,design,side,pose);
   else drawArticulatedCrane(p,boat,cranePivotLocal(design,side),craneTip,hasRotaryCrane(design),isDeepwell(design)||isNightglass(design)||isSplitBow(design));
-  cable(p,boat,craneTip,position);
+  if(isSkybridge(design))drawSkybridgeHook(p,boat,craneTip,position);
+  else cable(p,boat,craneTip,position);
  }
  function drawParkOrReturn(p,boat,design,side,vessel,hour){
   drawIdleCrane(p,boat,design,side,returningCranePose(vessel,design,side,hour)||(hasRotaryCrane(design)?returningCranePose(vessel,design,-side,hour):null)||undefined);
@@ -500,7 +511,8 @@ const parts=crewMeshes[m.role],pose=crewPose(m,crewModel.elapsed,w.waves,vesselS
    for(const [i,offset] of [0,4,8].entries())for(let j=0;j<3;j++)local[offset+j]*=scale[i];
    drawMesh(p,equipment.pot,multiply(boat,local));
   }
-  if(cage&&tip)cable(p,identity(),worldPoint(boat,tip),worldPoint(cage,[0,1.10,0]));
+  if(pose?.emptyHook&&tip)drawSkybridgeHook(p,boat,tip,pose.emptyHook);
+  else if(cage&&tip)cable(p,identity(),worldPoint(boat,tip),worldPoint(cage,[0,1.10,0]));
   else if(tip){
    const belly=[(tip[0]+end[0])*.5+.055*Math.sin(lastTime*1.17),(tip[1]+end[1])*.5,(tip[2]+end[2])*.5+Math.sin(lastTime*1.8)*.10];
    cable(p,boat,tip,belly);cable(p,boat,belly,end);

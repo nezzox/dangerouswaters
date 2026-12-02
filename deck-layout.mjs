@@ -1,6 +1,6 @@
-import {hullWidthAt} from './fenders.mjs?v=0.18.125';
-import {deckSign,fishingHullProfile,isSkybridge,isNightglass,NIGHTGLASS_WORK,workX,isSplitBow} from './vessel-profile.mjs?v=0.18.125';
-import {rackPositions,rackFootprints,rackFootprintKey,potBounds,rackFrames,rackScale,deckHardware} from './vessel-style.mjs?v=0.18.125';
+import {hullWidthAt} from './fenders.mjs?v=0.18.126';
+import {deckSign,fishingHullProfile,isSkybridge,SKYBRIDGE_FEED,SKYBRIDGE_BAY,isNightglass,NIGHTGLASS_WORK,workX,isSplitBow} from './vessel-profile.mjs?v=0.18.126';
+import {rackPositions,rackFootprints,rackFootprintKey,potBounds,rackFrames,rackScale,deckHardware} from './vessel-style.mjs?v=0.18.126';
 export const CREW_RADIUS=.26,CREW_SPACING=.62;
 export const CABIN_DOOR={x:.18,z:1.65};
 export function potPositions(count,design={}){return rackPositions(count,design);}
@@ -33,6 +33,10 @@ export function canStand(x,z,count=8,door=false,design={}){
   const physical=x*deckSign(design);
   if(x<xMin||Math.abs(z)+CREW_RADIUS+.12>Math.min(hullWidthAt(physical-CREW_RADIUS,design),hullWidthAt(physical+CREW_RADIUS,design)))return false;
   if(towerDoor||isSplitBow(design)&&entering)return true;
+  if(sky){
+   const {aft,z:lane}=SKYBRIDGE_FEED,{doorX,halfWidth}=SKYBRIDGE_BAY;
+   if(rectangle(x,z,aft-.62,doorX,lane-halfWidth,lane+halfWidth,CREW_RADIUS))return false;
+  }
  }else{
  if(deckSign(design)<0&&Math.abs(z)+CREW_RADIUS+.08>Math.min(hullWidthAt(-x-CREW_RADIUS,design),hullWidthAt(-x+CREW_RADIUS,design)))return false;
  if(design.forwardWork&&x< -8)return door&&x>=-8.8&&z>=1.3&&z<=2;
