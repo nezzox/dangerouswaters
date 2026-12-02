@@ -1,13 +1,13 @@
-import {isIronline} from './crane-style.mjs?v=0.18.121';
-import {isHarborhand} from './harborhand.mjs?v=0.18.121';
-import {volkovPotsOnDeck} from './volkov-pots.mjs?v=0.18.121';
-import {CAPTAIN_FEE,captainOffer,finishCaptainHire,legacyCaptain,normalizeCaptain,restoreCaptainMarket,useCaptain} from './captains.mjs?v=0.18.121';
-import {iceLevel} from './vessel-ice.mjs?v=0.18.121';
-import {chooseBerth, nearestQuay, quayPoint, restoreBerth, QUAY} from './harbor.mjs?v=0.18.121';
-import {MATTHEW_QUAY} from './world.mjs?v=0.18.121';
-import {ensureRareState,rareCount} from './rare-catch.mjs?v=0.18.121';
-import {INCIDENT_INTERVAL_SCALE,INCIDENT_SCHEDULE_VERSION,SOUNDER_MEMORY_CELLS} from './balance.mjs?v=0.18.121';
-import {SKILLS,PARTS,BOATS,SKILL_SYSTEMS,PART_SYSTEMS,boatById} from './catalog.mjs?v=0.18.121';
+import {isIronline} from './crane-style.mjs?v=0.18.122';
+import {isHarborhand} from './harborhand.mjs?v=0.18.122';
+import {volkovPotsOnDeck} from './volkov-pots.mjs?v=0.18.122';
+import {CAPTAIN_FEE,captainOffer,finishCaptainHire,legacyCaptain,normalizeCaptain,restoreCaptainMarket,useCaptain} from './captains.mjs?v=0.18.122';
+import {iceLevel} from './vessel-ice.mjs?v=0.18.122';
+import {chooseBerth, nearestQuay, quayPoint, restoreBerth, QUAY} from './harbor.mjs?v=0.18.122';
+import {MATTHEW_QUAY} from './world.mjs?v=0.18.122';
+import {ensureRareState,rareCount} from './rare-catch.mjs?v=0.18.122';
+import {INCIDENT_INTERVAL_SCALE,INCIDENT_SCHEDULE_VERSION,SOUNDER_MEMORY_CELLS} from './balance.mjs?v=0.18.122';
+import {SKILLS,PARTS,SHOP_BOATS,SKILL_SYSTEMS,PART_SYSTEMS,boatById} from './catalog.mjs?v=0.18.122';
 const finite=(n,f=0)=>Number.isFinite(n)?n:f,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 export const inHarbor=s=>Math.hypot(s.x-160,s.y-80)<230||Math.hypot(s.x-MATTHEW_QUAY.x,s.y-MATTHEW_QUAY.y)<230
  ||!!(s.moored&&Math.hypot(s.x-s.moored.x,s.y-s.moored.y)<.5&&restoreBerth(s.moored,s.career?.boat??s.boat));
@@ -90,7 +90,7 @@ export function commissionFleetVessel(s,vessel,offer=null){
 }
 export function buyBoat(s,id,disposition,candidateId){
  ensureCareer(s);
- const b=BOATS.find(x=>x.id===id);
+ const b=SHOP_BOATS.find(x=>x.id===id);
  if(!b||!['sell','captain','keep','dispatch'].includes(disposition))return result(false,'Choose an acquisition option.');
  if(!shopReady(s))return result(false,'Dock before buying or switching vessels.');
  if(disposition!=='dispatch'&&s.fleetCommand?.upgradeOrders?.length)return result(false,'Cancel or complete this vessel’s queued upgrades before exchanging it.');

@@ -1,7 +1,7 @@
-import {QUAY,quayPoint,berthsAt,canonicalBerth} from './harbor.mjs?v=0.18.121';
-import {geometry} from './geometry.mjs?v=0.18.121';
-import {WORLD_LAND,isLand,SERVICE_APRON} from './world.mjs?v=0.18.121';
-import {groundHeight} from './geography-mesh.mjs?v=0.18.121';
+import {QUAY,quayPoint,berthsAt,canonicalBerth} from './harbor.mjs?v=0.18.122';
+import {geometry} from './geometry.mjs?v=0.18.122';
+import {WORLD_LAND,isLand,SERVICE_APRON} from './world.mjs?v=0.18.122';
+import {groundHeight} from './geography-mesh.mjs?v=0.18.122';
 const asphalt=[.16,.18,.18],concrete=[.36,.37,.34],steel=[.29,.33,.33],dark=[.07,.09,.085];
 export const MATTHEW_FLOODLIGHTS=[-215,-122,-37,61];
 const alongQuay=({x,y})=>(x-QUAY.x)*QUAY.tx+(y-QUAY.y)*QUAY.ty;
@@ -10,21 +10,6 @@ export const dutchApronLamps=()=>dutchLampPosts.map(u=>{
  const p=quayPoint(u,4.35);
  return [p.x,p.y,QUAY.deck+8.8,QUAY.heading-Math.PI/2];
 });
-export function dutchHarborShifts(state,time){
- if(Math.hypot(state.x-QUAY.x,state.y-QUAY.y)>550)return [];
- // Purely decorative. Never reserve a slot or overlap a live vessel/docking job.
- const boats=[state,...(state.career?.fleet||[]),...(state.remotePlayers||[]),state.rivalVessel].filter(Boolean);
- const claim=b=>canonicalBerth(b.deckJob?.berth||b.dockApproach?.berth||b.moored||b.berth,b.career?.boat??b.boat);
- return [2,4].flatMap((slot,i)=>{
-  const berth=berthsAt(QUAY)[slot];
-  const occupied=boats.some(b=>{
-   const dx=b.x-berth.x,dy=b.y-berth.y,along=dx*QUAY.tx+dy*QUAY.ty,across=-dx*QUAY.ty+dy*QUAY.tx;
-   const mooring=claim(b);
-   return (Math.abs(along)<30&&Math.abs(across)<38)||mooring&&Math.hypot(mooring.x-berth.x,mooring.y-berth.y)<1;
-  });
-  return occupied?[]:[{berth,index:i,progress:((time+i*14)%38+38)%38/38}];
- });
-}
 export function dutchDockhandPose(s){
  const j=s.deckJob;
  const target=s.moored||(j?.kind==='unload'&&!j.reservationPending&&j.elapsed>=j.approach-4?j.berth:null);

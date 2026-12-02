@@ -14,20 +14,6 @@ test('warm Dutch Harbor lamps have luminous lenses at the same positions used by
  }
 });
 
-test('scenery unloading never takes a real, nearby or reserved Dutch Harbor berth',async()=>{
- const {dutchHarborShifts}=await import('../port-scenery.mjs');
- const {BERTHS,QUAY,quayPoint}=await import('../harbor.mjs');
- const empty={...QUAY,career:{fleet:[]}},[a,b]=dutchHarborShifts(empty,43);
- assert.deepEqual(a.berth,BERTHS[2]);
- assert.deepEqual(b.berth,BERTHS[4]);
- assert(a.progress>=0&&a.progress<1);
- assert.notEqual(a.progress,dutchHarborShifts(empty,52)[0].progress);
- const approaches={...empty,remotePlayers:[{...quayPoint(-204,-65),berth:b.berth}],deckJob:{kind:'unload',berth:a.berth}};
- assert.deepEqual(dutchHarborShifts(approaches,43),[]);
- assert.deepEqual(dutchHarborShifts({...empty,...a.berth},43).map(x=>x.berth),[b.berth]);
- assert.deepEqual(dutchHarborShifts({...empty,...quayPoint(1200,-130)},43),[]);
-});
-
 test('dockhand approaches the bollard only as the player is nearly secured',async()=>{
  const {dutchDockhandPose}=await import('../port-scenery.mjs');
  const {BERTH}=await import('../harbor.mjs');

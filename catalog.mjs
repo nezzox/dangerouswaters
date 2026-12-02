@@ -1,4 +1,4 @@
-import {upgradeBenefit} from './upgrade-benefits.mjs?v=0.18.121';
+import {upgradeBenefit} from './upgrade-benefits.mjs?v=0.18.122';
 // Most disciplines/systems have five ranks; intelligent automation is a separate single purchase.
 export const SKILL_SYSTEMS=[
  ['autoDeploy','Automatic pot setting','Automation',4500],
@@ -69,7 +69,7 @@ const CLASSIC_BOATS=DESIGNS.flatMap(([name,type,hauler,salmon,length,crew,speed,
 const offshoreLineups=[
  ['Stormbreaker','Storm crabber','stormbreaker',54,15.2,8,7.8,2.25,92,15500,'both','Raised reverse bow protects deck work in heavy weather; burns more diesel.'],
  ['Ironline','Rail-gantry crabber','ironline',55,15.5,8,8.0,1.9,112,17500,'starboard','Stages the next pot while running long strings; wider turning circle.'],
- ['Deepwell','Well-deck recovery crabber','deepwell',54,15.0,7,7.5,2.05,64,14000,'starboard','Works through a central well; can recover heavy finds in rougher seas.'],
+ ['Deepwell','Well-deck recovery crabber','deepwell',54,15.0,7,7.5,2.05,64,14000,'starboard','Sets and hauls pots through the central well; can recover heavy finds in rougher seas.'],
  ['Harborhand','Offshore workshop','harborhand',55,16.3,7,7.0,1.85,0,0,'starboard','Mobile workshop for temporary fleet repairs; does not fish.'],
  ['Stillwater','Station-keeping crabber','stillwater',54,15.8,8,7.4,1.92,76,15100,'starboard','Holds position while working pots; uses extra diesel.'],
  ['Full Circle','Rotary-crane crabber','fullcircle',55,15.7,8,7.8,1.95,84,15900,'rotary','One center-mounted 360° crane works both sides without turning the whole vessel.'],
@@ -80,5 +80,15 @@ const OFFSHORE_BOATS=offshoreLineups.flatMap(([name,type,hullStyle,length,beam,c
  deckSign:hullStyle==='ironline'?-1:1,top:top+i*.18,protection:protection+i*.05,pots:pots?pots+i*4:0,capacity:capacity?capacity+i*670:0,
  powertrain:'diesel',tank:12000+family*230+i*510,color:18+family,description:`${description} Size ${i+1}/10.`
 })));
-export const BOATS=[...CLASSIC_BOATS,...OFFSHORE_BOATS];
+const SKYBRIDGE={id:'boat-24-1',name:'Skybridge',type:'Elevated aft-bridge crabber',group:'Crab',hullStyle:'skybridge',hauler:'starboard',
+ rank:10,salmon:false,offshore:true,length:75.5,beam:17.6,crew:10,price:14300000,deckSign:1,top:8.2,protection:2.06,
+ pots:156,capacity:22400,powertrain:'diesel',tank:18400,color:24,
+ description:'Elevated wheelhouse on two aft towers and sheltered pot storage below. The rail feeder prepares the next pot while the crane works, shortening the setting cycle by 18%.'};
+const NIGHTGLASS={id:'boat-25-1',name:'Nightglass',type:'Enclosed bow-work crabber',group:'Crab',hullStyle:'nightglass',hauler:'starboard',
+ rank:10,salmon:false,offshore:true,length:70.8,beam:16.5,crew:7,price:14850000,deckSign:1,top:8.4,protection:2.31,
+ pots:136,capacity:21500,powertrain:'diesel',tank:19200,color:25,
+ description:'Low enclosed deck with an aft wheelhouse, a compact bow crane and a reversible pot elevator. Separate crab chute and deep V12 diesel.'};
+export const BOATS=[...CLASSIC_BOATS,...OFFSHORE_BOATS,SKYBRIDGE,NIGHTGLASS];
+// Keep retired hull IDs resolvable for existing seasons, fleets and multiplayer peers.
+export const SHOP_BOATS=BOATS.filter(b=>b.hullStyle!=='stormbreaker'&&b.hullStyle!=='harborhand');
 export const boatById=id=>id==='nordvind'?STARTER:BOATS.find(b=>b.id===id)||STARTER;

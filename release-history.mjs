@@ -1,6 +1,25 @@
 // Published history. Add each new release here alongside release-notes.json.
 export const releases=[
  {
+  "version": "0.18.122",
+  "notes": {
+   "en": [
+    "Skybridge has an elevated aft wheelhouse, 156 pots, protected storage beneath the bridge, and a rail feeder that shortens setting cycles by 18%.",
+    "Nightglass combines a covered deck with a bow crane, pot elevator, separate crab hatch and a deeper V12-style diesel sound.",
+    "Deepwell now deploys and retrieves pots through its working well using one compact crane.",
+    "Dutch Harbor no longer has decorative unloading boats. Player and fleet operations remain available.",
+    "Harborhand and Stormbreaker are no longer sold; boats you already own stay in your save."
+   ],
+   "sv": [
+    "Skybridge har hög akterhytt, 156 tinor, skyddad stuvplats under hytten och en matarskena som förkortar utläggningen med 18 %.",
+    "Nightglass har täckt däck, kran i fören, tinhiss, separat krabblucka och ett dovare dieselljud i V12-stil.",
+    "Deepwell sänker och lyfter tinor genom arbetsbrunnen med en mindre kran.",
+    "De dekorativa lossningsbåtarna är borta från Dutch Harbor. Du och flottan kan lossa som vanligt.",
+    "Harborhand och Stormbreaker säljs inte längre. Båtar du redan äger finns kvar i ditt sparspel."
+   ]
+  }
+ },
+ {
   "version": "0.18.121",
   "notes": {
    "en": [

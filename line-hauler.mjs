@@ -1,6 +1,6 @@
-import {hasTwoHaulerSides} from './crane-style.mjs?v=0.18.121';
-import {workX} from './vessel-profile.mjs?v=0.18.121';
-export function lineHaulerMounts(design={}){if(design.hullStyle==='harborhand')return [];if(design.hauler==='stern')return [[-10,2.65,0]];return (hasTwoHaulerSides(design)?[-1,1]:[design.hauler==='port'?-1:1]).map(side=>[workX(design,-3),2.65,side*(design.id&&design.id!=='nordvind'?3.04:2.7)]);}
+import {hasTwoHaulerSides} from './crane-style.mjs?v=0.18.122';
+import {isNightglass,NIGHTGLASS_CRANE,workX} from './vessel-profile.mjs?v=0.18.122';
+export function lineHaulerMounts(design={}){if(design.hullStyle==='harborhand')return [];if(isNightglass(design))return [NIGHTGLASS_CRANE.winch];if(design.hauler==='stern')return [[-10,2.65,0]];return (hasTwoHaulerSides(design)?[-1,1]:[design.hauler==='port'?-1:1]).map(side=>[workX(design,-3),2.65,side*(design.id&&design.id!=='nordvind'?3.04:2.7)]);}
 export function haulerRunning(job){return job?.kind==='haul'&&job.elapsed/job.duration>.12&&job.elapsed/job.duration<.62;}
 
 export function haulerAtWork(design,job,mount){return haulerRunning(job)&&(!hasTwoHaulerSides(design)||Math.sign(mount[2])===(job.side===-1?-1:1));}

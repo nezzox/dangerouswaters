@@ -1,7 +1,7 @@
-import {vesselStats} from './career.mjs?v=0.18.121';
-import {hullContact} from './vessel-collision.mjs?v=0.18.121';
-import {clearWater} from './world.mjs?v=0.18.121';
-import {vesselIntersectsHarbor} from './harbor.mjs?v=0.18.121';
+import {vesselStats} from './career.mjs?v=0.18.122';
+import {hullContact} from './vessel-collision.mjs?v=0.18.122';
+import {clearWater} from './world.mjs?v=0.18.122';
+import {vesselIntersectsHarbor} from './harbor.mjs?v=0.18.122';
 // Short, low-speed contact recovery takes priority over routing, work and port requests.
 // Keep heading fixed initially: turning a long hull while touching would sweep into the player.
 export function recoverFleetContact(s,b,stats,dt){

@@ -1,9 +1,9 @@
-import {rackFootprints,potBounds} from './vessel-style.mjs?v=0.18.121';
-import {fishingHullProfile,workX} from './vessel-profile.mjs?v=0.18.121';
-import {hasDualCranes,hasRotaryCrane} from './crane-style.mjs?v=0.18.121';
-import {crewStations,crewAction} from './crew-stations.mjs?v=0.18.121';
-import {haulerRunning} from './line-hauler.mjs?v=0.18.121';
-import {walkableDeck,routeOnDeck,canStand,clearSegment,CREW_SPACING,crewCabin} from './deck-layout.mjs?v=0.18.121';
+import {rackFootprints,potBounds} from './vessel-style.mjs?v=0.18.122';
+import {fishingHullProfile,isSkybridge,isNightglass,workX} from './vessel-profile.mjs?v=0.18.122';
+import {hasDualCranes,hasRotaryCrane,isDeepwell} from './crane-style.mjs?v=0.18.122';
+import {crewStations,crewAction} from './crew-stations.mjs?v=0.18.122';
+import {haulerRunning} from './line-hauler.mjs?v=0.18.122';
+import {walkableDeck,routeOnDeck,canStand,clearSegment,CREW_SPACING,crewCabin} from './deck-layout.mjs?v=0.18.122';
 const jobs={
  secure:{label:'Lashing pots to transport racks',duration:12,targets:[]},
  undock:{label:'Letting go mooring lines',duration:30,targets:[[-10.8,2.8],[-3.8,2.8],[-.45,1.1]]},
@@ -24,11 +24,11 @@ function syncLayout(crew,options){
  const key=[design.id,design.hullStyle,count].join('/');
  if(crew.layoutKey===key)return;
  const newHull=crew.design?.id!==design.id||crew.design?.hullStyle!==design.hullStyle;
- const ready=(hasDualCranes(design)||hasRotaryCrane(design))&&newHull?crewStations(design,{kind:'deploy'}):null;
+ const ready=(hasDualCranes(design)||hasRotaryCrane(design)||isDeepwell(design)||isSkybridge(design)||isNightglass(design))&&newHull?crewStations(design,{kind:'deploy'}):null;
  crew.layoutKey=key;crew.design=design;crew.pots=count;
  for(const m of crew.members){
   if(newHull){
-   const station=ready&&m.role<(hasRotaryCrane(design)?1:2)?ready[m.role]:null;
+   const station=ready&&m.role<(isNightglass(design)?3:hasDualCranes(design)||isDeepwell(design)?2:1)?ready[m.role]:null;
    m.home=station?.target||homes[m.role];
    // A new hull has its own watch: stage the two operators beside their own
    // controls rather than making them cross loaded racks during the first lift.
@@ -108,7 +108,7 @@ function stepBackFromWinch(crew,m){
 function tick(crew,dt,waves,options){
  syncLayout(crew,options);
  const cabin=crewCabin(crew.design),profile=fishingHullProfile(crew.design),cabinX=x=>workX(crew.design,x);
- const approach=cabin.faceX-.85,sickTarget=profile?[-10.6,Math.min(2.9,profile.stations[1][1]-.65)]:[-10.9,2.9];
+ const direction=cabin.direction??1,doorOffset=x=>direction*(cabinX(x)-cabin.faceX),sickTarget=profile?[-10.6,Math.min(2.9,profile.stations[1][1]-.65)]:[-10.9,2.9];
  if(crew.job?.live&&options.operation===null)finishWork(crew);if(crew.securePending&&!options.operation){crew.securePending=false;commandCrew(crew,'secure',{design:crew.design,deck:crew.pots});}
  if(crew.job&&crew.members.slice(0,2).every(m=>m.working))for(const m of crew.members)if(m.pendingWorkTarget){const target=m.pendingWorkTarget;m.pendingWorkTarget=null;assign(crew,m,target);}
  crew.elapsed+=dt;const speed=Math.abs(options.speed||0),cruising=!crew.job&&speed>2;
@@ -123,28 +123,28 @@ function tick(crew,dt,waves,options){
     assign(crew,m,station,true);
    }
   }
-  // The rotary cabin has a dedicated crane watch at its fixed console.
-  const craneWatch=hasRotaryCrane(crew.design)&&m.role===0;
+  // Central working cranes have a dedicated watch at their fixed console.
+  const craneWatch=(hasRotaryCrane(crew.design)||isDeepwell(crew.design)||isSkybridge(crew.design)||isNightglass(crew.design))&&m.role===0;
   if(!crew.job&&!m.sick&&!craneWatch){
    if(m.hidden&&m.resting&&m.restUntil>0&&crew.elapsed>=m.restUntil){m.exiting=true;m.resting=false;assign(crew,m,m.home);}
    if(cruising&&crew.cruise>m.nextRest&&!m.resting&&!m.hidden&&crew.members.filter(p=>p.resting).length<2&&!crew.members.some(p=>p.exiting||(p.resting&&!p.hidden))){m.resting=true;m.restUntil=0;m.nextRest=crew.cruise+120+m.role*19;assign(crew,m,[cabin.insideX,cabin.z]);}
-   if(!m.resting&&!m.hidden&&!m.route.length){m.idle+=dt;if(m.idle>10+m.role*3){m.idle=0;m.patrol++;const stops=[[-9.5,1.5],[-4,2.5],[cabin.faceX-.35,profile?cabin.z-.3:1.1],m.home];assign(crew,m,stops[(m.patrol+m.role)%stops.length],true);}}
+   if(!m.resting&&!m.hidden&&!m.route.length){m.idle+=dt;if(m.idle>10+m.role*3){m.idle=0;m.patrol++;const stops=[[-9.5,1.5],[-4,2.5],[cabin.faceX-.35*direction,profile?cabin.z-.3:1.1],m.home];assign(crew,m,stops[(m.patrol+m.role)%stops.length],true);}}
   }
   if(!craneWatch&&!crew.job&&crew.rough>=crew.nextSick&&!crew.members.some(p=>p.sick)&&!m.hidden&&!m.resting&&m.role===crew.sickCount%3){m.sick='walking';crew.sickCount++;crew.nextSick=crew.rough+240+m.role*31;assign(crew,m,sickTarget);}
   if(m.sick==='retching'){m.sickTime+=dt;m.heading=Math.PI/2;if(m.sickTime>=7){m.sick=null;m.sickTime=0;assign(crew,m,m.home);}}
   if(!m.route.length&&m.target&&Math.hypot(m.x-m.target[0],m.z-m.target[1])>.25){m.blocked+=dt;if(m.blocked>.65)assign(crew,m,m.target,true);}
   m.moving=false;const targetPace=m.route.length?Math.min(pace,Math.max(.35,Math.hypot(m.route.at(-1)[0]-m.x,m.route.at(-1)[1]-m.z)*2.5)):0;m.velocity+=(targetPace-m.velocity)*(1-Math.exp(-dt*6));let budget=m.velocity*dt;
-  while(m.route.length&&budget>0){if((m.resting||m.exiting)&&cabinX(m.x)>approach&&Math.abs(m.z-cabin.z)<.5&&crew.door<.9)break;const [x,z]=m.route[0],dx=x-m.x,dz=z-m.z,d=Math.hypot(dx,dz);if(d<.015){m.route.shift();continue;}const travel=Math.min(d,budget),nx=m.x+dx/d*travel,nz=m.z+dz/d*travel,visible=cabinX(nx)<cabin.hideX;
+  while(m.route.length&&budget>0){if((m.resting||m.exiting)&&doorOffset(m.x)>-.85&&Math.abs(m.z-cabin.z)<.5&&crew.door<.9)break;const [x,z]=m.route[0],dx=x-m.x,dz=z-m.z,d=Math.hypot(dx,dz);if(d<.015){m.route.shift();continue;}const travel=Math.min(d,budget),nx=m.x+dx/d*travel,nz=m.z+dz/d*travel,visible=direction*(cabinX(nx)-cabin.hideX)<0||direction===-1&&Math.abs(nz-cabin.z)>.57;
    if(visible&&crew.members.some(p=>p!==m&&!p.hidden&&Math.hypot(p.x-nx,p.z-nz)<CREW_SPACING)){m.blocked+=dt;break;}
    if(!canStand(nx,nz,crew.pots,m.hidden||m.resting||m.exiting,crew.design||{})){m.blocked+=dt;break;}
-   const turn=(m.winchClearance?Math.atan2(m.face[1]-nz,m.face[0]-nx):Math.atan2(dz,dx))-m.heading;m.heading+=Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,dt*9);m.x=nx;m.z=nz;if(cabinX(m.x)<cabin.faceX-.9)m.exiting=false;m.hidden=!visible;m.phase+=travel*3.8;budget-=travel;m.moving=true;m.blocked=0;if(travel===d)m.route.shift();
+   const turn=(m.winchClearance?Math.atan2(m.face[1]-nz,m.face[0]-nx):Math.atan2(dz,dx))-m.heading;m.heading+=Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,dt*9);m.x=nx;m.z=nz;if(doorOffset(m.x)<-.9)m.exiting=false;m.hidden=!visible;m.phase+=travel*3.8;budget-=travel;m.moving=true;m.blocked=0;if(travel===d)m.route.shift();
   }
   if(m.blocked>.65&&m.target)assign(crew,m,m.target,true);
   if(m.resting&&Math.abs(m.x-cabin.insideX)<.2&&Math.abs(m.z-cabin.z)<.25&&!m.route.length){if(!m.hidden)m.hidden=true;if(!m.restUntil||m.restUntil<crew.elapsed)m.restUntil=crew.elapsed+40+m.role*12;}
   if(m.sick==='walking'&&!m.route.length&&m.target&&Math.hypot(m.x-m.target[0],m.z-m.target[1])<.2){m.sick='retching';m.sickTime=0;}
   m.working=!!crew.job&&!m.winchClearance&&!m.pendingWorkTarget&&!m.hidden&&!m.route.length&&!m.moving&&m.target&&Math.hypot(m.x-m.target[0],m.z-m.target[1])<.25;if(m.working)m.heading=m.face?Math.atan2(m.face[1]-m.z,m.face[0]-m.x):crew.job.kind==='repair'&&m.role===2?-Math.PI/2:Math.PI/2;
  }
- const doorWanted=crew.members.some(m=>(m.exiting||(m.resting&&m.restUntil===0))&&cabinX(m.x)>cabin.faceX-1.2&&Math.abs(m.z-cabin.z)<1.1);crew.door+=(Number(doorWanted)-crew.door)*(1-Math.exp(-dt*6));
+ const doorWanted=crew.members.some(m=>(m.exiting||(m.resting&&m.restUntil===0))&&doorOffset(m.x)>-1.2&&Math.abs(m.z-cabin.z)<1.1);crew.door+=(Number(doorWanted)-crew.door)*(1-Math.exp(-dt*6));
  if(crew.job&&crew.members.every(m=>!m.route.length&&!m.hidden)){crew.workTime+=dt;if(!crew.job.live&&crew.workTime>=crew.job.duration)finishWork(crew);}
  if(!crew.job){const resting=crew.members.filter(m=>m.hidden).length;crew.label=crew.members.some(m=>m.sick==='retching')?'A deckhand is seasick':resting?`${resting} resting in the cabin · watch on deck`:waves>3.5?'Bracing in heavy seas':'Deck crew standing by';}
 }

@@ -20,7 +20,7 @@ test('Canvas fallback can draw every new hull with full equipment and anchored l
   assert.equal(drawFishingPlan(ctx,b,{deck:b.pots,lights:true,rank:5}),true,b.id);
   assert(ops.some(x=>x[0]==='gradient'),b.id);
   if(b.pots)assert(ops.some(x=>x[0]==='stroke')||b.hauler==='rotary',b.id);
-  if(b.rank===1)patterns.add(JSON.stringify(ops.slice(0,12)));
+  if(b.rank===1||['skybridge','nightglass'].includes(b.hullStyle))patterns.add(JSON.stringify(ops.slice(0,12)));
  }
  assert.equal(patterns.size,FISHING_HULL_STYLES.length+OFFSHORE_HULL_STYLES.length);
 });

@@ -1,8 +1,9 @@
-import {craneParkPose} from './deck-work.mjs?v=0.18.121';
-import {cranePivotLocal,hasRotaryCrane,workingCraneSide} from './crane-style.mjs?v=0.18.121';
-import {CATAMARAN_HULL_STATIONS,fishingHullProfile,LANDING_RAMP_HALF_WIDTH,FULL_CIRCLE_CABIN_OUTLINE,waterOpening,offshoreFittings} from './vessel-profile.mjs?v=0.18.121';
-import {workLights} from './deck-effects.mjs?v=0.18.121';
-import {rackPositions} from './vessel-style.mjs?v=0.18.121';
+import {hullWidthAt} from './fenders.mjs?v=0.18.122';
+import {craneParkPose} from './deck-work.mjs?v=0.18.122';
+import {cranePivotLocal,hasRotaryCrane,workingCraneSide} from './crane-style.mjs?v=0.18.122';
+import {CATAMARAN_HULL_STATIONS,fishingHullProfile,isNightglass,NIGHTGLASS_LIFT,NIGHTGLASS_WORK,LANDING_RAMP_HALF_WIDTH,FULL_CIRCLE_CABIN_OUTLINE,waterOpening,offshoreFittings} from './vessel-profile.mjs?v=0.18.122';
+import {workLights} from './deck-effects.mjs?v=0.18.122';
+import {rackPositions} from './vessel-style.mjs?v=0.18.122';
 
 const color=rgb=>`rgb(${rgb.map(v=>Math.round(v*255)).join(',')})`;
 function outline(ctx,stations){
@@ -36,6 +37,16 @@ export function drawFishingPlan(ctx,design,{deck=0,lights=false,rank=0,pose=null
  for(const {x,z,l,w} of offshoreFittings(design)){
   ctx.fillStyle=color(profile.house);ctx.fillRect(x-l/2,z-w/2,l,w);
  }
+ if(isNightglass(design)){
+  const end=NIGHTGLASS_WORK.start,ns=[...profile.stations.filter(([x])=>x<end),[end,hullWidthAt(end,design)]];
+  ctx.fillStyle='#192b38';ctx.beginPath();
+  for(const [x,w] of ns)ctx.lineTo(x,w-.2);
+  for(const [x,w] of ns.reverse())ctx.lineTo(x,.2-w);
+  ctx.closePath();ctx.fill();
+  ctx.fillStyle='#40585c';const {x,z,halfX,halfZ}=NIGHTGLASS_LIFT;
+  ctx.fillRect(x-halfX,z-halfZ,2*halfX,2*halfZ);
+  ctx.strokeStyle='#99763e';ctx.strokeRect(x-halfX,z-halfZ,2*halfX,2*halfZ);
+ }
  if(design.hullStyle==='ironline'){
   ctx.fillStyle='#b79843';
   for(const z of [-3.28,3.17])ctx.fillRect(-9.7,z,5.4,.11);
@@ -54,7 +65,7 @@ export function drawFishingPlan(ctx,design,{deck=0,lights=false,rank=0,pose=null
  }
  for(const [x,,lateral] of profile.exhausts){ctx.fillStyle='#343332';ctx.fillRect(x-.17,lateral-.16,.34,.32);}
  ctx.fillStyle='#6d5e43';ctx.strokeStyle='#ac9564';
- for(const {x,y,z:lateral} of rackPositions(deck,design)){
+ for(const {x,y,z:lateral} of (isNightglass(design)?[]:rackPositions(deck,design))){
   if(y>3.1)continue;
   ctx.fillRect(x-.46,lateral-.42,.92,.84);ctx.strokeRect(x-.46,lateral-.42,.92,.84);
  }
@@ -66,7 +77,7 @@ export function drawFishingPlan(ctx,design,{deck=0,lights=false,rank=0,pose=null
   const [pivotX,,pivotZ]=cranePivotLocal(design,side);
   if(rotary){ctx.beginPath();ctx.arc(pivotX,pivotZ,.55,0,Math.PI*2);ctx.stroke();}
   ctx.beginPath();ctx.moveTo(pivotX,pivotZ);ctx.lineTo(x,z);ctx.stroke();
-  if(working&&pose.visible){ctx.fillStyle='#72613d';ctx.fillRect(x-.4,z-.36,.8,.72);}
+  if((working||pose?.feeder)&&pose.visible){ctx.fillStyle='#72613d';ctx.fillRect(pose.position[0]-.4,pose.position[2]-.36,.8,.72);}
  }
  const radius=1.6+.32*rank;
  for(const lamp of workLights(design)){

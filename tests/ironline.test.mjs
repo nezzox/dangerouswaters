@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {BOATS,boatById} from '../catalog.mjs?v=0.18.121';
+import {BOATS,boatById} from '../catalog.mjs?v=0.18.122';
 import {vesselStats} from '../career.mjs';
 import {deployDuration,hasDualCranes,potReleasePoint,ironlineTrolleyPose} from '../crane-style.mjs';
 import {fleetStats,tickFleet} from '../fleet.mjs';

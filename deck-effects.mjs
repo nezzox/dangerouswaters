@@ -1,4 +1,4 @@
-import {HIGHWATER_SEARCHLIGHT,vesselExterior,fishingHullProfile} from './vessel-profile.mjs?v=0.18.121';
+import {HIGHWATER_SEARCHLIGHT,vesselExterior,fishingHullProfile,isSkybridge,isNightglass,NIGHTGLASS_WORK} from './vessel-profile.mjs?v=0.18.122';
 
 const unit=v=>{const n=Math.hypot(...v);return v.map(x=>x/n);};
 const search=(center,axis,direction,power,cone)=>({center,origin:center.map((n,i)=>n+.026*axis[i]),direction:unit(direction),power,cone});
@@ -16,6 +16,14 @@ export function workLights(design){
  if(!profile)return design?.forwardWork?highwater:standard;
  const {aft,bow,z,halfWidth,sill,roof}=profile.cabin;
  const center=[bow-.26,roof+.52,z], searchlight=search(center,[1,0,0],[1,-.28,0],7.5,.91);
+ if(isNightglass(design))return [searchlight,...[-1,1].map(side=>{
+  const x=NIGHTGLASS_WORK.start,y=3.35,z=side*1.93;
+  return flood([x-.20,y,z],[x+.25,y-.08,z],[1,-.60,side*.11]);
+ })];
+ if(isSkybridge(design))return [searchlight,...[-1,1].map(side=>{
+  const zz=side*1.94,y=profile.cabin.floor+.45;
+  return flood([bow-.02,y,zz],[bow+.47,y-.07,zz],[1,-.60,side*.13]);
+ })];
  return [searchlight,...[-1,1].map(side=>{
   const lateral=z+side*halfWidth*.66;
   const mount=Math.max(4.09,sill+.04);

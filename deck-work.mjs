@@ -1,9 +1,9 @@
-import {cargoHatchTravel} from './cargo-hatch.mjs?v=0.18.121';
-import {rackPositions} from './vessel-style.mjs?v=0.18.121';
-import {hasDualCranes,hasRotaryCrane,potDropLocal,workingCraneSide} from './crane-style.mjs?v=0.18.121';
-import {crewStations} from './crew-stations.mjs?v=0.18.121';
-import {deckSign,workX} from './vessel-profile.mjs?v=0.18.121';
-import {boatById} from './catalog.mjs?v=0.18.121';
+import {cargoHatchTravel,cargoHatchLocal} from './cargo-hatch.mjs?v=0.18.122';
+import {rackPositions} from './vessel-style.mjs?v=0.18.122';
+import {hasDualCranes,hasRotaryCrane,isDeepwell,potDropLocal,workingCraneSide} from './crane-style.mjs?v=0.18.122';
+import {crewStations} from './crew-stations.mjs?v=0.18.122';
+import {deckSign,isSkybridge,isNightglass,NIGHTGLASS_LIFT,SKYBRIDGE_FEED,workX} from './vessel-profile.mjs?v=0.18.122';
+import {boatById} from './catalog.mjs?v=0.18.122';
 const lerp=(a,b,t)=>t<=0?a:t>=1?b:a+(b-a)*t;
 const between=(a,b,t)=>a.map((v,i)=>lerp(v,b[i],t));
 // A straight line from the forward racks to the hauler would sweep the
@@ -23,7 +23,29 @@ const returns=new WeakMap();
 const smooth=p=>{const t=Math.max(0,Math.min(1,p));return t*t*(3-2*t);};
 const SCALE_HEIGHT=design=>1+(design.length-24)*.012;
 const releaseHeight=travel=>lerp(travel,-3.2,(.9-.45)/.5);
+const track=SKYBRIDGE_FEED,feedAt=x=>[x,track.y,track.z];
+const skyTravel=stored=>Math.max(4.7,(stored?.top||0)+1.8);
+const bowLift=NIGHTGLASS_LIFT,bowTravel=4.36,bowLiftY=(job,p,q)=>{
+ if(job.kind==='deploy')return lerp(bowLift.bottom,bowLift.top,smooth(p/.215));
+ if(q<.91)return bowLift.top;
+ if(q<.977)return lerp(bowLift.top,bowLift.bottom,smooth((q-.91)/.067));
+ return lerp(bowLift.bottom,bowLift.top,smooth((q-.977)/.023));
+};
+export function nightglassLiftY(job){
+ if(!job||!['deploy','haul'].includes(job.kind)||!(job.duration>0))return bowLift.top;
+ const p=Math.max(0,Math.min(1,job.elapsed/job.duration)),q=job.kind==='haul'&&job.grapple?Math.max(0,(p-.3)/.7):p;
+ return bowLiftY(job,p,q);
+}
+export function skybridgeCarriage(job){
+ if(!job||!(job.duration>0))return track.aft;
+ const p=Math.max(0,Math.min(1,job.elapsed/job.duration)),q=job.grapple?Math.max(0,(p-.3)/.7):p;
+ if(job.kind==='deploy')return p<.18?lerp(track.aft,track.fore,smooth(p/.18)):lerp(track.fore,track.aft,smooth((p-.27)/.32));
+ if(job.kind==='haul')return q<.95?lerp(track.aft,track.fore,smooth((q-.79)/.13)):lerp(track.fore,track.aft,smooth((q-.95)/.05));
+ return track.aft;
+}
 export function craneParkPose(design,side){
+ if(isNightglass(design))return {position:[7.12,3.55,1.08],craneTip:[7.12,4.35,1.08]};
+ if(isDeepwell(design))return {position:potDropLocal(design,side,3.78),craneTip:potDropLocal(design,side,4.55)};
  const dual=hasDualCranes(design),position=hasRotaryCrane(design)?[-3.15,4.35,0]:
   dual?[workX(design,-2.35),3.95,side*2.95]:
   design.hauler==='stern'?[-10.2,4.35,0]:[workX(design,-3.45),4.25,side*2.45];
@@ -43,38 +65,63 @@ export function returningCranePose(vessel,design,side,hour){
  const p=seconds/CRANE_RETURN_SECONDS,rest=craneParkPose(design,side),swing=hasRotaryCrane(design)?rotarySwing:between;
  // Empty hook rises clear of the rail and the stacks, then the boom folds home.
  const count=Math.max(0,event?.deck??vessel.deck??0),stored=rackPositions(Math.min(200,count+1),design),slot=stored.at(-1);
- const travel=Math.max(design.hullStyle==='ironline'?7.35:4.7,stored.top+1.8,slot?.x>0&&!design.forwardWork&&!hasRotaryCrane(design)?(design.id==='nordvind'?7.5:design.powertrain==='electric'?10.9:14):0);
+ const travel=isNightglass(design)?bowTravel:isSkybridge(design)?skyTravel(stored):Math.max(design.hullStyle==='ironline'?7.35:4.7,stored.top+1.8,slot?.x>0&&!design.forwardWork&&!hasRotaryCrane(design)?(design.id==='nordvind'?7.5:design.powertrain==='electric'?10.9:14):0);
  const hook=potDropLocal(design,side,releaseHeight(travel)+1.10/SCALE_HEIGHT(design));
  const safe=[hook[0],Math.max(4.75,rest.position[1],stored.top+.40),hook[2]];
  const raised=[rest.position[0],safe[1],rest.position[2]];
  const position=p<.42?between(hook,safe,smooth(p/.42)):
   p<.79?swing(safe,raised,smooth((p-.42)/.37)):between(raised,rest.position,smooth((p-.79)/.21));
- const workingTip=design.hullStyle==='ironline'?6.78:6.2;
+ const workingTip=isNightglass(design)?4.56:isDeepwell(design)?4.2:design.hullStyle==='ironline'?6.78:6.2;
  const tipY=Math.max(lerp(workingTip,rest.craneTip[1],smooth((p-.50)/.50)),position[1]+.55);
  return {position,craneTip:[position[0],tipY,position[2]],craneActive:true,visible:false,side};
 }
 export function deckWorkPose(job,boat=null,deckDesign=null){if(!job||!['deploy','haul'].includes(job.kind))return null;const p=Math.max(0,Math.min(1,job.elapsed/job.duration)),side=workingCraneSide(job.layout,job.side),design=deckDesign||boatById(boat?.career?.boat),layout={...design,hauler:job.layout},rotary=hasRotaryCrane(layout),swing=rotary?rotarySwing:between,edge=y=>potDropLocal(layout,side,y),station=crewStations(layout,{...job,kind:'haul',side})[1].target,hand=[station[0],3.1,station[1]];const stored=boat?rackPositions(Math.min(200,(boat.deck||0)+1),design):null,last=stored?.at(-1),slot=last?[last.x,last.y,last.z]:[-4,2.5,0],travelHeight=Math.max(design.hullStyle==='ironline'?7.35:4.7,(stored?.top||0)+1.8,slot[0]>0&&!design.forwardWork&&!rotary?(design.id==='nordvind'?7.5:design.powertrain==='electric'?10.9:14):0),lift=[slot[0],travelHeight,slot[2]];let position,tip=0;const grapple=job.kind==='haul'&&job.grapple,q=grapple?Math.max(0,(p-.3)/.7):p;let hook=null,dragBuoy=null;
- if(grapple&&p<.3){const d=boat?{x:job.x-boat.x,y:job.y-boat.y}:null,b=design,buoy=d?[(d.x*Math.cos(boat.heading)+d.y*Math.sin(boat.heading))*deckSign(b)/(b.length/24),.35,(-d.x*Math.sin(boat.heading)+d.y*Math.cos(boat.heading))/(b.beam/7.6)]:[8,.35,18];if(p<.12){hook=between(hand,buoy,p/.12);hook[1]+=Math.sin(p/.12*Math.PI)*3.;}else{hook=between(buoy,edge(.35),(p-.12)/.18);dragBuoy=[...hook];}return {progress:p,sequence:q,position:[hook[0],-3.2,hook[2]],tip:0,visible:false,craneActive:false,hand,hook,dragBuoy,hatch:0,crabs:false,stage:p<.12?'Throwing hook toward buoy':'Retrieving buoy to hauler'};}
- const throughWell=job.kind==='haul'&&design.hullStyle==='deepwell';
- const liftEdge=throughWell?y=>[-6.1,y,0]:edge;
- if(job.kind==='deploy'&&job.released)return {progress:p,sequence:q,position:edge(releaseHeight(travelHeight)),tip:0,visible:false,craneActive:false,hatch:0,crabs:false,stage:'Returning crane'};
- if(job.kind==='deploy'){position=p<.2?between(slot,lift,p/.2):p<.45?swing(lift,edge(travelHeight),(p-.2)/.25):between(edge(travelHeight),edge(-3.2),(p-.45)/.5);}
+ if(grapple&&p<.3){const d=boat?{x:job.x-boat.x,y:job.y-boat.y}:null,b=design,buoy=d?[(d.x*Math.cos(boat.heading)+d.y*Math.sin(boat.heading))*deckSign(b)/(b.length/24),.35,(-d.x*Math.sin(boat.heading)+d.y*Math.cos(boat.heading))/(b.beam/7.6)]:[8,.35,18];if(p<.12){hook=between(hand,buoy,p/.12);hook[1]+=Math.sin(p/.12*Math.PI)*3.;}else{hook=between(buoy,isDeepwell(design)?[workX(design,-3.1),.35,side*5.6]:edge(.35),(p-.12)/.18);dragBuoy=[...hook];}return {progress:p,sequence:q,position:[hook[0],-3.2,hook[2]],tip:0,visible:false,craneActive:false,hand,hook,dragBuoy,hatch:0,crabs:false,stage:p<.12?'Throwing hook toward buoy':'Retrieving buoy to hauler'};}
+ const sky=isSkybridge(design),night=isNightglass(design),well=isDeepwell(design),throughWell=job.kind==='haul'&&well;
+ if(job.kind==='deploy'&&job.released)return {progress:p,sequence:q,position:edge(releaseHeight(night?bowTravel:sky?skyTravel(stored):travelHeight)),tip:0,visible:false,craneActive:false,hatch:0,crabs:false,stage:'Returning crane'};
+ const liftAt=y=>[bowLift.x,y+.62/SCALE_HEIGHT(design),bowLift.z];
+ const onLift=(y,stage,hatch=0,visible=true)=>({progress:p,sequence:q,position:liftAt(y),tip:0,visible,craneActive:false,
+  feeder:visible,suppressSway:true,hatch,crabs:false,stage});
+ if(job.kind==='deploy'){
+  if(night){
+   const pickup=liftAt(bowLift.top),raised=[pickup[0],bowTravel,pickup[2]];
+   if(p<.215)return onLift(bowLiftY(job,p,q),'Raising pot on the bow lift');
+   position=p<.305?between(pickup,raised,smooth((p-.215)/.09)):
+    p<.45?between(raised,edge(bowTravel),smooth((p-.305)/.145)):between(edge(bowTravel),edge(-3.2),(p-.45)/.5);
+  }else if(sky){
+   const height=skyTravel(stored),pickup=feedAt(track.fore),raised=[pickup[0],height,pickup[2]];
+   if(p<.18)return {progress:p,sequence:p,position:feedAt(skybridgeCarriage(job)),tip:0,visible:true,craneActive:false,feeder:true,suppressSway:true,hatch:0,crabs:false,stage:'Feeding next pot from under the bridge'};
+   position=p<.28?between(pickup,raised,smooth((p-.18)/.10)):p<.45?between(raised,edge(height),smooth((p-.28)/.17)):between(edge(height),edge(-3.2),(p-.45)/.5);
+  }else position=p<.2?between(slot,lift,p/.2):p<.45?swing(lift,edge(travelHeight),(p-.2)/.25):between(edge(travelHeight),edge(-3.2),(p-.45)/.5);
+ }
  else{
   // Use only pots near the working aisle to size the local lift. A forward stow slot
   // needs extra bridge clearance later, not a fully extended crane during the whole haul.
-  const holdX=workX(design,-1.9),edgeX=liftEdge(0)[0],lowX=Math.min(edgeX,holdX)-.90,highX=Math.max(edgeX,holdX)+.90;
+  const {x:holdX,z:holdZ}=cargoHatchLocal(design),edgeX=edge(0)[0],lowX=Math.min(edgeX,holdX)-.90,highX=Math.max(edgeX,holdX)+.90;
   const workingHeight=(stored||[]).reduce((height,pot)=>{
    const inAisle=pot.x>=lowX&&pot.x<=highX&&(side>0?pot.z>=-1.45:pot.z<=.55);
    return inAisle?Math.max(height,pot.y+1.72):height;
   },rotary?Math.max(4.95,(stored?.top||0)+1.55):4.95);
-  const hold=[holdX,3.9,-.45],highHold=[holdX,workingHeight,-.45],stowHold=[holdX,travelHeight,-.45];
-  const hoistHeight=throughWell?Math.min(4.55,workingHeight):workingHeight;
-  position=q<.25?between(liftEdge(-3.2),liftEdge(hoistHeight),q/.25):
-   q<.35?swing(liftEdge(hoistHeight),highHold,(q-.25)/.1):
+  const hold=[holdX,night?3.46:3.9,night?holdZ:-.45],highHold=[holdX,night?bowTravel:workingHeight,hold[2]],stowHold=[holdX,travelHeight,hold[2]];
+  const hoistHeight=night?bowTravel:workingHeight;
+  position=q<.25?between(edge(-3.2),edge(hoistHeight),q/.25):
+   q<.35?swing(edge(hoistHeight),highHold,(q-.25)/.1):
    q<.45?between(highHold,hold,(q-.35)/.1):
    q<.8?hold:q<.88?between(hold,stowHold,(q-.8)/.08):
    q<.95?swing(stowHold,lift,(q-.88)/.07):between(lift,slot,(q-.95)/.05);
-  tip=q>.45&&q<.8?Math.sin((q-.45)/.35*Math.PI)*1.35:0;
+  if(night&&q>=.72){
+   const pickup=liftAt(bowLift.top),raised=[pickup[0],bowTravel,pickup[2]],hatch=cargoHatchTravel(q,.35,.47,.72,.82);
+   if(q>=.91)return onLift(bowLiftY(job,p,q),'Lowering pot into covered storage',hatch,q<.977);
+   position=q<.77?between(hold,highHold,smooth((q-.72)/.05)):
+    q<.85?between(highHold,raised,smooth((q-.77)/.08)):between(raised,pickup,smooth((q-.85)/.06));
+  }
+  if(sky&&q>=.80){
+   const height=skyTravel(stored),pickup=feedAt(track.fore),raised=[pickup[0],height,pickup[2]],aboveHold=[holdX,height,-.45];
+   if(q>=.95)return {progress:p,sequence:q,position:feedAt(skybridgeCarriage(job)),tip:0,visible:true,craneActive:false,feeder:true,suppressSway:true,hatch:cargoHatchTravel(q,.35,.47,.82,.96),crabs:false,stage:'Stowing pot beneath the bridge'};
+   position=q<.85?between(hold,aboveHold,smooth((q-.8)/.05)):q<.90?between(aboveHold,raised,smooth((q-.85)/.05)):between(raised,pickup,smooth((q-.90)/.05));
+  }
+  const pourEnd=night?.72:.8;
+  tip=q>.45&&q<pourEnd?Math.sin((q-.45)/(pourEnd-.45)*Math.PI)*1.35:0;
   // Salvage goes below deck whole, rather than emptying and stowing an owned pot.
   if(throughWell&&job.seaFind&&q>=.45){
    const below=[holdX,-1.2,-.45];
@@ -83,7 +130,7 @@ export function deckWorkPose(job,boat=null,deckDesign=null){if(!job||!['deploy',
     hatch:cargoHatchTravel(q,.35,.47,.82,.96),crabs:false,stage:q<.8?'Lowering salvage into the hold':'Salvage secured'};
   }
  }
- return {progress:p,sequence:q,position,tip,hook,dragBuoy,craneActive:true,...(throughWell&&q<.25?{inWorkingWell:true}:{}),...(throughWell&&q<.262?{wellHandoff:Math.max(0,(q-.14)/.122),suppressSway:true}:{}),visible:job.kind==='haul'||p<.94,hatch:job.kind==='haul'?cargoHatchTravel(q,.35,.47,.82,.96):0,crabs:job.kind==='haul'&&!(throughWell&&job.seaFind)&&q>.48&&q<.82,stage:job.kind==='deploy'?(p<.2?'Rigging pot':p<.45?'Swinging crane outboard':'Lowering pot'):(q<.25?(throughWell?'Hoisting through the working well':'Hoisting pot'):q<.45?'Swinging over the deck':q<.8?'Emptying into the hold':'Stowing pot')};
+ return {progress:p,sequence:q,position,tip,hook,dragBuoy,craneActive:true,...(sky||night?{suppressSway:true}:{}),...(well?{inWorkingWell:throughWell?q<.25:p>=.45,suppressSway:true}:{}),visible:job.kind==='haul'||p<.94,hatch:job.kind==='haul'?(night?cargoHatchTravel(q,.35,.47,.72,.82):cargoHatchTravel(q,.35,.47,.82,.96)):0,crabs:job.kind==='haul'&&!(throughWell&&job.seaFind)&&q>.48&&q<(night?.72:.82),stage:job.kind==='deploy'?(p<.2?'Rigging pot':p<.45?(well?'Swinging over the working well':'Swinging crane outboard'):(well?'Lowering through the working well':'Lowering pot')):(q<.25?(throughWell?'Hoisting through the working well':'Hoisting pot'):q<.45?'Swinging over the deck':q<.8?'Emptying into the hold':'Stowing pot')};
 }
 
 export function netWorkPose(job){if(!job||!['netSet','netHaul'].includes(job.kind))return null;const p=Math.max(0,Math.min(1,job.elapsed/job.duration)),hauling=job.kind==='netHaul';return {progress:p,deployed:hauling?1-p:p,lift:hauling?Math.sin(p*Math.PI)*2.8:.3,drumAngle:(hauling?-1:1)*p*Math.PI*16,stage:hauling?'Hauling net through power block':'Paying out salmon net'};}

@@ -87,10 +87,27 @@ const fishingHulls={
   cabin:[6.05,11.78,0,3.12,3.98,5.29,.82],camera:[[5.41,4.62,-.39],[-2.25,2.73,0]],
   hull:[.089,.181,.279],trim:[.75,.303,.088],house:[.70,.71,.65],deck:[.254,.304,.294],bottom:[.227,.089,.054],mast:2.0
  },
-
+ skybridge:{
+  stations:[[-12,2.95],[-10.6,3.54],[-5,3.76],[4.4,3.70],[8.6,3.24],[11.1,1.93],[12.2,.50]],
+  cabin:[-11.02,-7.72,0,3.05,7.36,8.52,2.54],floor:5.54,camera:[[-7.54,8.06,.40],[.4,1.70,0]],
+  hull:[.095,.215,.265],trim:[.77,.49,.19],house:[.75,.78,.72],deck:[.27,.31,.29],bottom:[.23,.084,.057],mast:1.75
+ },
+ nightglass:{
+  stations:[[-12,2.52],[-10.6,3.16],[-6,3.60],[4.8,3.58],[7.8,3.42],[9.86,2.86],[11.28,1.51],[12.2,.19]],
+  cabin:[-11.48,-7.42,0,2.20,4.92,6.11,1.30],floor:3.72,camera:[[5.04,4.78,-1.62],[8.95,2.01,.60]],
+  hull:[.066,.099,.131],trim:[.11,.48,.56],house:[.105,.147,.179],deck:[.31,.375,.385],bottom:[.071,.080,.094],mast:1.04
+ },
 };
 export const FISHING_HULL_STYLES=['catamaran','barge','island','landing'];
 export const OFFSHORE_HULL_STYLES=Object.keys(fishingHulls).slice(4);
+export const isSkybridge=design=>design?.hullStyle==='skybridge';
+export const SKYBRIDGE_TOWERS={aft:-10.78,fore:-8.00,z:2.55,halfWidth:.57};
+export const SKYBRIDGE_FEED={aft:-10.42,fore:-6.66,z:-.49,y:2.29};
+export const isNightglass=design=>design?.hullStyle==='nightglass';
+export const NIGHTGLASS_WORK={start:5.35,doorZ:1.20};
+export const NIGHTGLASS_LIFT={x:6.64,z:-1.07,halfX:.73,halfZ:.79,top:1.7,bottom:.02};
+export const NIGHTGLASS_HATCH={x:8.61,z:-.88};
+export const NIGHTGLASS_CRANE={pivot:[7.16,4.17,2.11],control:[6.72,2.85,1.80],drop:[8.28,0,4.83],winch:[8.38,2.65,2.76]};
 export const waterOpening=design=>design?.hullStyle==='deepwell'?[-7.5,-4.7,1.1]:design?.hullStyle==='stillwater'?[-12,-8.60,1.42]:null;
 // Shared 3D obstacles keep rack layout, crew routes and mesh placement aligned.
 export const offshoreFittings=design=>({
@@ -99,10 +116,10 @@ export const offshoreFittings=design=>({
 }[design?.hullStyle]||[]);
 const fittedHulls=Object.fromEntries(Object.entries(fishingHulls).map(([hullStyle,model])=>{
  const [aft,bow,z,halfWidth,sill,roof,doorZ]=model.cabin,[eye,target]=model.camera;
- const door={x:aft+.78,z:doorZ};
+ const sky=hullStyle==='skybridge',door=hullStyle==='nightglass'?{x:NIGHTGLASS_WORK.start-.65,z:NIGHTGLASS_WORK.doorZ,face:NIGHTGLASS_WORK.start,direction:-1}:sky?{x:SKYBRIDGE_TOWERS.fore-.73,z:SKYBRIDGE_TOWERS.z,face:SKYBRIDGE_TOWERS.fore,direction:-1}:{x:aft+.78,z:doorZ};
  const exhausts=(hullStyle==='barge'?[z-.91]:hullStyle==='island'?[z+.50]:[z-.87,z+.87])
   .map((lateral,i)=>[aft+1.49+i*.20,roof+(hullStyle==='island'?1.68:1.04),lateral]);
- return [hullStyle,{...model,hullStyle,cabin:{aft,bow,z,halfWidth,sill,roof,doorZ},camera:{eye,target},door,exhausts}];
+ return [hullStyle,{...model,hullStyle,cabin:{aft,bow,z,halfWidth,sill,roof,doorZ,floor:model.floor??1.7},camera:{eye,target},door,exhausts:hullStyle==='nightglass'?[-1,1].map(side=>[-10.56,6.91,side*1.76]):sky?[-1,1].map(side=>[-10.19,roof+.83,side*2.50]):exhausts}];
 }));
 export const fishingHullProfile=design=>Object.hasOwn(fittedHulls,design?.hullStyle)?fittedHulls[design.hullStyle]:null;
 

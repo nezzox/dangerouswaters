@@ -1,7 +1,7 @@
-import {hasRotaryCrane,hasTwoHaulerSides} from './crane-style.mjs?v=0.18.121';
-import {crewStations} from './crew-stations.mjs?v=0.18.121';
-import {hullWidthAt} from './fenders.mjs?v=0.18.121';
-import {deckSign,workX,fishingHullProfile,offshoreFittings,waterOpening} from './vessel-profile.mjs?v=0.18.121';
+import {craneControlLocal,cranePivotLocal,hasRotaryCrane,hasTwoHaulerSides,isDeepwell} from './crane-style.mjs?v=0.18.122';
+import {crewStations} from './crew-stations.mjs?v=0.18.122';
+import {hullWidthAt} from './fenders.mjs?v=0.18.122';
+import {deckSign,workX,fishingHullProfile,offshoreFittings,waterOpening,isSkybridge,SKYBRIDGE_TOWERS,SKYBRIDGE_FEED,isNightglass,NIGHTGLASS_CRANE,NIGHTGLASS_HATCH,NIGHTGLASS_LIFT} from './vessel-profile.mjs?v=0.18.122';
 export function vesselStyle(design={}){const family=Number(/^boat-(\d+)-/.exec(design.id||'')?.[1]||0),profile=fishingHullProfile(design);return {family:family||(profile?14:0),netLane:!!design.salmon,gantry:[2,3,4,6,9,10].includes(family),exhausts:[2,7,9,10].includes(family)?2:1,upperBridge:[6,9,10].includes(family),bowShield:family===7,radarArch:[1,3,5,8].includes(family)};}
 export function potRackPosition(i,design={}){return design.salmon?{x:-10+Math.floor(i/4)*2,z:1.7,y:2.4+(i%4)*1.25}:{x:-10+Math.floor(i/6)*2,z:-2.05+(i%2)*2.05,y:2.4+Math.floor((i%6)/2)*1.25};}
 
@@ -19,7 +19,18 @@ const hardwareCache=new Map();
 const layoutKey=d=>(d.id||'starter')+'/'+(d.hauler||'starboard')+'/'+!!d.salmon+'/'+(d.length||24)+'/'+(d.beam||7.6)+'/'+deckSign(d)+'/'+(d.hullStyle||'');
 export function deckHardware(design={}){const key=layoutKey(design);if(!hardwareCache.has(key))hardwareCache.set(key,buildDeckHardware(design));return hardwareCache.get(key);}
 function buildDeckHardware(design={}){const style=vesselStyle(design),solid=[],work=[];if(!style.family)return {solid,work};
- const rotary=hasRotaryCrane(design),sides=hasTwoHaulerSides(design)?[-1,1]:[design.hauler==='port'?-1:1];for(const side of sides){if(design.hauler==='stern'){solid.push({min:[-8.32,1.7,1.38],max:[-7.88,5.35,1.82]},{min:[-10.5,1.6,-.5],max:[-9.5,3.2,.5]});work.push({min:[-8.7,1.7,1.05],max:[-7.35,5.7,2.35]});}else{if(!rotary)solid.push({min:[-1.73,1.7,side*2.1-.23],max:[-1.27,5.35,side*2.1+.23]});solid.push({min:[-3.45,1.6,side*3.04-.45],max:[-2.55,3.15,side*3.04+.45]});work.push({min:[-4.25,1.7,side>0?1.65:-3.3],max:[-2.35,5.7,side>0?3.3:-1.65]});}}
+ if(isNightglass(design)){
+  const footprint=(x,z,hx,hz)=>({min:[x-hx,1.6,z-hz],max:[x+hx,3.4,z+hz]});
+  for(const [x,,z] of [NIGHTGLASS_CRANE.pivot,NIGHTGLASS_CRANE.control,NIGHTGLASS_CRANE.winch])solid.push(footprint(x,z,.24,.25));
+  solid.push(footprint(NIGHTGLASS_LIFT.x,NIGHTGLASS_LIFT.z,NIGHTGLASS_LIFT.halfX,NIGHTGLASS_LIFT.halfZ),
+    footprint(NIGHTGLASS_HATCH.x,NIGHTGLASS_HATCH.z,.9,.9));
+  return {solid,work};
+ }
+ const rotary=hasRotaryCrane(design),sides=hasTwoHaulerSides(design)?[-1,1]:[design.hauler==='port'?-1:1];for(const side of sides){if(design.hauler==='stern'){solid.push({min:[-8.32,1.7,1.38],max:[-7.88,5.35,1.82]},{min:[-10.5,1.6,-.5],max:[-9.5,3.2,.5]});work.push({min:[-8.7,1.7,1.05],max:[-7.35,5.7,2.35]});}else{if(!rotary&&!isDeepwell(design))solid.push({min:[-1.73,1.7,side*2.1-.23],max:[-1.27,5.35,side*2.1+.23]});solid.push({min:[-3.45,1.6,side*3.04-.45],max:[-2.55,3.15,side*3.04+.45]});work.push({min:[-4.25,1.7,side>0?1.65:-3.3],max:[-2.35,5.7,side>0?3.3:-1.65]});}}
+ if(isDeepwell(design)){
+  for(const [x,y,z,r] of [[...cranePivotLocal(design,1),.35],[...craneControlLocal(design,1),.24]])
+   solid.push({min:[x-r,1.7,z-r],max:[x+r,y+.12,z+r]});
+ }
  if(rotary){
   solid.push({min:[-.78,1.7,-.78],max:[.78,5.1,.78]},{min:[.64,1.7,1.19],max:[1.06,3.05,1.65]});
   work.push({min:[-4.25,1.7,-1.05],max:[2.05,99,1.1]});
@@ -28,6 +39,10 @@ function buildDeckHardware(design={}){const style=vesselStyle(design),solid=[],w
   solid.push({min:[-2.95,1.6,-1.56],max:[-.85,4,.65]});
  }
  for(const {x,z,l,w,h} of offshoreFittings(design))solid.push({min:[x-l/2,1.7,z-w/2],max:[x+l/2,1.7+h,z+w/2]});
+ if(isSkybridge(design)){
+  const {aft,fore,z,halfWidth}=SKYBRIDGE_TOWERS;
+  for(const side of [-1,1])solid.push({min:[aft,1.7,side*z-halfWidth],max:[fore,5.54,side*z+halfWidth]});
+ }
  const opening=waterOpening(design);
  if(opening){const [lo,hi,z]=opening;solid.push({min:[lo,1.6,-z],max:[hi,18,z]});}
  if(design.hullStyle==='ironline'){
@@ -49,11 +64,24 @@ function rackColumns(design){const key=layoutKey(design);if(columnCache.has(key)
  const fits=p=>{const box=potBounds(p);
  // Ironline's loading crane lifts vertically before crossing the portal; keep a clear transfer strip.
  if(design.hullStyle==='ironline'&&box.max[0]>-5.71&&box.min[0]<-4.99)return false;
- if(design.offshore&&profile&&box.max[0]>profile.cabin.aft-.06&&box.min[0]<profile.cabin.bow+.12&&box.min[2]<profile.cabin.z+profile.cabin.halfWidth+.12&&box.max[2]>profile.cabin.z-profile.cabin.halfWidth-.12)return false;
+ if(isSkybridge(design)){
+  const {aft,fore,z}=SKYBRIDGE_FEED;
+  if(box.max[0]>aft-.44&&box.min[0]<fore+.44&&box.max[2]>z-.47&&box.min[2]<z+.47)return false;
+  if(box.max[0]>SKYBRIDGE_TOWERS.fore-.12&&box.min[0]<-5.57&&box.max[2]>1.92&&box.min[2]<3.18)return false;
+ }
+ if(design.offshore&&profile&&box.max[1]>profile.cabin.floor-.17&&box.max[0]>profile.cabin.aft-.06&&box.min[0]<profile.cabin.bow+.12&&box.min[2]<profile.cabin.z+profile.cabin.halfWidth+.12&&box.max[2]>profile.cabin.z-profile.cabin.halfWidth-.12)return false;
  const width=Math.min(hullWidthAt(box.min[0]*deckSign(design),design),hullWidthAt(box.max[0]*deckSign(design),design));return !stations.some(({target:[x,z]})=>x>box.min[0]-.32&&x<box.max[0]+.32&&z>box.min[2]-.32&&z<box.max[2]+.32)&&Math.max(Math.abs(box.min[2]),Math.abs(box.max[2]))<width-.12&&!obstacles.some(b=>boxesOverlap(box,b));};
  const add=(x,z,raised=false)=>{const p={x,z,y:1.78+(.62+(raised?2.15:0))*sy,scale,raised};const footprint={...p,y:1.78+.62*sy};if(!fits(p)||!fits(footprint)||columns.some(c=>boxesOverlap(potBounds(c),potBounds(p))))return;columns.push(p);};
  // Close-spaced rows leave shoulder-width lanes; the central row uses supported walk-under racks.
- if(profile?.hullStyle==='fullcircle'){
+ if(isNightglass(design)){
+  // All normal stock is stowed under the roof, with no pot towers on the exposed bow.
+  for(let x=-7.65;x<4.2;x+=1.9*sx)for(const z of [-2.32,-1.19,.47,1.69,2.60])add(x,z);
+ } else if(isSkybridge(design)){
+  // Sheltered stacks on both sides of the feeder, with an open route to the tower door.
+  for(let x=-10.89;x<=-7.06;x+=1.9*sx)for(const z of [-1.42,1.42])add(x,z);
+  for(let x=-6.93;x<=-4.48;x+=1.9*sx)for(const z of [-2.7,-1.57,.79,2.69])add(x,z);
+  for(let x=.25;x<=7.62;x+=1.9*sx)for(const z of [-2.35,-1.15,1.17,2.38])add(x,z);
+ } else if(profile?.hullStyle==='fullcircle'){
   for(let x=-10.64;x<-4.45;x+=1.90*sx)for(const z of [-2.7,-.55,.55,2.7])add(x,z);
   for(let x=3.45;x<=5.31;x+=1.90*sx)for(const z of [-2.70,-.47,.47,2.70])add(x,z);
  } else if(profile){

@@ -1,6 +1,6 @@
-import {lookAt,multiply,perspective} from './math3d.mjs?v=0.18.121';
-import {bridgeHeights} from './deck-effects.mjs?v=0.18.121';
-import {fishingHullProfile,vesselExterior,workX} from './vessel-profile.mjs?v=0.18.121';
+import {lookAt,multiply,perspective} from './math3d.mjs?v=0.18.122';
+import {bridgeHeights} from './deck-effects.mjs?v=0.18.122';
+import {fishingHullProfile,isSkybridge,isNightglass,vesselExterior,workX} from './vessel-profile.mjs?v=0.18.122';
 
 export const DECK_MONITOR_WIDTH=320,DECK_MONITOR_HEIGHT=180;
 const interval=1000/20;
@@ -21,16 +21,20 @@ export function deckMonitorCamera(frame,design,side=0,view='deck',hullFrame=fram
  const hull=fishingHullProfile(design);
  if(view==='bow'){
   const bridge=vesselExterior(design),sill=bridge?bridgeHeights(bridge).sill:4.15;
-  const x=hull?Math.min(11.95,hull.cabin.bow+.48):design.forwardWork?11.2:7.48;
-  const y=hull?hull.cabin.sill+.80:sill+.84,z=hull?.cabin.z??-.24;
+  const x=isNightglass(design)?10.76:isSkybridge(design)?10.24:hull?Math.min(11.95,hull.cabin.bow+.48):design.forwardWork?11.2:7.48;
+  const y=isNightglass(design)?3.58:isSkybridge(design)?3.78:hull?hull.cabin.sill+.80:sill+.84,z=hull?.cabin.z??-.24;
   const eye=point(hullFrame,[x,y,z]),target=point(hullFrame,[x+20,y-3.1,z*.45]);
   return {eye,target,vp:multiply(projection,lookAt(eye,target,vector(hullFrame,[0,1,0])))};
  }
  if(hull){
-  const eye=point(frame,hull.camera.eye),gantry=hull.hullStyle==='ironline';
+  if(isNightglass(design)){
+   const eye=point(frame,hull.camera.eye),target=point(frame,hull.camera.target);
+   return {eye,target,vp:multiply(gantryProjection,lookAt(eye,target,vector(frame,[0,1,0])))};
+  }
+  const eye=point(frame,hull.camera.eye),wide=hull.hullStyle==='ironline'||isSkybridge(design);
   // The working load passes above the portal while crew and the winch stay in the lower half of the feed.
-  const target=point(frame,[hull.camera.target[0],hull.camera.target[1]+(gantry?1.3:0),workingSide(hull.camera.target[2],side)]);
-  return {eye,target,vp:multiply(gantry?gantryProjection:projection,lookAt(eye,target,vector(frame,[0,1,0])))};
+  const target=point(frame,[hull.camera.target[0],hull.camera.target[1]+(hull.hullStyle==='ironline'?1.3:0),workingSide(hull.camera.target[2],side)]);
+  return {eye,target,vp:multiply(wide?gantryProjection:projection,lookAt(eye,target,vector(frame,[0,1,0])))};
  }
  const profile=vesselExterior(design),bridge=profile?bridgeHeights(profile):null;
  // Just outside the deck-facing bridge glass: the opaque exterior does not

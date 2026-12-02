@@ -1,5 +1,5 @@
-import {MORE_SPECIAL_CATCHES} from './special-catch-variants.mjs?v=0.18.121';
-import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.121';
+import {MORE_SPECIAL_CATCHES} from './special-catch-variants.mjs?v=0.18.122';
+import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.122';
 // Saved money/prices remain in legacy SEK units. Fixed game conversion: 10 SEK = 1 USD.
 // Translation is applied at the presentation boundary; save data and simulation never change language.
 let language='en';
@@ -305,7 +305,7 @@ const sv={
  'Approaching the unloading berth':'Går in mot lossningskajen','Harbor crane unloading the hold':'Hamnkranen tömmer lastrummet','Aligning for the berth':'Riktar in båten mot kajen','Backing into the berth':'Backar in till kajen','Clearing the pier':'Går fri från bryggan','Repositioning clear of the pier':'Flyttar båten fri från bryggan','Securing mooring lines':'Förtöjer båten',
  'DOCKING / UNLOADING':'TILLÄGGNING / LOSSNING','HAULING':'HALAR','SETTING':'SÄTTER','NET WORK':'NÄTARBETE','SPACE · SET NEW POT':'SPACE · SÄTT NY TINA','SPACE · HAUL POT':'SPACE · HALA TINA',
  'SPACE · SET SALMON NET':'SPACE · SÄTT LAXNÄT','SPACE · RETRIEVE SALMON NET':'SPACE · TA UPP LAXNÄT','SALMON NET':'LAXNÄT','H SOAK':'TIM I VATTNET','NEAREST':'NÄRMASTE','BUOY':'BOJ','APPROACH':'NÄRMA DIG','WORKING AREA':'ARBETSOMRÅDE',
- 'Rigging pot':'Riggar tinan','Swinging crane outboard':'Svänger ut kranen','Lowering pot':'Sänker tinan','Hoisting pot':'Lyfter tinan','Swinging over the deck':'Svänger in över däcket','Emptying and sorting':'Tömmer och sorterar','Stowing pot':'Ställer undan tinan','Throwing hook toward buoy':'Kastar kroken mot bojen','Retrieving buoy to hauler':'Drar bojen till halaren',
+ 'Rigging pot':'Riggar tinan','Raising pot on the bow lift':'Lyfter tinan till fördäcket','Lowering pot into covered storage':'Sänker tinan till den täckta stuvningen','Feeding next pot from under the bridge':'Matar fram nästa tina under hytten','Stowing pot beneath the bridge':'Ställer undan tinan under hytten','Swinging over the working well':'Svänger kranen över brunnen','Lowering through the working well':'Sänker tinan genom brunnen','Swinging crane outboard':'Svänger ut kranen','Lowering pot':'Sänker tinan','Hoisting pot':'Lyfter tinan','Swinging over the deck':'Svänger in över däcket','Emptying and sorting':'Tömmer och sorterar','Stowing pot':'Ställer undan tinan','Throwing hook toward buoy':'Kastar kroken mot bojen','Retrieving buoy to hauler':'Drar bojen till halaren',
  'DUTCH HARBOR / SERVICE BERTH':'DUTCH HARBOR / SERVICEKAJ','Prepare for the next trip.':'Gör klart för nästa tur.','Dock to trade and unload.':'Lägg till för handel och lossning.','DOCK & UNLOAD CATCH':'LÄGG TILL & LOSSA FÅNGST',
  'REFUEL DIESEL':'TANKA DIESEL','REPAIR HULL':'REPARERA SKROV','FOUR EXTRA POTS':'FYRA EXTRA TINOR','ENGINE':'MOTOR','HOLD':'LASTRUM','Pots':'Tinor',
  'ST. PAUL DIESEL':'ST. PAUL DIESEL','REQUEST TOW':'BESTÄLL BOGSERING','REQUEST TOW · UP TO':'BESTÄLL BOGSERING · HÖGST','Start over':'Börja om','This replaces your saved season.':'Detta ersätter din sparade säsong.','START NEW SEASON':'STARTA NY SÄSONG',
@@ -484,7 +484,8 @@ Object.assign(sv,{
  'Backing away from the quay':'Backar ut från kajen',
  'Secured bow-first. Hold empty. Ready for service.':'Förtöjd med fören mot kajen. Tomt lastrum. Klar för service.',
  'alternating cranes halve the pot-setting cycle':'växelvisa kranar halverar tiden att sätta en tina',
- 'Ten sizes per vessel family. Prices include a commissioned, fueled hull.':'Tio storlekar per båtserie. Priset inkluderar en körklar, fulltankad båt.'
+ 'Ten sizes per vessel family. Prices include a commissioned, fueled hull.':'Tio storlekar per båtserie. Priset inkluderar en körklar, fulltankad båt.',
+ 'Most vessel families come in ten sizes. Prices include a commissioned, fueled hull.':'De flesta båtserier finns i tio storlekar. Priset inkluderar en körklar, fulltankad båt.'
 });
 const lookup=new Map(Object.entries(sv).map(([key,value])=>[key.toLowerCase(),value]));
 const escape=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');

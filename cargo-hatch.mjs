@@ -1,13 +1,15 @@
-import {deckSign,workX} from './vessel-profile.mjs?v=0.18.121';
+import {deckSign,isNightglass,NIGHTGLASS_HATCH,workX} from './vessel-profile.mjs?v=0.18.122';
 
 // Normalized model coordinates. The leaf runs inside the deck, never above it.
 export const HATCH_Z=-.5,HATCH_HALF=.9,HATCH_DECK_Y=1.7,HATCH_LEAF_Y=1.635,HATCH_LEAF_SIZE=1.836,HATCH_TRAVEL=1.86;
+export const cargoHatchLocal=design=>isNightglass(design)?NIGHTGLASS_HATCH:{x:workX(design,-1.9),z:HATCH_Z};
 export function cargoHatchAperture(design){
- const x=deckSign(design)*workX(design,-1.9);
- return {minX:x-HATCH_HALF,maxX:x+HATCH_HALF,minZ:HATCH_Z-HATCH_HALF,maxZ:HATCH_Z+HATCH_HALF,deckY:HATCH_DECK_Y};
+ const {x:localX,z}=cargoHatchLocal(design),x=deckSign(design)*localX;
+ return {minX:x-HATCH_HALF,maxX:x+HATCH_HALF,minZ:z-HATCH_HALF,maxZ:z+HATCH_HALF,deckY:HATCH_DECK_Y};
 }
 export function cargoHatchPosition(design,opening=0){
- return [workX(design,-1.9),HATCH_LEAF_Y,HATCH_Z+Math.max(0,Math.min(1,opening))*HATCH_TRAVEL];
+ const {x,z}=cargoHatchLocal(design);
+ return [x,HATCH_LEAF_Y,z+Math.max(0,Math.min(1,opening))*HATCH_TRAVEL];
 }
 function ease(t){const u=Math.max(0,Math.min(1,t));return u*u*(3-2*u);}
 export function cargoHatchTravel(t,start,ready,hold,stop){

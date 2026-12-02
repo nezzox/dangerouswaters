@@ -1,9 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {SKILLS,PARTS,BOATS,boatById} from '../catalog.mjs';
-import {ensureCareer,buyItem,vesselStats,takeLoan,settleLanding,buyBoat,tradeValue} from '../career.mjs';
+import {SKILLS,PARTS,BOATS,SHOP_BOATS,boatById} from '../catalog.mjs';
+import {ensureCareer,buyItem,vesselStats,takeLoan,settleLanding,buyBoat,tradeValue,commissionFleetVessel} from '../career.mjs';
 import {createGame} from '../simulation.mjs';
-test('catalogs contain 104 skills including intelligent automation and full retrieval, 105 parts and 230 boats',()=>{for(const items of [SKILLS,PARTS,BOATS]){const count=items===SKILLS?104:items===BOATS?230:105;assert.equal(items.length,count);assert.equal(new Set(items.map(x=>x.id)).size,count);assert(items.every(x=>x.price>0&&x.description));}assert(BOATS.some(x=>x.salmon&&x.hauler==='both'));assert(BOATS.some(x=>x.deckSign===-1&&x.hauler==='starboard'));assert(BOATS.every(x=>x.hauler!=='stern'));});
+test('catalogs contain 104 skills including intelligent automation and full retrieval, 105 parts and 232 boats',()=>{for(const items of [SKILLS,PARTS,BOATS]){const count=items===SKILLS?104:items===BOATS?232:105;assert.equal(items.length,count);assert.equal(new Set(items.map(x=>x.id)).size,count);assert(items.every(x=>x.price>0&&x.description));}assert(BOATS.some(x=>x.salmon&&x.hauler==='both'));assert(BOATS.some(x=>x.deckSign===-1&&x.hauler==='starboard'));assert(BOATS.every(x=>x.hauler!=='stern'));});
 test('purchases require harbor, funds and prior rank; upgrades affect stats',()=>{const s=createGame();ensureCareer(s);s.money=1e7;const item=SKILLS.find(x=>x.key==='work'&&x.rank===1),next=SKILLS.find(x=>x.key==='work'&&x.rank===2);assert(!buyItem(s,'skills',next.id).ok);const before=vesselStats(s);assert(buyItem(s,'skills',item.id).ok);assert(vesselStats(s).work>before.work);assert(!buyItem(s,'skills',item.id).ok);s.x=1000;assert(!buyItem(s,'parts',PARTS[0].id).ok);});
 test('loans preserve accounting and automatically repay only from receipts',()=>{const s=createGame();ensureCareer(s);s.money=-500;assert(takeLoan(s,10000).ok);assert.equal(s.money,9500);assert.equal(s.career.debt,11000);const receipt=settleLanding(s,10000);assert.equal(receipt.repaid,1500);assert.equal(s.career.debt,9500);assert.equal(s.money,18000);assert(!takeLoan(s,Infinity).ok);});
 test('boat purchase requires explicit disposal and transfers old hull equipment to hired captain',()=>{const s=createGame();ensureCareer(s);s.money=1e8;buyItem(s,'parts',PARTS[0].id);const parts={...s.career.parts};assert(!buyBoat(s,BOATS[0].id,'invalid').ok);assert(buyBoat(s,BOATS.find(b=>b.salmon).id,'captain').ok);assert.equal(s.career.fleet.length,1);assert.deepEqual(s.career.fleet[0].parts,parts);assert.deepEqual(s.career.parts,{});assert(vesselStats(s).salmon);});
@@ -42,4 +42,39 @@ test('a cheaper hull can still cost money if its price is above the 65% trade-in
  const due=next.price-Math.round(boatById(old.id).price*.65);
  s.money=due-1;assert(!buyBoat(s,next.id,'sell').ok);assert.equal(s.money,due-1);
  s.money=due;const r=buyBoat(s,next.id,'sell');assert(r.ok);assert.equal(s.money,0);assert(!r.message.includes('Trade-in credit'));
+});
+
+test('retired offshore models cannot be purchased but remain in existing saves',async()=>{
+ const {restoreSeason,seasonJSON}=await import('../saves.mjs');
+ const retired=BOATS.filter(b=>['stormbreaker','harborhand'].includes(b.hullStyle));
+ assert.equal(retired.length,20);
+ assert.equal(SHOP_BOATS.length,BOATS.length-retired.length);
+ for(const boat of retired){
+  assert(!SHOP_BOATS.includes(boat));
+  assert.equal(boatById(boat.id),boat);
+  const s=createGame();s.money=1e9;
+  for(const mode of ['sell','keep','captain','dispatch']){
+   const balance=s.money;
+   assert(!buyBoat(s,boat.id,mode).ok);
+   assert.equal(s.money,balance);
+   assert.equal(s.career.fleet.length,0);
+   assert.equal(s.career.storedBoats.length,0);
+   assert.equal(s.career.boat,'nordvind');
+  }
+  const vessel={boat:boat.id,deck:boat.pots,capacity:boat.capacity,fuel:boat.tank,hull:100,parts:{lights:1}};
+  s.career.boat=boat.id;Object.assign(s,{capacity:boat.capacity,deck:boat.pots,fuel:boat.tank});
+  commissionFleetVessel(s,vessel);
+  s.career.storedBoats.push({...vessel,id:'stored-qa'});
+  const loaded=restoreSeason(JSON.parse(seasonJSON(s)));
+  assert(loaded,boat.name+' save must load');
+  assert.equal(vesselStats(loaded).id,boat.id);
+  for(const item of [loaded.career.fleet[0],loaded.career.storedBoats[0]]){
+   assert.equal(item.boat,boat.id);
+   assert.equal(item.parts.lights,1);
+  }
+ }
+ const invalid=createGame();invalid.capacity=0;
+ assert.equal(restoreSeason(JSON.parse(seasonJSON(invalid))),null);
+ const available=createGame();available.money=1e9;
+ assert(buyBoat(available,SHOP_BOATS[0].id,'dispatch').ok);
 });

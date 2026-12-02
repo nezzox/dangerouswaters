@@ -1,10 +1,21 @@
-import {hasDualCranes,hasRotaryCrane,workingCraneSide} from './crane-style.mjs?v=0.18.121';
-import {workX} from './vessel-profile.mjs?v=0.18.121';
+import {craneControlLocal,hasDualCranes,hasRotaryCrane,isDeepwell,workingCraneSide} from './crane-style.mjs?v=0.18.122';
+import {isNightglass,workX} from './vessel-profile.mjs?v=0.18.122';
 export function crewStations(design={},job={}){const stern=design.hauler==='stern',side=workingCraneSide(design.hauler,job.side);
  const stations=[{task:'crane',target:stern?[-7.15,2.55]:[-2.3,side*2.1],face:stern?[-8.1,1.6]:[-1.7,side*2.1]}, {task:job.kind?.startsWith('net')?'net':'winch',target:job.kind?.startsWith('net')?[-7.75,.85]:stern?[-10,1.15]:[-3.8,side*2.65],face:job.kind?.startsWith('net')?[-7.75,-1]:stern?[-10,0]:[-3,side*2.7]}, {task:'lash',target:[-4,1.25],face:[-4,0]}];
  if(hasRotaryCrane(design)){
   stations[0]={task:'crane',target:[1.38,1.42],face:[.85,1.42]};
   stations[2]={task:'lash',target:[-3.78,-.05],face:[-3.5,-.05]};
+ }
+ if(isNightglass(design)){
+  stations[0]={task:'crane',target:[6.14,1.88],face:[6.72,1.80]};
+  stations[1]={task:'winch',target:[8.19,1.62],face:[8.38,2.76]};
+  stations[2]={task:'lash',target:[9.79,.58],face:[8.61,-.88]};
+ }
+ if(isDeepwell(design)){
+  const [x,,z]=craneControlLocal(design,side);
+  stations[0]={task:'crane',target:[x+.53,z-.33],face:[x,z]};
+  stations[1]={task:'winch',target:[-3.23,2.3],face:[-3,3.04]};
+  stations[2]={task:'lash',target:[-4.1,-1.45],face:[-5.0,-.8]};
  }
  if(hasDualCranes(design)&&job.kind==='deploy'){
   for(const [i,operator] of [1,-1].entries())stations[i]={task:operator===side?'crane':'watch',target:[-2.3,operator*2.1],face:[-1.7,operator*2.1]};

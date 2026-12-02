@@ -1,8 +1,8 @@
-import {createWeatherMusic} from './weather-music.mjs?v=0.18.121';
-import {deckDamageMix,haulEffects} from './deck-effects.mjs?v=0.18.121';
-import {haulerRunning} from './line-hauler.mjs?v=0.18.121';
-import {replacementPose} from './man-overboard.mjs?v=0.18.121';
-import {seaFogStrength} from './maritime-fog.mjs?v=0.18.121';
+import {createWeatherMusic} from './weather-music.mjs?v=0.18.122';
+import {deckDamageMix,haulEffects} from './deck-effects.mjs?v=0.18.122';
+import {haulerRunning} from './line-hauler.mjs?v=0.18.122';
+import {replacementPose} from './man-overboard.mjs?v=0.18.122';
+import {seaFogStrength} from './maritime-fog.mjs?v=0.18.122';
 export function rivalSoundMix(state,weather){
  const boat=state.rivalVessel;
  if(!boat||state.paused)return {rumble:0,detail:0,pan:0};
@@ -15,6 +15,19 @@ export function rivalSoundMix(state,weather){
 export const rivalAudibility=(state,weather)=>rivalSoundMix(state,weather).rumble;
 // Procedural Web Audio: music and effects have independent gain before the limiter.
 export function ambientMix(state,weather,enabled=true){const near=Math.max(0,1-Math.hypot(state.x-160,state.y-80)/1800),drive=Math.min(1,Math.abs(state.throttle||0)),on=enabled&&!state.paused?1:0;return{engine:on*(.065+drive*.075)*(state.electricDrive?.18:1),wind:on*Math.min(.20,.035+weather.wind*.0035),sea:on*Math.min(.19,.045+weather.waves*.025),rain:on*Math.min(.12,Math.max(0,weather.rain||0)*.10),harbor:on*near*.035,creak:on*Math.min(.045,weather.waves*.007),near};}
+// Nightglass's oversized twin stacks take the edge off the diesel harmonics.
+export function engineVoice(state,time,wear=deckDamageMix(state).engine){
+ const load=Math.min(1,Math.abs(state.throttle||0));
+ const surge=wear*load*(Math.sin(time*12.7)*.30+Math.sin(time*27.3)*.10);
+ const v12=!state.electricDrive&&state.career?.boat==='boat-25-1';
+ const pulse=v12?.82+.045*Math.sin(time*(11+load*9))+.025*Math.sin(time*(16+load*11)):1;
+ return {
+  motorHz:(state.electricDrive?90+load*180:v12?25+load*24:28+load*30)*(1+surge*.52),
+  bassHz:(v12?20+load*16:14+load*15)*(1+surge*.75),
+  cutoff:v12?92+load*38:180,
+  motorGain:pulse*(1+surge),bassGain:(v12?.66:.55)*(1-surge*.67)
+ };
+}
 export function createSoundscape(Context=globalThis.AudioContext){const ac=new Context(),master=ac.createGain(),limiter=ac.createDynamicsCompressor();let volume=1,musicVolume=1,music=null;master.gain.value=.8;limiter.threshold.value=-14;limiter.knee.value=18;limiter.ratio.value=5;master.connect(limiter).connect(ac.destination);
  const source=(type,frequency,cutoff,out=master)=>{const osc=ac.createOscillator(),filter=ac.createBiquadFilter(),gain=ac.createGain();osc.type=type;osc.frequency.value=frequency;filter.type='lowpass';filter.frequency.value=cutoff;gain.gain.value=0;osc.connect(filter).connect(gain).connect(out);osc.start();return{osc,gain,filter};};
  const rivalStereo=ac.createStereoPanner?.();rivalStereo?.connect(master);
@@ -35,10 +48,10 @@ export function createSoundscape(Context=globalThis.AudioContext){const ac=new C
  let nextBird=ac.currentTime+10,nextCreak=ac.currentTime+5,nextHorn=ac.currentTime+50,muted=true,previousHaul=null,impactPlayed=false,lastBowImpact=0;
  const tone=(frequency,end,volume,duration,type='sine')=>{const osc=ac.createOscillator(),gain=ac.createGain();osc.type=type;osc.frequency.setValueAtTime(frequency,ac.currentTime);osc.frequency.exponentialRampToValueAtTime(end,ac.currentTime+duration);gain.gain.setValueAtTime(0,ac.currentTime);gain.gain.linearRampToValueAtTime(volume,ac.currentTime+Math.min(.08,duration*.21));gain.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+duration);osc.connect(gain).connect(master);osc.start();osc.stop(ac.currentTime+duration+.05);};
  return{ac,updateMusic(weather,enabled){if(enabled)music??=createWeatherMusic(ac,limiter);music?.update(weather,enabled,musicVolume);},greet(){tone(104,100,.10,1.6,'triangle');tone(156,151,.04,1.55);},setVolume(value){volume=Math.max(0,Math.min(1,Number.isFinite(value)?value:1));master.gain.setTargetAtTime(muted?0:.8*volume,ac.currentTime,.08);},setMusicVolume(value){musicVolume=Math.max(0,Math.min(1,Number.isFinite(value)?value:1));},resume:()=>ac.resume(),update(state,weather,enabled,bowImpact){const mix=ambientMix(state,weather,enabled),now=ac.currentTime;master.gain.setTargetAtTime(enabled&&!state.paused?.8*volume:0,now,.18);muted=!enabled||state.paused;const set=(param,v)=>param.setTargetAtTime(v,now,.45);
- const damage=deckDamageMix(state),drive=Math.min(1,Math.abs(state.throttle||0)),surge=damage.engine*drive*(Math.sin(now*12.7)*.30+Math.sin(now*27.3)*.10);
- set(motor.gain.gain,mix.engine*(1+surge));set(diesel.gain.gain,mix.engine*.55*(1-surge*.67));
- set(motor.osc.frequency,(state.electricDrive?90+drive*180:28+drive*30)*(1+surge*.52));
- set(diesel.osc.frequency,(14+drive*15)*(1+surge*.75));
+ const damage=deckDamageMix(state),voice=engineVoice(state,now,damage.engine);
+ set(motor.gain.gain,mix.engine*voice.motorGain);set(diesel.gain.gain,mix.engine*voice.bassGain);
+ set(motor.osc.frequency,voice.motorHz);set(diesel.osc.frequency,voice.bassHz);
+ set(motor.filter.frequency,voice.cutoff);
  const rival=rivalSoundMix(state,weather),heard=enabled?rival.rumble:0,load=state.rivalVessel?.throttle||0,pulse=.55+.45*Math.sin(now*30.7)*Math.sin(now*41);
  if(rivalStereo)set(rivalStereo.pan,rival.pan);
  set(rivalEngine.filter.frequency,78+132*rival.detail);

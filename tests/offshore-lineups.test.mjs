@@ -13,10 +13,10 @@ import {insideHullWater,hullWaterKind} from '../deck-water.mjs';
 import {tickStormSystems} from '../storm-systems.mjs';
 
 const boats=BOATS.filter(b=>b.offshore);
-test('all six families fit the complete inventory and each crew station accessible at full load',()=>{
- assert.equal(boats.length,60);
- assert.deepEqual([...new Set(boats.map(hullWaterKind))],[6,7,8,9,10,11]);
- for(const style of OFFSHORE_HULL_STYLES)assert.equal(boats.filter(b=>b.hullStyle===style).length,10,style);
+test('all offshore hulls fit the complete inventory and each crew station accessible at full load',()=>{
+ assert.equal(boats.length,62);
+ assert.deepEqual([...new Set(boats.map(hullWaterKind))],[6,7,8,9,10,11,12,13]);
+ for(const style of OFFSHORE_HULL_STYLES)assert.equal(boats.filter(b=>b.hullStyle===style).length,['skybridge','nightglass'].includes(style)?1:10,style);
  for(const b of boats){
   const count=b.pots?b.pots+32:0,cabin=crewCabin(b);
   assert.equal(rackPositions(count,b).length,count,b.name);

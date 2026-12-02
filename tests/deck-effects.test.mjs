@@ -13,7 +13,7 @@ test('lamp origins are attached to emitter lenses on every catalog geometry',()=
   for(const l of lamps){
    const origin=l.origin.map((v,i)=>i===0?v*deckSign(b):v);
    assert(emitter.some(p=>Math.hypot(...p.map((v,i)=>v-origin[i]))<.032),b.name+' glow detached from lens');
-   if(l.deck){assert(l.direction[1]<-.4);assert(l.origin[0]<l.attachment[0]||b.forwardWork);}
+   if(l.deck){assert(l.direction[1]<-.4);assert(['skybridge','nightglass'].includes(b.hullStyle)?l.origin[0]>l.attachment[0]:l.origin[0]<l.attachment[0]||b.forwardWork);}
   }
  }
 });
