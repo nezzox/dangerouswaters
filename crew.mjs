@@ -1,9 +1,9 @@
-import {rackFootprints,potBounds} from './vessel-style.mjs?v=0.18.119';
-import {fishingHullProfile,workX} from './vessel-profile.mjs?v=0.18.119';
-import {hasDualCranes} from './crane-style.mjs?v=0.18.119';
-import {crewStations,crewAction} from './crew-stations.mjs?v=0.18.119';
-import {haulerRunning} from './line-hauler.mjs?v=0.18.119';
-import {walkableDeck,routeOnDeck,canStand,clearSegment,CREW_SPACING,crewCabin} from './deck-layout.mjs?v=0.18.119';
+import {rackFootprints,potBounds} from './vessel-style.mjs?v=0.18.120';
+import {fishingHullProfile,workX} from './vessel-profile.mjs?v=0.18.120';
+import {hasDualCranes,hasRotaryCrane} from './crane-style.mjs?v=0.18.120';
+import {crewStations,crewAction} from './crew-stations.mjs?v=0.18.120';
+import {haulerRunning} from './line-hauler.mjs?v=0.18.120';
+import {walkableDeck,routeOnDeck,canStand,clearSegment,CREW_SPACING,crewCabin} from './deck-layout.mjs?v=0.18.120';
 const jobs={
  secure:{label:'Lashing pots to transport racks',duration:12,targets:[]},
  undock:{label:'Letting go mooring lines',duration:30,targets:[[-10.8,2.8],[-3.8,2.8],[-.45,1.1]]},
@@ -24,11 +24,11 @@ function syncLayout(crew,options){
  const key=[design.id,design.hullStyle,count].join('/');
  if(crew.layoutKey===key)return;
  const newHull=crew.design?.id!==design.id||crew.design?.hullStyle!==design.hullStyle;
- const ready=hasDualCranes(design)&&newHull?crewStations(design,{kind:'deploy'}):null;
+ const ready=(hasDualCranes(design)||hasRotaryCrane(design))&&newHull?crewStations(design,{kind:'deploy'}):null;
  crew.layoutKey=key;crew.design=design;crew.pots=count;
  for(const m of crew.members){
   if(newHull){
-   const station=ready&&m.role<2?ready[m.role]:null;
+   const station=ready&&m.role<(hasRotaryCrane(design)?1:2)?ready[m.role]:null;
    m.home=station?.target||homes[m.role];
    // A new hull has its own watch: stage the two operators beside their own
    // controls rather than making them cross loaded racks during the first lift.
@@ -123,12 +123,14 @@ function tick(crew,dt,waves,options){
     assign(crew,m,station,true);
    }
   }
-  if(!crew.job&&!m.sick){
+  // The rotary cabin has a dedicated crane watch at its fixed console.
+  const craneWatch=hasRotaryCrane(crew.design)&&m.role===0;
+  if(!crew.job&&!m.sick&&!craneWatch){
    if(m.hidden&&m.resting&&m.restUntil>0&&crew.elapsed>=m.restUntil){m.exiting=true;m.resting=false;assign(crew,m,m.home);}
    if(cruising&&crew.cruise>m.nextRest&&!m.resting&&!m.hidden&&crew.members.filter(p=>p.resting).length<2&&!crew.members.some(p=>p.exiting||(p.resting&&!p.hidden))){m.resting=true;m.restUntil=0;m.nextRest=crew.cruise+120+m.role*19;assign(crew,m,[cabin.insideX,cabin.z]);}
    if(!m.resting&&!m.hidden&&!m.route.length){m.idle+=dt;if(m.idle>10+m.role*3){m.idle=0;m.patrol++;const stops=[[-9.5,1.5],[-4,2.5],[cabin.faceX-.35,profile?cabin.z-.3:1.1],m.home];assign(crew,m,stops[(m.patrol+m.role)%stops.length],true);}}
   }
-  if(!crew.job&&crew.rough>=crew.nextSick&&!crew.members.some(p=>p.sick)&&!m.hidden&&!m.resting&&m.role===crew.sickCount%3){m.sick='walking';crew.sickCount++;crew.nextSick=crew.rough+240+m.role*31;assign(crew,m,sickTarget);}
+  if(!craneWatch&&!crew.job&&crew.rough>=crew.nextSick&&!crew.members.some(p=>p.sick)&&!m.hidden&&!m.resting&&m.role===crew.sickCount%3){m.sick='walking';crew.sickCount++;crew.nextSick=crew.rough+240+m.role*31;assign(crew,m,sickTarget);}
   if(m.sick==='retching'){m.sickTime+=dt;m.heading=Math.PI/2;if(m.sickTime>=7){m.sick=null;m.sickTime=0;assign(crew,m,m.home);}}
   if(!m.route.length&&m.target&&Math.hypot(m.x-m.target[0],m.z-m.target[1])>.25){m.blocked+=dt;if(m.blocked>.65)assign(crew,m,m.target,true);}
   m.moving=false;const targetPace=m.route.length?Math.min(pace,Math.max(.35,Math.hypot(m.route.at(-1)[0]-m.x,m.route.at(-1)[1]-m.z)*2.5)):0;m.velocity+=(targetPace-m.velocity)*(1-Math.exp(-dt*6));let budget=m.velocity*dt;

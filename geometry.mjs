@@ -1,12 +1,12 @@
-import {cargoHatchAperture,HATCH_Z,HATCH_HALF,HATCH_DECK_Y,HATCH_LEAF_SIZE,HATCH_TRAVEL} from './cargo-hatch.mjs?v=0.18.119';
-import {deckSign,hullPaint,vesselExterior,workX,HIGHWATER_SEARCHLIGHT,fishingHullProfile,CATAMARAN_HULL_STATIONS,offshoreFittings,waterOpening,LANDING_RAMP_HALF_WIDTH,LANDING_RAMP_HINGE} from './vessel-profile.mjs?v=0.18.119';
-import {bridgeHeights,exhaustOutlets,workLights} from './deck-effects.mjs?v=0.18.119';
-import {craneColor} from './crane-style.mjs?v=0.18.119';
-import {crewStations} from './crew-stations.mjs?v=0.18.119';
-import {canStand} from './deck-layout.mjs?v=0.18.119';
-import {lineHaulerMounts} from './line-hauler.mjs?v=0.18.119';
-import {vesselStyle,rackPositions,rackFrames,gantryPlacement} from './vessel-style.mjs?v=0.18.119';
-import {HULL_STATIONS,hullWidthAt,splineStation} from './fenders.mjs?v=0.18.119';
+import {cargoHatchAperture,HATCH_Z,HATCH_HALF,HATCH_DECK_Y,HATCH_LEAF_SIZE,HATCH_TRAVEL} from './cargo-hatch.mjs?v=0.18.120';
+import {deckSign,hullPaint,vesselExterior,workX,HIGHWATER_SEARCHLIGHT,fishingHullProfile,CATAMARAN_HULL_STATIONS,offshoreFittings,waterOpening,FULL_CIRCLE_CABIN_OUTLINE,LANDING_RAMP_HALF_WIDTH,LANDING_RAMP_HINGE} from './vessel-profile.mjs?v=0.18.120';
+import {bridgeHeights,exhaustOutlets,workLights} from './deck-effects.mjs?v=0.18.120';
+import {craneColor} from './crane-style.mjs?v=0.18.120';
+import {crewStations} from './crew-stations.mjs?v=0.18.120';
+import {canStand} from './deck-layout.mjs?v=0.18.120';
+import {lineHaulerMounts} from './line-hauler.mjs?v=0.18.120';
+import {vesselStyle,rackPositions,rackFrames,gantryPlacement} from './vessel-style.mjs?v=0.18.120';
+import {HULL_STATIONS,hullWidthAt,splineStation} from './fenders.mjs?v=0.18.120';
 const steel=[.19,.24,.25],paint=[.68,.7,.64],dark=[.045,.08,.1],glass=[.055,.13,.17],brass=[.43,.31,.13],orange=[.72,.29,.065];
 export function geometry(){const data=[];
  function tri(a,b,c,color,rough=.6,emit=0){const u=b.map((x,i)=>x-a[i]),v=c.map((x,i)=>x-a[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],len=Math.hypot(...n);if(len<1e-8)return;for(const p of [a,b,c])data.push(...p,...n.map(x=>x/len),...color,rough,emit);}
@@ -334,7 +334,7 @@ function buildFishingCabin(g,design,profile){
  for(const side of [-1,1])box(aft-.065,2.83,doorZ+side*.56,.13,2.22,.075,trim,.55);
  box(aft-.065,3.97,doorZ,.13,.105,1.19,trim,.6);
  box(aft-.075,1.745,doorZ,.56,.09,1.14,steel,.77);
- const lower=[ [aft,lo],[bow-bevel,lo],[bow,lo+bevel],[bow,hi-bevel],[bow-bevel,hi],[aft,hi] ];
+ const fullBow=hullStyle==='fullcircle',lower=fullBow?FULL_CIRCLE_CABIN_OUTLINE:[ [aft,lo],[bow-bevel,lo],[bow,lo+bevel],[bow,hi-bevel],[bow-bevel,hi],[aft,hi] ];
  const upper=lower.map(([x,zz])=>[x===aft?aft+.14:x-.30,z+(zz-z)*.93]);
  const point=([x,z],y)=>[x,y,z];
  for(let i=0;i<lower.length;i++){
@@ -343,7 +343,7 @@ function buildFishingCabin(g,design,profile){
   if(!rear)quad(point(a,1.7),point(a,sill),point(b,sill),point(b,1.7),house,.55);
   else if(bottom>3.96)box(aft+.08,(bottom+3.96)/2,z,.16,bottom-3.96,halfWidth*2,house,.55);
   quad(point(a,bottom),point(d,top),point(c,top),point(b,bottom),house,.51);
-  const panels=i===0||i===4?4:i===2?hullStyle==='island'?3:5:rear?3:1;
+  const panels=fullBow?(rear?5:[0,1,7,8].includes(i)?2:1):i===0||i===4?4:i===2?hullStyle==='island'?3:5:rear?3:1;
   const dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
   const interp=(v,w,t)=>v+(w-v)*t;
   const pane=(u,v)=>[interp(interp(a[0],b[0],u),interp(d[0],c[0],u),v)+.026*dz/length,interp(bottom,top,v),interp(interp(a[1],b[1],u),interp(d[1],c[1],u),v)-.026*dx/length];
@@ -354,7 +354,7 @@ function buildFishingCabin(g,design,profile){
    if(i===2)tube(pane((l+r)*.5,.18),pane(r-.025,.58),.014,dark,5);
   }
  }
- const rim=upper.map(([x,zz])=>[x+(x<(aft+bow)/2?-.20:.20),z+(zz-z)*1.11]);
+ const rim=upper.map(([x,zz])=>[x+(x<(aft+bow)/2?-.20:.20),z+(zz-z)*(fullBow?1.035:1.11)]);
  for(let i=0;i<rim.length;i++){
   const j=(i+1)%rim.length;
   quad(point(rim[i],top),point(rim[i],roof),point(rim[j],roof),point(rim[j],top),trim,.51);
@@ -667,7 +667,6 @@ export function buildVessel(potCount=8,design={}){const orange=craneColor(design
   box(x,1.712,HATCH_Z,.073,.028,1.96,[.43,.45,.37]);
   box(hatchX,1.712,z,1.8,.028,.073,[.43,.45,.37]);
  }
- box(workX(design,-1.5),2.2,-2.3,.9,.9,.8,[.29,.3,.27]);tube([workX(design,-1.5),2.65,-2.8],[workX(design,-1.5),2.65,-1.8],.26,steel,12);
  if(!exterior?.electric){
   const winchZ=fitted?.hullStyle==='landing'?2.63:0;
   box(10,2.1,winchZ,.9,.5,1.1,steel);

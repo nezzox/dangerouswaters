@@ -1,6 +1,21 @@
 // Published history. Add each new release here alongside release-notes.json.
 export const releases=[
  {
+  "version": "0.18.120",
+  "notes": {
+   "en": [
+    "After a pot is deployed, the crane takes up the line and folds smoothly back to its parked position without changing the pot cycle.",
+    "Full Circle has a bow-filling wheelhouse and a crane operator at the controls from the first lift. Removed the decorative deck drum from all ships.",
+    "Steel and decks have a softer sheen, and damp concrete picks up quay lights at Dutch Harbor and St. Matthew."
+   ],
+   "sv": [
+    "När en tina släpps drar kranen upp linan och fälls mjukt tillbaka utan att arbetstakten ändras.",
+    "Full Circle får en hytt som fyller fören och en kranförare vid reglagen från första lyftet. Den dekorativa däckstrumman är borttagen på alla skepp.",
+    "Metall och däck får mer glans. Blöt betong fångar kajlampornas sken i Dutch Harbor och St. Matthew."
+   ]
+  }
+ },
+ {
   "version": "0.18.119",
   "notes": {
    "en": [

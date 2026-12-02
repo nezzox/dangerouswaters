@@ -1,5 +1,5 @@
-import {hullWaterGLSL} from './deck-water.mjs?v=0.18.119';
-import {seaHeightGLSL} from './sea-spectrum.mjs?v=0.18.119';
+import {hullWaterGLSL} from './deck-water.mjs?v=0.18.120';
+import {seaHeightGLSL} from './sea-spectrum.mjs?v=0.18.120';
 // Shared atmosphere and ocean functions keep lighting and reflections consistent.
 export const common=`
 precision highp float;precision highp int;
@@ -38,7 +38,7 @@ vec3 lamps(vec3 p,vec3 n,vec3 view,bool volume,bool water){
  }
  return sum;
 }
-vec3 directLamps(vec3 p,vec3 n,vec3 view){
+vec3 directLamps(vec3 p,vec3 n,vec3 view,float wetPavement){
  vec3 lighting=lamps(shipLocal(p),normalize(boatAxes(n)),normalize(boatAxes(view)),false,false)*(1.-uDaylight*.93);
  float night=1.-smoothstep(.08,.72,uDaylight);
  if(uQuayLights[0].z>0.&&night>.001)for(int i=0;i<6;i++){
@@ -51,9 +51,15 @@ vec3 directLamps(vec3 p,vec3 n,vec3 view){
   float energy=aim/(1.+d2*.029)*night;
   float spec=pow(max(0.,dot(n,normalize(view+l))),30.);
   lighting+=vec3(1.,.63,.32)*energy*(5.8*max(0.,dot(n,l))+8.5*spec);
+  if(wetPavement>.001){
+   // The reflected direction draws a broken, stretched highlight instead of painting a glow on the ground.
+   float mirror=max(0.,dot(reflect(-l,n),view));
+   lighting+=vec3(1.,.63,.32)*energy*wetPavement*(15.*pow(mirror,35.)+4.*pow(mirror,11.));
+  }
  }
  return lighting;
 }
+vec3 directLamps(vec3 p,vec3 n,vec3 view){return directLamps(p,n,view,0.);}
 vec3 waterLamps(vec3 p,vec3 n,vec3 view){return lamps(shipLocal(p),normalize(boatAxes(n)),normalize(boatAxes(view)),false,true)*(1.-uDaylight*.995);}
 vec3 remoteBeams(vec3 p){
  float night=max(1.-smoothstep(.08,.65,uDaylight),uSeaFog*.35);
@@ -240,15 +246,29 @@ void main(){if(uReflectionPass>.5&&vWorld.y<.04)discard;
   height=(grit-.5)*.023+(tufts-.5)*.024;rough=.96;
  }else if(uKind>3.1){height=grain*.001;rough=max(.58,rough);base*=.91+grain*.1;}
  base=mix(base,vec3(.23,.085,.032),rust);base*=1.-seam*.22;
- float deckWet=((uKind>.5&&uKind<1.5&&vLocal.y<2.1&&localN.y>.6)||(uKind>2.9&&uKind<3.1))?min(.65,(uDeckWater.x+uDeckWater.y)*4.):0.;
- float wet=clamp(max(deckWet,uWeather.z*.65)+(.48-macro)*.4,0.,.9)*detail;
- // Wet concrete and asphalt retain scattered shallow puddles; the rest stays matte.
- if(uKind>1.5&&uKind<2.5&&vSurface.y< -2.5&&n.y>.8){
-  float pooling=smoothstep(.49,.65,fbm(vWorld.xz*vec2(.45,.22)));
-  wet=max(wet,pooling*(.26+.67*uWeather.z));
-  rough=mix(rough,.17,pooling*(.37+.54*uWeather.z));
+ bool ship=uKind>.5&&uKind<1.5;
+ bool deckPlate=ship&&localN.y>.72&&n.y>.25&&vLocal.y>=1.64&&vLocal.y<2.10;
+ bool steelHardware=(ship&&lowerHull<.5||uKind>4.5&&uKind<5.5)&&rough<.75&&glass<.5&&max(max(vColor.r,vColor.g),vColor.b)>.16;
+ float deckWet=deckPlate?min(.76,max(uDeckWater.x,uDeckWater.y)*7.):0.;
+ float rainWet=clamp(uWeather.z,0.,1.);
+ float wet=clamp(max(deckWet,rainWet*.68)+(.48-macro)*.26,0.,.9)*detail;
+ float sheenPatch=smoothstep(.30,.72,macro*.78+grain*.22);
+ if(deckPlate){
+  // Non-skid texture stays visible, but wet areas pick up a softer reflection of the sky.
+  wet=max(wet,.15+sheenPatch*.12+deckWet*.34);
+  rough=min(rough,mix(.58,.42,sheenPatch));
+  height*=mix(.85,.30,wet);
+ }else if(steelHardware){
+  rough=min(rough,mix(.51,.34,sheenPatch)*(1.+rust*.38));
  }
- rough=max(.085,rough*(1.-wet*.72));base*=1.-wet*.17;
+ float wetPavement=0.;
+ if((uKind>1.5&&uKind<2.5||uKind>5.5)&&vSurface.y< -1.5&&n.y>.82){
+  float pooling=smoothstep(.43,.69,fbm(vWorld.xz*vec2(.26,.17)));
+  wetPavement=pooling*(.25+.75*rainWet);
+  wet=max(wet,wetPavement*.92);
+  rough=mix(rough,.24,wetPavement*.88);
+ }
+ rough=max(.13,rough*(1.-wet*.59));base*=1.-wet*.21;
  if(uVesselIce>.001&&glass<.5&&lowerHull<.5){
   // Irregular pale rime over translucent blue-gray glaze, thicker on top.
   float crust=fbm(uv*vec2(1.5,2.8)),drips=noise(uv*vec2(12.,.7));
@@ -258,20 +278,23 @@ void main(){if(uReflectionPass>.5&&vWorld.y<.04)discard;
   rough=mix(rough,mix(.22,.68,crust),ice);height+=ice*(grain-.5)*.013;
  }
  if(detail>.5&&uKind<3.5){vec3 dx=dFdx(vRelative),dy=dFdy(vRelative),r1=cross(dy,n),r2=cross(n,dx);float det=dot(dx,r1);n=normalize(n-sign(det)*(dFdx(height)*r1+dFdy(height)*r2)/max(abs(det),.0001));}
- vec3 l=sunDir(),f0=mix(vec3(.045),base*.5,(1.-painted)*.3);float shade=shadowAt(vShadow,uShadow),skyVisibility=.75+.25*n.y,contact=1.;
+ vec3 l=sunDir(),f0=mix(vec3(.045),base*.5,(1.-painted)*.3);
+ if(deckPlate||steelHardware)f0=mix(f0,vec3(.069,.076,.086),.53*(1.-rust));
+ if(wetPavement>.001)f0=mix(f0,vec3(.056),wetPavement*.8);float shade=shadowAt(vShadow,uShadow),skyVisibility=.75+.25*n.y,contact=1.;
  if(uKind>.5&&uKind<1.5&&n.y>.5&&vLocal.y<2.){float cabin=length(max(abs(vLocal.xz-vec2(3.4,0.))-vec2(3.3,2.65),0.));contact=.5+.5*smoothstep(0.,1.6,cabin);}
  vec3 coolFill=mix(vec3(.009,.015,.028),vec3(.036,.054,.084),clamp(n.y*.5+.5,0.,1.));
  vec3 ambient=mix(coolFill,mix(vec3(.14,.21,.27),vec3(.43,.49,.5),n.y*.5+.5),uDaylight);
  ambient+=vec3(.023,.037,.061)*moonlight()*max(0.,dot(n,moonDir));
  vec3 c=base*ambient*contact*skyVisibility+brdf(base,f0,rough,n,v,l)*daylightTint()*shade*(1.-uWeather.w*.65)*uDaylight;
- vec3 reflected=sky(reflect(-v,n));vec3 F=f0+(1.-f0)*pow(1.-max(.01,dot(n,v)),5.);c+=reflected*F*(1.-rough*.65)*contact*mix(1.,.08,lowerHull);
+ vec3 reflected=sky(reflect(-v,n));vec3 F=f0+(1.-f0)*pow(1.-max(.01,dot(n,v)),5.);float surfaceSheen=1.+(deckPlate?.28+wet*.38:steelHardware?.22:0.)+wetPavement*.85;
+ c+=reflected*F*(1.-rough*.65)*contact*mix(1.,.08,lowerHull)*surfaceSheen;
  if(glass>.5){float interior=.25+.25*noise(vLocal.xz*5.);c=base*ambient*interior*.2+reflected*(.07+.72*pow(1.-max(0.,dot(n,v)),4.));}
  // Negative surface emission marks matte earth/shore banks; buildings keep their own materials.
  if(vSurface.y< -1.5)c*=mix(.48,1.,smoothstep(.0,2.3,vWorld.y));
  else if(uKind>3.5&&vSurface.y<-.5)c=base*(ambient+vec3(1.1)*max(0.,dot(n,l))*uDaylight*(1.-uWeather.w*.65));
- vec3 lamp=directLamps(vWorld,n,v);
+ vec3 lamp=directLamps(vWorld,n,v,wetPavement);
  // A small wet-surface highlight, not a flat orange wash.
- c+=lamp*(base+wet*F*(1.-rough)*.94);
+ c+=lamp*(base+wet*F*(1.-rough)*(.94+(deckPlate?.42:0.)+wetPavement*.35));
  if(uDaylight<.57&&uLights>.5&&((uKind>.5&&uKind<1.5)||(uKind>2.9&&uKind<3.1)||uKind>4.5)){
   vec3 bounce=lamps(shipLocal(vWorld),vec3(0,1,0),vec3(0,1,0),true,false);
   c+=bounce*(base*.072+wet*.025)*clamp(.65-localN.y*.43,0.,1.)*(1.-smoothstep(.08,.57,uDaylight));

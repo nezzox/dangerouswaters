@@ -1,6 +1,6 @@
-import {lookAt,multiply,perspective} from './math3d.mjs?v=0.18.119';
-import {bridgeHeights} from './deck-effects.mjs?v=0.18.119';
-import {fishingHullProfile,vesselExterior,workX} from './vessel-profile.mjs?v=0.18.119';
+import {lookAt,multiply,perspective} from './math3d.mjs?v=0.18.120';
+import {bridgeHeights} from './deck-effects.mjs?v=0.18.120';
+import {fishingHullProfile,vesselExterior,workX} from './vessel-profile.mjs?v=0.18.120';
 
 export const DECK_MONITOR_WIDTH=320,DECK_MONITOR_HEIGHT=180;
 const interval=1000/20;
@@ -21,7 +21,7 @@ export function deckMonitorCamera(frame,design,side=0,view='deck',hullFrame=fram
  const hull=fishingHullProfile(design);
  if(view==='bow'){
   const bridge=vesselExterior(design),sill=bridge?bridgeHeights(bridge).sill:4.15;
-  const x=hull?hull.cabin.bow+.48:design.forwardWork?11.2:7.48;
+  const x=hull?Math.min(11.95,hull.cabin.bow+.48):design.forwardWork?11.2:7.48;
   const y=hull?hull.cabin.sill+.80:sill+.84,z=hull?.cabin.z??-.24;
   const eye=point(hullFrame,[x,y,z]),target=point(hullFrame,[x+20,y-3.1,z*.45]);
   return {eye,target,vp:multiply(projection,lookAt(eye,target,vector(hullFrame,[0,1,0])))};

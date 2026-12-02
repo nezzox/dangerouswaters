@@ -1,7 +1,7 @@
-import {hasRotaryCrane,hasTwoHaulerSides} from './crane-style.mjs?v=0.18.119';
-import {crewStations} from './crew-stations.mjs?v=0.18.119';
-import {hullWidthAt} from './fenders.mjs?v=0.18.119';
-import {deckSign,workX,fishingHullProfile,offshoreFittings,waterOpening} from './vessel-profile.mjs?v=0.18.119';
+import {hasRotaryCrane,hasTwoHaulerSides} from './crane-style.mjs?v=0.18.120';
+import {crewStations} from './crew-stations.mjs?v=0.18.120';
+import {hullWidthAt} from './fenders.mjs?v=0.18.120';
+import {deckSign,workX,fishingHullProfile,offshoreFittings,waterOpening} from './vessel-profile.mjs?v=0.18.120';
 export function vesselStyle(design={}){const family=Number(/^boat-(\d+)-/.exec(design.id||'')?.[1]||0),profile=fishingHullProfile(design);return {family:family||(profile?14:0),netLane:!!design.salmon,gantry:[2,3,4,6,9,10].includes(family),exhausts:[2,7,9,10].includes(family)?2:1,upperBridge:[6,9,10].includes(family),bowShield:family===7,radarArch:[1,3,5,8].includes(family)};}
 export function potRackPosition(i,design={}){return design.salmon?{x:-10+Math.floor(i/4)*2,z:1.7,y:2.4+(i%4)*1.25}:{x:-10+Math.floor(i/6)*2,z:-2.05+(i%2)*2.05,y:2.4+Math.floor((i%6)/2)*1.25};}
 
@@ -25,7 +25,7 @@ function buildDeckHardware(design={}){const style=vesselStyle(design),solid=[],w
   work.push({min:[-4.25,1.7,-1.05],max:[2.05,99,1.1]});
  }
  if(fishingHullProfile(design)){
-  solid.push({min:[-2.95,1.6,-1.56],max:[-.85,4,.65]},{min:[-1.95,1.6,-2.70],max:[-1.05,2.65,-1.9]});
+  solid.push({min:[-2.95,1.6,-1.56],max:[-.85,4,.65]});
  }
  for(const {x,z,l,w,h} of offshoreFittings(design))solid.push({min:[x-l/2,1.7,z-w/2],max:[x+l/2,1.7+h,z+w/2]});
  const opening=waterOpening(design);

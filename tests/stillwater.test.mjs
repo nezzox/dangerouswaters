@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {BOATS,STARTER} from '../catalog.mjs?v=0.18.119';
-import {vesselStats} from '../career.mjs?v=0.18.119';
-import {fuelEconomy} from '../fuel-economy.mjs?v=0.18.119';
-import {createGame,conditions,handlePot,holdingPosition,setRudder,step,togglePositionHold} from '../simulation.mjs?v=0.18.119';
-import {restoreSeason,seasonJSON} from '../saves.mjs?v=0.18.119';
-import {supportsStationKeeping,STATION_KEEPING_WAVE_LIMIT} from '../station-keeping.mjs?v=0.18.119';
+import {BOATS,STARTER} from '../catalog.mjs?v=0.18.120';
+import {vesselStats} from '../career.mjs?v=0.18.120';
+import {fuelEconomy} from '../fuel-economy.mjs?v=0.18.120';
+import {createGame,conditions,handlePot,holdingPosition,setRudder,step,togglePositionHold} from '../simulation.mjs?v=0.18.120';
+import {restoreSeason,seasonJSON} from '../saves.mjs?v=0.18.120';
+import {supportsStationKeeping,STATION_KEEPING_WAVE_LIMIT} from '../station-keeping.mjs?v=0.18.120';
 
 const real=BOATS.find(supportsStationKeeping);
 const design=real||{...STARTER,id:'boat-22-99',name:'Stillwater test fixture',hullStyle:'stillwater'};

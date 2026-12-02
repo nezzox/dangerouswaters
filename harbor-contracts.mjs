@@ -1,4 +1,4 @@
-import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.119';
+import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.120';
 
 const species=Object.keys(CRAB_SPECIES), ports=['dutch','matthew'];
 const cycleHours=96, premium=.30;

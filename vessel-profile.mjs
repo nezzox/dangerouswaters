@@ -84,7 +84,7 @@ const fishingHulls={
  },
  fullcircle:{
   stations:[[-12,2.95],[-10,3.55],[-5,3.72],[5,3.72],[8,3.45],[10,2.68],[12.2,.18]],
-  cabin:[6.05,9.6,0,1.40,3.86,5.03,.82],camera:[[5.41,4.62,-.39],[-2.25,2.73,0]],
+  cabin:[6.05,11.78,0,3.12,3.98,5.29,.82],camera:[[5.41,4.62,-.39],[-2.25,2.73,0]],
   hull:[.089,.181,.279],trim:[.75,.303,.088],house:[.70,.71,.65],deck:[.254,.304,.294],bottom:[.227,.089,.054],mast:2.0
  },
 
@@ -111,6 +111,11 @@ export const fishingHullProfile=design=>Object.hasOwn(fittedHulls,design?.hullSt
 export const CATAMARAN_HULL_STATIONS=[
  [-12,2.19,.74],[-10.5,2.18,1.23],[-5,2.19,1.48],[3.5,2.19,1.48],
  [8.6,2.24,1.18],[10.7,2.36,.63],[12.2,2.57,.055],
+];
+// Full Circle's breakwater wheelhouse follows the forward shoulders rather than spanning air.
+export const FULL_CIRCLE_CABIN_OUTLINE=[
+ [6.05,-3.12],[8.05,-3.03],[9.84,-2.36],[10.98,-1.45],[11.78,-.42],
+ [11.78,.42],[10.98,1.45],[9.84,2.36],[8.05,3.03],[6.05,3.12],
 ];
 export const LANDING_RAMP_HALF_WIDTH=2.28;
 export const LANDING_RAMP_HINGE=[12.15,1.71,0];

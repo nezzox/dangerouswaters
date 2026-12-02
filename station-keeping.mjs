@@ -1,4 +1,4 @@
-import {engineLimit} from './storm-systems.mjs?v=0.18.119';
+import {engineLimit} from './storm-systems.mjs?v=0.18.120';
 
 export const STATION_KEEPING_WAVE_LIMIT=5.5;
 export const supportsStationKeeping=stats=>stats.hullStyle==='stillwater'||/^boat-22-\d+$/.test(stats.id);

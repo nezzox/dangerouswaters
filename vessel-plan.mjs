@@ -1,7 +1,8 @@
-import {cranePivotLocal,hasRotaryCrane,workingCraneSide} from './crane-style.mjs?v=0.18.119';
-import {CATAMARAN_HULL_STATIONS,fishingHullProfile,LANDING_RAMP_HALF_WIDTH,waterOpening,offshoreFittings} from './vessel-profile.mjs?v=0.18.119';
-import {workLights} from './deck-effects.mjs?v=0.18.119';
-import {rackPositions} from './vessel-style.mjs?v=0.18.119';
+import {craneParkPose} from './deck-work.mjs?v=0.18.120';
+import {cranePivotLocal,hasRotaryCrane,workingCraneSide} from './crane-style.mjs?v=0.18.120';
+import {CATAMARAN_HULL_STATIONS,fishingHullProfile,LANDING_RAMP_HALF_WIDTH,FULL_CIRCLE_CABIN_OUTLINE,waterOpening,offshoreFittings} from './vessel-profile.mjs?v=0.18.120';
+import {workLights} from './deck-effects.mjs?v=0.18.120';
+import {rackPositions} from './vessel-style.mjs?v=0.18.120';
 
 const color=rgb=>`rgb(${rgb.map(v=>Math.round(v*255)).join(',')})`;
 function outline(ctx,stations){
@@ -10,7 +11,7 @@ function outline(ctx,stations){
  for(let i=stations.length-1;i>=0;i--)ctx.lineTo(stations[i][0],-stations[i][1]);
  ctx.closePath();
 }
-export function drawFishingPlan(ctx,design,{deck=0,lights=false,rank=0,pose=null,activeSide=1}={}){
+export function drawFishingPlan(ctx,design,{deck=0,lights=false,rank=0,pose=null,activeSide=1,returnPose=()=>null}={}){
  const profile=fishingHullProfile(design);if(!profile)return false;
  const {cabin,stations,hull,trim,house}=profile;
  ctx.save();ctx.lineJoin='round';ctx.lineWidth=.11;
@@ -41,8 +42,16 @@ export function drawFishingPlan(ctx,design,{deck=0,lights=false,rank=0,pose=null
   ctx.fillRect(-5.59,-3.42,.5,6.84);
  }
  const {aft,bow,z,halfWidth}=cabin;
- ctx.fillStyle=color(house);ctx.fillRect(aft,z-halfWidth,bow-aft,halfWidth*2);
- ctx.fillStyle='#254454';ctx.fillRect(bow-.48,z-halfWidth+.12,.37,halfWidth*2-.24);
+ ctx.fillStyle=color(house);
+ if(design.hullStyle==='fullcircle'){
+  ctx.beginPath();for(const [x,lateral] of FULL_CIRCLE_CABIN_OUTLINE)ctx.lineTo(x,lateral);
+  ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#254454';ctx.lineWidth=.24;ctx.beginPath();
+  for(const [x,lateral] of FULL_CIRCLE_CABIN_OUTLINE.slice(1,-1))ctx.lineTo(x-.16,lateral*.87);ctx.stroke();ctx.lineWidth=.11;
+ }else{
+  ctx.fillRect(aft,z-halfWidth,bow-aft,halfWidth*2);
+  ctx.fillStyle='#254454';ctx.fillRect(bow-.48,z-halfWidth+.12,.37,halfWidth*2-.24);
+ }
  for(const [x,,lateral] of profile.exhausts){ctx.fillStyle='#343332';ctx.fillRect(x-.17,lateral-.16,.34,.32);}
  ctx.fillStyle='#6d5e43';ctx.strokeStyle='#ac9564';
  for(const {x,y,z:lateral} of rackPositions(deck,design)){
@@ -52,7 +61,8 @@ export function drawFishingPlan(ctx,design,{deck=0,lights=false,rank=0,pose=null
  ctx.strokeStyle='#cc9550';ctx.lineWidth=.16;
  for(const side of design.hullStyle==='harborhand'?[]:design.hauler==='both'?[-1,1]:[workingCraneSide(design.hauler,activeSide)]){
   const rotary=hasRotaryCrane(design),working=activeSide===side&&pose?.craneActive;
-  const [x,,z]=working?pose.position:rotary?[-3.15,0,0]:[-4.3,0,side*2.72];
+  const returning=!working&&(returnPose(side)||(rotary?returnPose(-side):null));
+  const [x,,z]=working?pose.position:returning?.position??craneParkPose(design,side).position;
   const [pivotX,,pivotZ]=cranePivotLocal(design,side);
   if(rotary){ctx.beginPath();ctx.arc(pivotX,pivotZ,.55,0,Math.PI*2);ctx.stroke();}
   ctx.beginPath();ctx.moveTo(pivotX,pivotZ);ctx.lineTo(x,z);ctx.stroke();
