@@ -1,9 +1,9 @@
-import {cargoHatchTravel} from './cargo-hatch.mjs?v=0.18.120';
-import {rackPositions} from './vessel-style.mjs?v=0.18.120';
-import {hasDualCranes,hasRotaryCrane,potDropLocal,workingCraneSide} from './crane-style.mjs?v=0.18.120';
-import {crewStations} from './crew-stations.mjs?v=0.18.120';
-import {deckSign,workX} from './vessel-profile.mjs?v=0.18.120';
-import {boatById} from './catalog.mjs?v=0.18.120';
+import {cargoHatchTravel} from './cargo-hatch.mjs?v=0.18.121';
+import {rackPositions} from './vessel-style.mjs?v=0.18.121';
+import {hasDualCranes,hasRotaryCrane,potDropLocal,workingCraneSide} from './crane-style.mjs?v=0.18.121';
+import {crewStations} from './crew-stations.mjs?v=0.18.121';
+import {deckSign,workX} from './vessel-profile.mjs?v=0.18.121';
+import {boatById} from './catalog.mjs?v=0.18.121';
 const lerp=(a,b,t)=>t<=0?a:t>=1?b:a+(b-a)*t;
 const between=(a,b,t)=>a.map((v,i)=>lerp(v,b[i],t));
 // A straight line from the forward racks to the hauler would sweep the

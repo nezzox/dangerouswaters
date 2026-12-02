@@ -1,4 +1,4 @@
-import {deckSign,workX} from './vessel-profile.mjs?v=0.18.120';
+import {deckSign,workX} from './vessel-profile.mjs?v=0.18.121';
 
 // Normalized model coordinates. The leaf runs inside the deck, never above it.
 export const HATCH_Z=-.5,HATCH_HALF=.9,HATCH_DECK_Y=1.7,HATCH_LEAF_Y=1.635,HATCH_LEAF_SIZE=1.836,HATCH_TRAVEL=1.86;

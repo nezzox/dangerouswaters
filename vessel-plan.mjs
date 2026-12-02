@@ -1,8 +1,8 @@
-import {craneParkPose} from './deck-work.mjs?v=0.18.120';
-import {cranePivotLocal,hasRotaryCrane,workingCraneSide} from './crane-style.mjs?v=0.18.120';
-import {CATAMARAN_HULL_STATIONS,fishingHullProfile,LANDING_RAMP_HALF_WIDTH,FULL_CIRCLE_CABIN_OUTLINE,waterOpening,offshoreFittings} from './vessel-profile.mjs?v=0.18.120';
-import {workLights} from './deck-effects.mjs?v=0.18.120';
-import {rackPositions} from './vessel-style.mjs?v=0.18.120';
+import {craneParkPose} from './deck-work.mjs?v=0.18.121';
+import {cranePivotLocal,hasRotaryCrane,workingCraneSide} from './crane-style.mjs?v=0.18.121';
+import {CATAMARAN_HULL_STATIONS,fishingHullProfile,LANDING_RAMP_HALF_WIDTH,FULL_CIRCLE_CABIN_OUTLINE,waterOpening,offshoreFittings} from './vessel-profile.mjs?v=0.18.121';
+import {workLights} from './deck-effects.mjs?v=0.18.121';
+import {rackPositions} from './vessel-style.mjs?v=0.18.121';
 
 const color=rgb=>`rgb(${rgb.map(v=>Math.round(v*255)).join(',')})`;
 function outline(ctx,stations){

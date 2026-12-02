@@ -1,5 +1,5 @@
-import {hullWaterGLSL} from './deck-water.mjs?v=0.18.120';
-import {seaHeightGLSL} from './sea-spectrum.mjs?v=0.18.120';
+import {hullWaterGLSL} from './deck-water.mjs?v=0.18.121';
+import {seaHeightGLSL} from './sea-spectrum.mjs?v=0.18.121';
 // Shared atmosphere and ocean functions keep lighting and reflections consistent.
 export const common=`
 precision highp float;precision highp int;
@@ -288,6 +288,20 @@ void main(){if(uReflectionPass>.5&&vWorld.y<.04)discard;
  vec3 c=base*ambient*contact*skyVisibility+brdf(base,f0,rough,n,v,l)*daylightTint()*shade*(1.-uWeather.w*.65)*uDaylight;
  vec3 reflected=sky(reflect(-v,n));vec3 F=f0+(1.-f0)*pow(1.-max(.01,dot(n,v)),5.);float surfaceSheen=1.+(deckPlate?.28+wet*.38:steelHardware?.22:0.)+wetPavement*.85;
  c+=reflected*F*(1.-rough*.65)*contact*mix(1.,.08,lowerHull)*surfaceSheen;
+ // Patchy clear coat: keep the paint and non-skid underneath, reflect light on top.
+ float film=smoothstep(.18,.76,wet)*mix(.44,1.,sheenPatch);
+ float coat=deckPlate?film:steelHardware?(.10+film*.56)*(1.-rust)*(1.-smoothstep(.38,.75,vSurface.x)):0.;
+ if(coat>.005){
+  float grazing=pow(1.-clamp(dot(n,v),0.,1.),3.8);
+  c+=reflected*coat*(.16+.86*grazing)*mix(.42,1.,contact);
+  float direct=max(0.,dot(n,l))*shade*uDaylight*(1.-cloudCover()*.84);
+  float sunGlint=pow(max(0.,dot(n,normalize(l+v))),mix(18.,52.,sheenPatch));
+  c+=daylightTint()*coat*sunGlint*direct*.66;
+  float moonGlint=pow(max(0.,dot(n,normalize(moonDir+v))),36.);
+  c+=vec3(.11,.18,.28)*coat*moonGlint*moonlight()*max(0.,dot(n,moonDir));
+  // The actual work-light cone crosses reflective puddles as the viewing angle changes.
+  if(uDaylight<.72)c+=waterLamps(vWorld,n,v)*coat*2.7;
+ }
  if(glass>.5){float interior=.25+.25*noise(vLocal.xz*5.);c=base*ambient*interior*.2+reflected*(.07+.72*pow(1.-max(0.,dot(n,v)),4.));}
  // Negative surface emission marks matte earth/shore banks; buildings keep their own materials.
  if(vSurface.y< -1.5)c*=mix(.48,1.,smoothstep(.0,2.3,vWorld.y));

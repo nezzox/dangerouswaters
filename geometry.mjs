@@ -1,12 +1,12 @@
-import {cargoHatchAperture,HATCH_Z,HATCH_HALF,HATCH_DECK_Y,HATCH_LEAF_SIZE,HATCH_TRAVEL} from './cargo-hatch.mjs?v=0.18.120';
-import {deckSign,hullPaint,vesselExterior,workX,HIGHWATER_SEARCHLIGHT,fishingHullProfile,CATAMARAN_HULL_STATIONS,offshoreFittings,waterOpening,FULL_CIRCLE_CABIN_OUTLINE,LANDING_RAMP_HALF_WIDTH,LANDING_RAMP_HINGE} from './vessel-profile.mjs?v=0.18.120';
-import {bridgeHeights,exhaustOutlets,workLights} from './deck-effects.mjs?v=0.18.120';
-import {craneColor} from './crane-style.mjs?v=0.18.120';
-import {crewStations} from './crew-stations.mjs?v=0.18.120';
-import {canStand} from './deck-layout.mjs?v=0.18.120';
-import {lineHaulerMounts} from './line-hauler.mjs?v=0.18.120';
-import {vesselStyle,rackPositions,rackFrames,gantryPlacement} from './vessel-style.mjs?v=0.18.120';
-import {HULL_STATIONS,hullWidthAt,splineStation} from './fenders.mjs?v=0.18.120';
+import {cargoHatchAperture,HATCH_Z,HATCH_HALF,HATCH_DECK_Y,HATCH_LEAF_SIZE,HATCH_TRAVEL} from './cargo-hatch.mjs?v=0.18.121';
+import {deckSign,hullPaint,vesselExterior,workX,HIGHWATER_SEARCHLIGHT,fishingHullProfile,CATAMARAN_HULL_STATIONS,offshoreFittings,waterOpening,FULL_CIRCLE_CABIN_OUTLINE,LANDING_RAMP_HALF_WIDTH,LANDING_RAMP_HINGE} from './vessel-profile.mjs?v=0.18.121';
+import {bridgeHeights,exhaustOutlets,workLights} from './deck-effects.mjs?v=0.18.121';
+import {craneColor} from './crane-style.mjs?v=0.18.121';
+import {crewStations} from './crew-stations.mjs?v=0.18.121';
+import {canStand} from './deck-layout.mjs?v=0.18.121';
+import {lineHaulerMounts} from './line-hauler.mjs?v=0.18.121';
+import {vesselStyle,rackPositions,rackFrames,gantryPlacement} from './vessel-style.mjs?v=0.18.121';
+import {HULL_STATIONS,hullWidthAt,splineStation} from './fenders.mjs?v=0.18.121';
 const steel=[.19,.24,.25],paint=[.68,.7,.64],dark=[.045,.08,.1],glass=[.055,.13,.17],brass=[.43,.31,.13],orange=[.72,.29,.065];
 export function geometry(){const data=[];
  function tri(a,b,c,color,rough=.6,emit=0){const u=b.map((x,i)=>x-a[i]),v=c.map((x,i)=>x-a[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],len=Math.hypot(...n);if(len<1e-8)return;for(const p of [a,b,c])data.push(...p,...n.map(x=>x/len),...color,rough,emit);}
@@ -646,13 +646,24 @@ export function buildVessel(potCount=8,design={}){const orange=craneColor(design
  if(!fitted)for(const side of [-1,1])for(const [i,char] of [...(design.name?.toUpperCase()||'NORDVIND')].entries())for(const [a,b,c,d] of glyphs[char]||[])tube([(side>0?(orientation>0?1:5.25)+orientation*(i*(4.25/Math.max(8,design.name?.length||8))+a*.45):(orientation>0?5.25:1)-orientation*(i*(design.id&&design.id!=='nordvind'?4.25/Math.max(8,design.name?.length||8):.56)+a*.55)),3.15+b*.5,side*2.686],[(side>0?(orientation>0?1:5.25)+orientation*(i*(4.25/Math.max(8,design.name?.length||8))+c*.45):(orientation>0?5.25:1)-orientation*(i*(design.id&&design.id!=='nordvind'?4.25/Math.max(8,design.name?.length||8):.56)+c*.55)),3.15+d*.5,side*2.686],.022,design.powertrain==='electric'?[.65,.76,.72]:dark,4,.45,design.powertrain==='electric'?1.4:0);
  if(design.forwardWork)for(let i=letteringStart;i<g.data.length;i+=11)g.data[i]+=5.25;
  if(fitted){
-  const {aft,bow,z,halfWidth,sill}=fitted.cabin,name=[...(design.name||'').toUpperCase()],stride=Math.min(.40,(bow-aft-1)/Math.max(1,name.length));
+  const {aft,bow,z,halfWidth,sill}=fitted.cabin,name=[...(design.name||'').toUpperCase()];
+  const fullCircle=fitted.hullStyle==='fullcircle';
+  const [[ax,az],[bx,bz]]=FULL_CIRCLE_CABIN_OUTLINE.slice(-2).reverse();
+  const length=Math.hypot(bx-ax,bz-az),tx=(bx-ax)/length,tz=(bz-az)/length;
+  const stride=Math.min(.40,(fullCircle?length-.42:bow-aft-1)/Math.max(1,name.length));
+  const width=name.length*stride+.21,middle=(aft+bow)*.5,y=sill-.49;
   for(const side of [-1,1]){
-   const sideZ=z+side*(halfWidth+.044),middle=(aft+bow)*.5,y=sill-.49;
-   box(middle,y+.15,sideZ-.02*side,name.length*stride+.21,.38,.07,dark,.63);
-   const x0=middle-side*stride*(name.length-1+.64)*.5;
+   const sideZ=z+side*(halfWidth+.044);
+   // Mount directly to the matching tapered side panel, not the cabin's widest Z.
+   const point=fullCircle?(u,h,d)=>[(ax+bx)/2+side*u*tx-d*tz,h,side*((az+bz)/2+side*u*tz+d*tx)]:
+    (u,h,d)=>[middle+side*u,h,sideZ+side*d];
+   if(fullCircle){
+    const l=-width/2,r=width/2;
+    quad(point(l,y-.04,.022),point(r,y-.04,.022),point(r,y+.34,.022),point(l,y+.34,.022),dark,.63);
+   }else box(middle,y+.15,sideZ-.02*side,width,.38,.07,dark,.63);
+   const start=-stride*(name.length-1+.64)*.5,depth=fullCircle?.031:.021;
    for(const [i,letter] of name.entries())for(const [a,b,c,d] of glyphs[letter]||[]){
-    tube([x0+side*(i+a)*stride,y+b*.31,sideZ+.021*side],[x0+side*(i+c)*stride,y+d*.31,sideZ+.021*side],.012,paint,5);
+    tube(point(start+(i+a)*stride,y+b*.31,depth),point(start+(i+c)*stride,y+d*.31,depth),fullCircle?.010:.012,paint,5);
    }
   }
  }

@@ -1,6 +1,21 @@
 // Published history. Add each new release here alongside release-notes.json.
 export const releases=[
  {
+  "version": "0.18.121",
+  "notes": {
+   "en": [
+    "Wet decks and painted metal pick up clearer reflections from the sky and work lights. Dry decks stay less glossy.",
+    "Full Circle's nameplates now sit flush on both sides of the wheelhouse.",
+    "After an automatic update, the next click or gameplay key restores audio without toggling sound or music."
+   ],
+   "sv": [
+    "Våta däck och målad metall fångar himlens och arbetslampornas ljus tydligare. Torra däck är fortfarande mattare.",
+    "Namnskyltarna på Full Circle sitter nu mot hyttväggen på båda sidor.",
+    "Efter en automatisk uppdatering kommer ljudet tillbaka vid nästa klick eller knapptryckning i spelet. Du behöver inte slå av och på ljud eller musik."
+   ]
+  }
+ },
+ {
   "version": "0.18.120",
   "notes": {
    "en": [
