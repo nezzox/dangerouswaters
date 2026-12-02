@@ -1,8 +1,32 @@
-import {deckSign,workX} from './vessel-profile.mjs?v=0.18.118';
+import {deckSign,workX} from './vessel-profile.mjs?v=0.18.119';
 const colors=[[.72,.29,.065],[.74,.57,.18],[.26,.31,.29],[.48,.19,.14],[.32,.38,.41],[.64,.65,.57]];
-export const craneColor=design=>colors[design?.id==='nordvind'||!design?.id?0:(Number(/^boat-(\d+)/.exec(design.id)?.[1]||1)%colors.length)];
+export const craneColor=design=>hasRotaryCrane(design)||isIronline(design)?[.76,.49,.075]:colors[design?.id==='nordvind'||!design?.id?0:(Number(/^boat-(\d+)/.exec(design.id)?.[1]||1)%colors.length)];
 export const hasDualCranes=design=>design?.hauler==='both';
-export const workingCraneSide=(layout,side)=>layout==='port'||layout==='both'&&side===-1?-1:1;
+export const isIronline=design=>design?.hullStyle==='ironline'||/^boat-19-/.test(design?.id||'');
+const IRONLINE_RIG_FRACTION=.2; // The regular deck animation lifts the pot during its first fifth.
+export function stagedRigTime(vessel,duration){
+ return Math.max(0,Math.min(1,Number.isFinite(vessel.ironlineStage)?vessel.ironlineStage:0))*duration*IRONLINE_RIG_FRACTION;
+}
+export function advanceIronlineStage(vessel,dt,rate,duration){
+ if(Number.isFinite(vessel.ironlineStage)&&rate>0){
+  vessel.ironlineStage=Math.min(1,Math.max(0,vessel.ironlineStage)+dt*rate/(duration*IRONLINE_RIG_FRACTION));
+ }
+}
+// The rail trolley collects at the inboard end of its run and returns to the transfer end.
+export function ironlineTrolleyPose(staging,operation){
+ const progress=Number.isFinite(staging)?staging:operation?.kind==='deploy'?operation.elapsed/(operation.duration*IRONLINE_RIG_FRACTION):1;
+ const q=Math.max(0,Math.min(1,Number.isFinite(progress)?progress:1));
+ const eased=(1-Math.cos(q*2*Math.PI))/2;
+ return {z:1.85-3.7*eased,hookY:5.48-.32*eased};
+}
+export const hasRotaryCrane=design=>design?.hauler==='rotary';
+export const hasTwoHaulerSides=design=>hasDualCranes(design)||hasRotaryCrane(design);
+export const cranePivotLocal=(design,side)=>hasRotaryCrane(design)?[0,5.1,0]:[workX(design,-1.5),5.1,side*2.1];
+export const craneControlLocal=(design,side)=>hasRotaryCrane(design)?[.85,2.85,1.42]:[workX(design,-1.7),2.85,side*2.1];
+// The jib can slew continuously, but its running rigging must not cross the
+// hull to reach water. A buoy outside either bulwark has a clear grapple line.
+export const rotaryBuoySide=(design,starboard)=>Math.abs(starboard)>design.beam*.5+.35?Math.sign(starboard):0;
+export const workingCraneSide=(layout,side)=>layout==='port'||(layout==='both'||layout==='rotary')&&side===-1?-1:1;
 export const nextDeployCrane=(vessel,design)=>workingCraneSide(design.hauler,vessel.nextDeploySide);
 export function recordDeployCrane(vessel,design,side){if(hasDualCranes(design))vessel.nextDeploySide=-workingCraneSide(design.hauler,side);}
 export const deployDuration=(stats,automatic)=>14/(stats.work*stats.deploy*(automatic?stats.autoSetRate:1)*(hasDualCranes(stats)?2:1));

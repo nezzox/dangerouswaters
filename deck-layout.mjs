@@ -1,6 +1,6 @@
-import {hullWidthAt} from './fenders.mjs?v=0.18.118';
-import {deckSign,fishingHullProfile,workX} from './vessel-profile.mjs?v=0.18.118';
-import {rackPositions,rackFootprints,rackFootprintKey,potBounds,rackFrames,rackScale,deckHardware} from './vessel-style.mjs?v=0.18.118';
+import {hullWidthAt} from './fenders.mjs?v=0.18.119';
+import {deckSign,fishingHullProfile,workX} from './vessel-profile.mjs?v=0.18.119';
+import {rackPositions,rackFootprints,rackFootprintKey,potBounds,rackFrames,rackScale,deckHardware} from './vessel-style.mjs?v=0.18.119';
 export const CREW_RADIUS=.26,CREW_SPACING=.62;
 export const CABIN_DOOR={x:.18,z:1.65};
 export function potPositions(count,design={}){return rackPositions(count,design);}
@@ -17,7 +17,8 @@ export function canStand(x,z,count=8,door=false,design={}){
   const entering=door&&x>=profile.cabin.aft-.55&&x<=profile.door.x+.12&&Math.abs(z-profile.door.z)<=.54-CREW_RADIUS;
   if(x>profile.cabin.aft-CREW_RADIUS&&!entering)return false;
   const xMin=profile.stations[0][0]+CREW_RADIUS+.14;
-  if(x<xMin||Math.abs(z)+CREW_RADIUS+.12>Math.min(hullWidthAt(x-CREW_RADIUS,design),hullWidthAt(x+CREW_RADIUS,design)))return false;
+  const physical=x*deckSign(design);
+  if(x<xMin||Math.abs(z)+CREW_RADIUS+.12>Math.min(hullWidthAt(physical-CREW_RADIUS,design),hullWidthAt(physical+CREW_RADIUS,design)))return false;
  }else{
  if(deckSign(design)<0&&Math.abs(z)+CREW_RADIUS+.08>Math.min(hullWidthAt(-x-CREW_RADIUS,design),hullWidthAt(-x+CREW_RADIUS,design)))return false;
  if(design.forwardWork&&x< -8)return door&&x>=-8.8&&z>=1.3&&z<=2;

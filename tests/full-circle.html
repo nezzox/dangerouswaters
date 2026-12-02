@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Dangerous Waters · Full Circle QA</title>
+<style>body{margin:0;padding:16px;background:#0b1920;color:#e3ddcf;font:15px system-ui}main{display:flex;flex-wrap:wrap;gap:12px}figure{margin:0}canvas{display:block;max-width:100%;height:auto}button{margin:4px;padding:8px}</style>
+<h1>Full Circle visual check</h1>
+<p>One jointed crane and two working sides. At rest the boom parks aft along the centerline.</p>
+<pre id="status">Preparing renderer…</pre>
+<main><figure><canvas id="scene"></canvas><figcaption>Main camera</figcaption></figure><figure><canvas id="deck" width="320" height="180"></canvas><figcaption>Live wheelhouse view</figcaption></figure></main>
+<script type="module">
+import {createScene} from '../scene.mjs?v=0.18.119';
+import {createGame} from '../simulation.mjs?v=0.18.119';
+import {boatById} from '../catalog.mjs?v=0.18.119';
+
+const canvas=document.querySelector('#scene'),deck=document.querySelector('#deck'),status=document.querySelector('#status');
+const scene=createScene(canvas,{preview:true}),gl=canvas.getContext('webgl2');
+if(!scene)throw Error('WebGL 2 unavailable');
+scene.setZoom(.82);
+const params=new URLSearchParams(location.search),b=boatById(params.get('boat')||'boat-23-1');
+if(b.hauler!=='rotary')throw Error('Select a Full Circle hull');
+const s=createGame(),weather={waves:1,wind:12,windDirection:255,wavePeriod:7,front:.25,fog:.05,rain:0,temperature:5,snow:0};
+s.career.boat=b.id;
+Object.assign(s,{x:-32000,y:-44000,hour:11,heading:1.55,paused:false,speed:1,deck:b.pots-1});
+function pose(side,kind,p){
+ if(!kind){s.deckJob=null;return;}
+ const ahead=8,right=(b.beam/2+12)*side;
+ s.deckJob={kind,layout:b.hauler,side,elapsed:p*25,duration:25,catchKg:24,grapple:kind==='haul',
+  x:s.x+Math.cos(s.heading)*ahead-Math.sin(s.heading)*right,y:s.y+Math.sin(s.heading)*ahead+Math.cos(s.heading)*right};
+}
+window.circleQA={pose};
+pose(Number(params.get('side')||1),params.get('kind')||'haul',Number(params.get('p')||.6));
+let start=null,frames=0;
+function frame(now){
+ start??=now;frames++;
+ const t=(now-start)/1000;
+ scene.presentDeckMonitor();
+ scene.draw(s,weather,t,800,540,1,null,null,frames%3===0?deck:null);
+ status.textContent=`${b.name} | side ${s.deckJob?.side||0} | phase ${s.deckJob?.kind||'idle'} | ${scene.crewStatus} | GL ${gl.getError()}`;
+ status.dataset.ready='true';
+ requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>

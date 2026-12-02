@@ -1,4 +1,4 @@
-import {HIGHWATER_SEARCHLIGHT,vesselExterior,fishingHullProfile} from './vessel-profile.mjs?v=0.18.118';
+import {HIGHWATER_SEARCHLIGHT,vesselExterior,fishingHullProfile} from './vessel-profile.mjs?v=0.18.119';
 
 const unit=v=>{const n=Math.hypot(...v);return v.map(x=>x/n);};
 const search=(center,axis,direction,power,cone)=>({center,origin:center.map((n,i)=>n+.026*axis[i]),direction:unit(direction),power,cone});

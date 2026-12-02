@@ -1,6 +1,6 @@
-import {lookAt,multiply,perspective} from './math3d.mjs?v=0.18.118';
-import {bridgeHeights} from './deck-effects.mjs?v=0.18.118';
-import {fishingHullProfile,vesselExterior,workX} from './vessel-profile.mjs?v=0.18.118';
+import {lookAt,multiply,perspective} from './math3d.mjs?v=0.18.119';
+import {bridgeHeights} from './deck-effects.mjs?v=0.18.119';
+import {fishingHullProfile,vesselExterior,workX} from './vessel-profile.mjs?v=0.18.119';
 
 export const DECK_MONITOR_WIDTH=320,DECK_MONITOR_HEIGHT=180;
 const interval=1000/20;
@@ -15,6 +15,7 @@ export function createDeckCadence(){
 const vector=(m,[x,y,z])=>[m[0]*x+m[4]*y+m[8]*z,m[1]*x+m[5]*y+m[9]*z,m[2]*x+m[6]*y+m[10]*z];
 const point=(m,v)=>vector(m,v).map((n,i)=>n+m[12+i]);
 const projection=perspective(72*Math.PI/180,DECK_MONITOR_WIDTH/DECK_MONITOR_HEIGHT,.16,1200);
+const gantryProjection=perspective(82*Math.PI/180,DECK_MONITOR_WIDTH/DECK_MONITOR_HEIGHT,.16,1200);
 const workingSide=(center,side)=>center+Math.min(1,Math.abs(side))*((side<0?-2.8:2.8)-center);
 export function deckMonitorCamera(frame,design,side=0,view='deck',hullFrame=frame){
  const hull=fishingHullProfile(design);
@@ -26,9 +27,10 @@ export function deckMonitorCamera(frame,design,side=0,view='deck',hullFrame=fram
   return {eye,target,vp:multiply(projection,lookAt(eye,target,vector(hullFrame,[0,1,0])))};
  }
  if(hull){
-  const eye=point(frame,hull.camera.eye);
-  const target=point(frame,[hull.camera.target[0],hull.camera.target[1],workingSide(hull.camera.target[2],side)]);
-  return {eye,target,vp:multiply(projection,lookAt(eye,target,vector(frame,[0,1,0])))};
+  const eye=point(frame,hull.camera.eye),gantry=hull.hullStyle==='ironline';
+  // The working load passes above the portal while crew and the winch stay in the lower half of the feed.
+  const target=point(frame,[hull.camera.target[0],hull.camera.target[1]+(gantry?1.3:0),workingSide(hull.camera.target[2],side)]);
+  return {eye,target,vp:multiply(gantry?gantryProjection:projection,lookAt(eye,target,vector(frame,[0,1,0])))};
  }
  const profile=vesselExterior(design),bridge=profile?bridgeHeights(profile):null;
  // Just outside the deck-facing bridge glass: the opaque exterior does not

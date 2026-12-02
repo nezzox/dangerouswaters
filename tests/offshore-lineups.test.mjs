@@ -1,0 +1,64 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {BOATS} from '../catalog.mjs';
+import {createGame} from '../simulation.mjs';
+import {vesselStats} from '../career.mjs';
+import {PORT_QUAYS,quayPoint,chooseBerth,buildDockRoute,buildCastOffRoute,dockRouteDuration,dockingPose,vesselIntersectsHarbor,restoreBerth,canonicalBerth} from '../harbor.mjs';
+import {crewCabin,canStand,routeOnDeck} from '../deck-layout.mjs';
+import {crewStations} from '../crew-stations.mjs';
+import {rackPositions} from '../vessel-style.mjs';
+import {OFFSHORE_HULL_STYLES,fishingHullProfile,waterOpening} from '../vessel-profile.mjs';
+import {insideHullWater,hullWaterKind} from '../deck-water.mjs';
+import {tickStormSystems} from '../storm-systems.mjs';
+
+const boats=BOATS.filter(b=>b.offshore);
+test('all six families fit the complete inventory and each crew station accessible at full load',()=>{
+ assert.equal(boats.length,60);
+ assert.deepEqual([...new Set(boats.map(hullWaterKind))],[6,7,8,9,10,11]);
+ for(const style of OFFSHORE_HULL_STYLES)assert.equal(boats.filter(b=>b.hullStyle===style).length,10,style);
+ for(const b of boats){
+  const count=b.pots?b.pots+32:0,cabin=crewCabin(b);
+  assert.equal(rackPositions(count,b).length,count,b.name);
+  assert(fishingHullProfile(b).camera.eye.every(Number.isFinite));
+  if(!b.pots)continue;
+  for(const side of b.hauler==='both'||b.hauler==='rotary'?[-1,1]:[1]){
+   for(const {target} of crewStations(b,{side,kind:'haul'})){
+    assert(canStand(...target,count,false,b),b.name+' '+target.join('/'));
+    assert(routeOnDeck([cabin.insideX,cabin.z],target,count,[],true,b).length,b.name+' '+target.join('/'));
+   }
+  }
+ }
+});
+test('all offshore hull sizes reach and leave both quays with a neighboring occupied berth',()=>{
+ for(const b of boats)for(const q of PORT_QUAYS){
+  const start={...quayPoint(0,-110,q),heading:q.heading,boat:b.id},neighbor=chooseBerth({...start,boat:'boat-16-10'});
+  const berth=chooseBerth(start,[{...neighbor,boat:'boat-16-10',berth:neighbor}]);
+  assert(berth,b.name);
+  assert.deepEqual(restoreBerth(canonicalBerth(berth,b.id),b.id),berth,b.name);
+  for(const route of [buildDockRoute(start,berth),buildCastOffRoute({...start,...berth,moored:berth})]){
+   assert(route.length,b.name);
+   for(let t=0;t<=dockRouteDuration(route);t+=1)assert(!vesselIntersectsHarbor({...start,...dockingPose(route,t)}),b.name);
+  }
+ }
+});
+test('the working well and the stern opening expose sea, not the hull water mask',()=>{
+ for(const b of boats.filter(waterOpening)){
+  const [a,c,z]=waterOpening(b);
+  for(const y of [-.9,.25,1.25])for(const x of [a+.01,(a+c)/2,c-.01]){
+   assert(!insideHullWater([x,y,0],b),b.name);
+   assert(insideHullWater([x,y,z+.30],b),b.name);
+  }
+ }
+});
+test('Stormbreaker delays machinery strain, not propulsion strain, and burns more diesel',()=>{
+ const s=createGame();s.career.boat='boat-18-1';const stats=vesselStats(s);
+ const normal={...stats,hullStyle:'ironline'},weather={waves:7};
+ assert(stats.fuelUse>1.2);
+ const a={},b={},loads={crane:1,winch:1,engine:1};
+ tickStormSystems(a,1,weather,stats,false,loads);tickStormSystems(b,1,weather,normal,false,loads);
+ assert(a.systemDamage.engine.wear>0);
+ assert.equal(a.systemDamage.engine.wear,b.systemDamage.engine.wear);
+ assert(!a.systemDamage.crane&&!a.systemDamage.winch&&b.systemDamage.crane.wear>0);
+ tickStormSystems(a,1,{waves:9},stats,false,loads);
+ assert(a.systemDamage.crane.wear>0&&a.systemDamage.winch.wear>0);
+});

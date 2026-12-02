@@ -23,10 +23,10 @@ test('six harbor berths choose a free clear location and survive saving',async()
 test('berth reservations prevent another vessel selecting an incoming berth',async()=>{const {chooseBerth,BERTHS}=await import('../harbor.mjs');const s=createGame();const berth=chooseBerth(s,[{x:1000,y:1000,boat:'nordvind',berth:BERTHS[0]}]);assert.notDeepEqual(berth,BERTHS[0]);});
 test('get unstuck finds safe water without changing cargo or money',async()=>{const {getUnstuck}=await import('../simulation.mjs'),{vesselIntersectsHarbor}=await import('../harbor.mjs');const s=createGame();Object.assign(s,BERTH,{moored:{...BERTH},cargo:20,money:12345});s.remotePlayers=[{id:'remote-test',boat:'nordvind',...BERTH,parts:{},pots:[]}];assert.equal(getUnstuck(s),true);assert(!vesselIntersectsHarbor(s));assert(Math.hypot(s.x-BERTH.x,s.y-BERTH.y)>15);assert.equal(s.cargo,20);assert.equal(s.money,12345);assert.equal(s.moored,null);});
 test('loading a docking job resumes toward its reserved berth',async()=>{const {BERTHS}=await import('../harbor.mjs'),{restoreSeason,seasonJSON}=await import('../saves.mjs');let s=createGame();s.paused=false;s.cargo=10;s.remotePlayers=[{...BERTHS[0],id:'remote-a',boat:'nordvind',parts:{},pots:[]}];dock(s);assert(s.deckJob);assert.notDeepEqual(s.deckJob.berth,BERTHS[0]);const berth=s.deckJob.berth;s.remotePlayers=[];s=restoreSeason(JSON.parse(seasonJSON(s)));s.paused=false;for(let i=0;i<1000&&s.deckJob;i++)step(s,1);assert(!s.deckJob);assert(Math.hypot(s.x-berth.x,s.y-berth.y)<1);});
-test('both enlarged service quays can fit six of the largest vessels alongside',async()=>{
+test('both enlarged service quays retain six slots for the largest standard vessel',async()=>{
  const {PORT_QUAYS,berthsAt,chooseBerth,vesselIntersectsHarbor}=await import('../harbor.mjs');
  const {BOATS}=await import('../catalog.mjs');
- const largest=BOATS.reduce((a,b)=>b.length>a.length?b:a);
+ const largest=BOATS.filter(b=>!b.offshore).reduce((a,b)=>b.length>a.length?b:a);
  for(const quay of PORT_QUAYS){
   const s=createGame();Object.assign(s,quay);s.career.boat=largest.id;
   const occupied=[];
@@ -41,7 +41,7 @@ test('both enlarged service quays can fit six of the largest vessels alongside',
 });
 
 test('bent Dutch Harbor quay moves the outer berth clear and restores its old coordinates',async()=>{
- const {BERTHS,quayPoint,buildDockRoute,dockRouteDuration,dockingPose,vesselIntersectsHarbor}=await import('../harbor.mjs');
+ const {BERTHS,quayPoint,buildDockRoute,dockRouteDuration,dockingPose,vesselIntersectsHarbor,restoreBerth}=await import('../harbor.mjs');
  const {BOATS}=await import('../catalog.mjs');
  const {restoreSeason,seasonJSON}=await import('../saves.mjs');
  const former={...quayPoint(68,-12),heading:BERTH.heading},outer=BERTHS[1];
@@ -49,7 +49,7 @@ test('bent Dutch Harbor quay moves the outer berth clear and restores its old co
  for(const boat of BOATS.filter(b=>!b.bowDock)){
   const s=createGame();s.career.boat=boat.id;Object.assign(s,former,{moored:former,cargo:12});
   const restored=restoreSeason(JSON.parse(seasonJSON(s)));
-  assert.deepEqual(restored.moored,outer);
+  assert.deepEqual(restored.moored,boat.offshore?restoreBerth(outer,boat.id):outer);
   assert.equal(restored.cargo,12);
   assert(!vesselIntersectsHarbor(restored),boat.id);
   const approach={...quayPoint(68,-40),heading:outer.heading,career:s.career};

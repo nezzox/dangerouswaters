@@ -1,6 +1,6 @@
-import {SONAR_GRADES} from './sonar-bands.mjs?v=0.18.118';
-import {crabAbundance} from './fishing-grounds.mjs?v=0.18.118';
-import {clearWater,inWorld} from './world.mjs?v=0.18.118';
+import {SONAR_GRADES} from './sonar-bands.mjs?v=0.18.119';
+import {crabAbundance} from './fishing-grounds.mjs?v=0.18.119';
+import {clearWater,inWorld} from './world.mjs?v=0.18.119';
 
 export const FLEET_SOUNDER_RADIUS=1592;
 const GRID=100,MIN_SPACING=80,MIN_SIGNAL=.16;

@@ -1,6 +1,21 @@
 // Published history. Add each new release here alongside release-notes.json.
 export const releases=[
  {
+  "version": "0.18.119",
+  "notes": {
+   "en": [
+    "Six offshore ship families and 60 variants: Stormbreaker, Ironline, Deepwell, Harborhand, Stillwater and Full Circle.",
+    "Stormbreaker protects working gear in heavy seas. Ironline prepares the next pot on its rail gantry. Deepwell works through an open well and recovers heavy finds in rougher seas.",
+    "Harborhand carries out paid temporary fleet repairs at sea. Stillwater holds position to work pots. Full Circle hauls from either side with a single central crane."
+   ],
+   "sv": [
+    "Sex nya offshore-serier och 60 modeller: Stormbreaker, Ironline, Deepwell, Harborhand, Stillwater och Full Circle.",
+    "Stormbreaker skyddar arbetsutrustningen i grov sjö. Ironline förbereder nästa tina med portalkranen. Deepwell arbetar genom en öppen brunn och bärgar tunga fynd i grövre sjö.",
+    "Harborhand gör provisoriska reparationer åt flottan till sjöss. Stillwater håller position vid tinorna. Full Circle halar från båda sidor med en enda mittmonterad kran."
+   ]
+  }
+ },
+ {
   "version": "0.18.118",
   "notes": {
    "en": [

@@ -1,4 +1,4 @@
-import {upgradeBenefit} from './upgrade-benefits.mjs?v=0.18.118';
+import {upgradeBenefit} from './upgrade-benefits.mjs?v=0.18.119';
 // Most disciplines/systems have five ranks; intelligent automation is a separate single purchase.
 export const SKILL_SYSTEMS=[
  ['autoDeploy','Automatic pot setting','Automation',4500],
@@ -59,11 +59,26 @@ export const STARTER={id:'nordvind',name:'Nordvind',type:'Crab fishing vessel',p
 const electricClass=(d,i)=>i>=7&&[5,8,9].includes(d);
 // Higher classes and larger variants carry enough reserves for offshore trips.
 const dieselTank=(family,variant)=>Math.round((900+family*430+variant*240+variant**2*24)/50)*50;
-export const BOATS=DESIGNS.flatMap(([name,type,hauler,salmon,length,crew,speed,protection,hullStyle,wideBeam],d)=>Array.from({length:10},(_,i)=>({
+const CLASSIC_BOATS=DESIGNS.flatMap(([name,type,hauler,salmon,length,crew,speed,protection,hullStyle,wideBeam],d)=>Array.from({length:10},(_,i)=>({
  id:`boat-${d+1}-${i+1}`,name:`${name}${electricClass(d,i)?' E':''} ${String(i+1).padStart(2,'0')}`,type,group:electricClass(d,i)?'Electric / solar':salmon?'Crab & salmon':'Crab',hauler,salmon,rank:i+1,
  price:Math.round((360000+d*170000)*(1+i*.42)**1.65*(electricClass(d,i)?4.5:1)/1000)*1000,length:(length+i*1.4-(d===7?4:0))*1.2,beam:wideBeam?wideBeam+i*.16:((d===7?9.4:d===3?8.8:7.6)+i*.16)*1.2,...(hullStyle?{hullStyle,bowDock:hullStyle==='landing'}:{}),deckSign:[3,4,10,12].includes(d)?-1:1,rampBow:d===3,forwardWork:d===12,powertrain:electricClass(d,i)?'electric':'diesel',solarKw:electricClass(d,i)?40+i*3:0,
  crew:crew+Math.floor(i/2),capacity:1300+d*180+i*550,pots:12+d*2+i*4,tank:electricClass(d,i)?15000+i*1800:dieselTank(d,i),
  top:(6.4+i*.24)*speed,protection:protection+i*.08,color:d+1,
  description:`${hullStyle==='landing'?'Bow-first docking at service quays; ':''}${electricClass(d,i)?'Solar-assisted battery electric; shore charging; ':''}${[3,4,10,12].includes(d)?'Aft wheelhouse / forward working deck; ':''}${d===3?'Broad ramp bow; ':''}${d===7?'Short wide hull; ':''}${type}; ${hauler==='both'?'port & starboard haulers; alternating cranes halve the pot-setting cycle':hauler+' hauler'}${salmon?'; salmon nets':''}. Size ${i+1}/10.`
 })));
+const offshoreLineups=[
+ ['Stormbreaker','Storm crabber','stormbreaker',54,15.2,8,7.8,2.25,92,15500,'both','Raised reverse bow protects deck work in heavy weather; burns more diesel.'],
+ ['Ironline','Rail-gantry crabber','ironline',55,15.5,8,8.0,1.9,112,17500,'starboard','Stages the next pot while running long strings; wider turning circle.'],
+ ['Deepwell','Well-deck recovery crabber','deepwell',54,15.0,7,7.5,2.05,64,14000,'starboard','Works through a central well; can recover heavy finds in rougher seas.'],
+ ['Harborhand','Offshore workshop','harborhand',55,16.3,7,7.0,1.85,0,0,'starboard','Mobile workshop for temporary fleet repairs; does not fish.'],
+ ['Stillwater','Station-keeping crabber','stillwater',54,15.8,8,7.4,1.92,76,15100,'starboard','Holds position while working pots; uses extra diesel.'],
+ ['Full Circle','Rotary-crane crabber','fullcircle',55,15.7,8,7.8,1.95,84,15900,'rotary','One center-mounted 360° crane works both sides without turning the whole vessel.'],
+];
+const OFFSHORE_BOATS=offshoreLineups.flatMap(([name,type,hullStyle,length,beam,crew,top,protection,pots,capacity,hauler,description],family)=>Array.from({length:10},(_,i)=>({
+ id:`boat-${18+family}-${i+1}`,name:`${name} ${String(i+1).padStart(2,'0')}`,type,hullStyle,hauler,rank:i+1,salmon:false,offshore:true,group:hullStyle==='harborhand'?'Fleet support':'Crab',
+ length:length+i*1.95,beam:beam+i*.13,crew:crew+Math.floor(i/3),price:Math.round((3900000+family*200000)*(1+i*.36)**1.55/1000)*1000,
+ deckSign:hullStyle==='ironline'?-1:1,top:top+i*.18,protection:protection+i*.05,pots:pots?pots+i*4:0,capacity:capacity?capacity+i*670:0,
+ powertrain:'diesel',tank:12000+family*230+i*510,color:18+family,description:`${description} Size ${i+1}/10.`
+})));
+export const BOATS=[...CLASSIC_BOATS,...OFFSHORE_BOATS];
 export const boatById=id=>id==='nordvind'?STARTER:BOATS.find(b=>b.id===id)||STARTER;

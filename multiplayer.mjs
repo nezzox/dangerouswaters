@@ -1,7 +1,7 @@
-import {companyStanding} from './leaderboard.mjs?v=0.18.118';
-import {canonicalBerth} from './harbor.mjs?v=0.18.118';
-import {potChartPoint} from './storm-buoys.mjs?v=0.18.118';
-import {createRareCloudMultiplayer} from './multiplayer-rarecloud.mjs?v=0.18.118';
+import {companyStanding} from './leaderboard.mjs?v=0.18.119';
+import {canonicalBerth} from './harbor.mjs?v=0.18.119';
+import {potChartPoint} from './storm-buoys.mjs?v=0.18.119';
+import {createRareCloudMultiplayer} from './multiplayer-rarecloud.mjs?v=0.18.119';
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export function newWorldCode(){const values=crypto.getRandomValues(new Uint8Array(6));return Array.from(values,n=>alphabet[n%alphabet.length]).join('');}
 export function newPlayerToken(){return Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');}

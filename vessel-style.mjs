@@ -1,7 +1,7 @@
-import {hasDualCranes} from './crane-style.mjs?v=0.18.118';
-import {crewStations} from './crew-stations.mjs?v=0.18.118';
-import {hullWidthAt} from './fenders.mjs?v=0.18.118';
-import {deckSign,workX,fishingHullProfile} from './vessel-profile.mjs?v=0.18.118';
+import {hasRotaryCrane,hasTwoHaulerSides} from './crane-style.mjs?v=0.18.119';
+import {crewStations} from './crew-stations.mjs?v=0.18.119';
+import {hullWidthAt} from './fenders.mjs?v=0.18.119';
+import {deckSign,workX,fishingHullProfile,offshoreFittings,waterOpening} from './vessel-profile.mjs?v=0.18.119';
 export function vesselStyle(design={}){const family=Number(/^boat-(\d+)-/.exec(design.id||'')?.[1]||0),profile=fishingHullProfile(design);return {family:family||(profile?14:0),netLane:!!design.salmon,gantry:[2,3,4,6,9,10].includes(family),exhausts:[2,7,9,10].includes(family)?2:1,upperBridge:[6,9,10].includes(family),bowShield:family===7,radarArch:[1,3,5,8].includes(family)};}
 export function potRackPosition(i,design={}){return design.salmon?{x:-10+Math.floor(i/4)*2,z:1.7,y:2.4+(i%4)*1.25}:{x:-10+Math.floor(i/6)*2,z:-2.05+(i%2)*2.05,y:2.4+Math.floor((i%6)/2)*1.25};}
 
@@ -19,9 +19,20 @@ const hardwareCache=new Map();
 const layoutKey=d=>(d.id||'starter')+'/'+(d.hauler||'starboard')+'/'+!!d.salmon+'/'+(d.length||24)+'/'+(d.beam||7.6)+'/'+deckSign(d)+'/'+(d.hullStyle||'');
 export function deckHardware(design={}){const key=layoutKey(design);if(!hardwareCache.has(key))hardwareCache.set(key,buildDeckHardware(design));return hardwareCache.get(key);}
 function buildDeckHardware(design={}){const style=vesselStyle(design),solid=[],work=[];if(!style.family)return {solid,work};
- const sides=design.hauler==='both'?[-1,1]:[design.hauler==='port'?-1:1];for(const side of sides){if(design.hauler==='stern'){solid.push({min:[-8.32,1.7,1.38],max:[-7.88,5.35,1.82]},{min:[-10.5,1.6,-.5],max:[-9.5,3.2,.5]});work.push({min:[-8.7,1.7,1.05],max:[-7.35,5.7,2.35]});}else{solid.push({min:[-1.73,1.7,side*2.1-.23],max:[-1.27,5.35,side*2.1+.23]},{min:[-3.45,1.6,side*3.04-.45],max:[-2.55,3.15,side*3.04+.45]});work.push({min:[-4.25,1.7,side>0?1.65:-3.3],max:[-2.35,5.7,side>0?3.3:-1.65]});}}
+ const rotary=hasRotaryCrane(design),sides=hasTwoHaulerSides(design)?[-1,1]:[design.hauler==='port'?-1:1];for(const side of sides){if(design.hauler==='stern'){solid.push({min:[-8.32,1.7,1.38],max:[-7.88,5.35,1.82]},{min:[-10.5,1.6,-.5],max:[-9.5,3.2,.5]});work.push({min:[-8.7,1.7,1.05],max:[-7.35,5.7,2.35]});}else{if(!rotary)solid.push({min:[-1.73,1.7,side*2.1-.23],max:[-1.27,5.35,side*2.1+.23]});solid.push({min:[-3.45,1.6,side*3.04-.45],max:[-2.55,3.15,side*3.04+.45]});work.push({min:[-4.25,1.7,side>0?1.65:-3.3],max:[-2.35,5.7,side>0?3.3:-1.65]});}}
+ if(rotary){
+  solid.push({min:[-.78,1.7,-.78],max:[.78,5.1,.78]},{min:[.64,1.7,1.19],max:[1.06,3.05,1.65]});
+  work.push({min:[-4.25,1.7,-1.05],max:[2.05,99,1.1]});
+ }
  if(fishingHullProfile(design)){
   solid.push({min:[-2.95,1.6,-1.56],max:[-.85,4,.65]},{min:[-1.95,1.6,-2.70],max:[-1.05,2.65,-1.9]});
+ }
+ for(const {x,z,l,w,h} of offshoreFittings(design))solid.push({min:[x-l/2,1.7,z-w/2],max:[x+l/2,1.7+h,z+w/2]});
+ const opening=waterOpening(design);
+ if(opening){const [lo,hi,z]=opening;solid.push({min:[lo,1.6,-z],max:[hi,18,z]});}
+ if(design.hullStyle==='ironline'){
+  for(const z of [-3.23,3.23])solid.push({min:[-6.14,1.72,z-.21],max:[-5.06,6.42,z+.21]});
+  solid.push({min:[-5.71,4.95,-3.45],max:[-4.99,6.43,3.45]});
  }
  if(design.salmon)solid.push({min:[-8.95,1.7,-2.05],max:[-6.5,3.65,.18]});
  if(style.gantry){const {x,z,height:h}=gantryPlacement(design);for(const side of [-1,1])solid.push({min:[x-.2,1.7,side*z-.2],max:[x+1.6,h+.2,side*z+.2]});solid.push({min:[x-.24,h-.24,-z-.2],max:[x+.24,h+.24,z+.2]},{min:[x-.4,h-.35,-.6],max:[x+.4,h+.35,.6]});}
@@ -33,15 +44,23 @@ function buildDeckHardware(design={}){const style=vesselStyle(design),solid=[],w
  return {solid,work};}
 export const rackCount=count=>Math.max(0,Math.min(200,Math.floor(Number.isFinite(count)?count:0)));
 const rackCache=new Map(),columnCache=new Map();
-function rackColumns(design){const key=layoutKey(design);if(columnCache.has(key))return columnCache.get(key);const scale=rackScale(design),[sx,sy]=scale,profile=fishingHullProfile(design),hardware=deckHardware(design),obstacles=[...hardware.solid,...hardware.work,{min:[-3,1.6,-1.6],max:[-.8,99,.6]},{min:[9.3,1.6,-.9],max:[11.8,3,.9]}],columns=[],stations=crewStations(design).slice(0,2);
- if(hasDualCranes(design))stations.push(...crewStations(design,{kind:"haul",side:-1}).slice(0,2));
- const fits=p=>{const box=potBounds(p),width=Math.min(hullWidthAt(box.min[0]*deckSign(design),design),hullWidthAt(box.max[0]*deckSign(design),design));return !stations.some(({target:[x,z]})=>x>box.min[0]-.32&&x<box.max[0]+.32&&z>box.min[2]-.32&&z<box.max[2]+.32)&&Math.max(Math.abs(box.min[2]),Math.abs(box.max[2]))<width-.12&&!obstacles.some(b=>boxesOverlap(box,b));};
+function rackColumns(design){const key=layoutKey(design);if(columnCache.has(key))return columnCache.get(key);const scale=rackScale(design),[sx,sy]=scale,profile=fishingHullProfile(design),hardware=deckHardware(design),obstacles=[...hardware.solid,...hardware.work,{min:[-3,1.6,-1.6],max:[-.8,99,.6]},{min:[9.3,1.6,-.9],max:[11.8,3,.9]}],columns=[],stations=crewStations(design).slice(0,design.offshore?3:2);
+ if(hasTwoHaulerSides(design))stations.push(...crewStations(design,{kind:"haul",side:-1}).slice(0,2));
+ const fits=p=>{const box=potBounds(p);
+ // Ironline's loading crane lifts vertically before crossing the portal; keep a clear transfer strip.
+ if(design.hullStyle==='ironline'&&box.max[0]>-5.71&&box.min[0]<-4.99)return false;
+ if(design.offshore&&profile&&box.max[0]>profile.cabin.aft-.06&&box.min[0]<profile.cabin.bow+.12&&box.min[2]<profile.cabin.z+profile.cabin.halfWidth+.12&&box.max[2]>profile.cabin.z-profile.cabin.halfWidth-.12)return false;
+ const width=Math.min(hullWidthAt(box.min[0]*deckSign(design),design),hullWidthAt(box.max[0]*deckSign(design),design));return !stations.some(({target:[x,z]})=>x>box.min[0]-.32&&x<box.max[0]+.32&&z>box.min[2]-.32&&z<box.max[2]+.32)&&Math.max(Math.abs(box.min[2]),Math.abs(box.max[2]))<width-.12&&!obstacles.some(b=>boxesOverlap(box,b));};
  const add=(x,z,raised=false)=>{const p={x,z,y:1.78+(.62+(raised?2.15:0))*sy,scale,raised};const footprint={...p,y:1.78+.62*sy};if(!fits(p)||!fits(footprint)||columns.some(c=>boxesOverlap(potBounds(c),potBounds(p))))return;columns.push(p);};
  // Close-spaced rows leave shoulder-width lanes; the central row uses supported walk-under racks.
- if(profile){
+ if(profile?.hullStyle==='fullcircle'){
+  for(let x=-10.64;x<-4.45;x+=1.90*sx)for(const z of [-2.7,-.55,.55,2.7])add(x,z);
+  for(let x=3.45;x<=5.31;x+=1.90*sx)for(const z of [-2.70,-.47,.47,2.70])add(x,z);
+ } else if(profile){
   // Wide work decks carry low racks next to, never across, the two access lanes.
   // Reserve the entire working/door approach aft of the cabin for the deckhands.
   for(let x=-10.84;x<=-4.45;x+=1.85*sx)for(const z of [-2.79,-.67,.67,2.79])add(x,z);
+  if(design.hullStyle==='deepwell')for(let x=-8.64;x<=-4.96;x+=1.85*sx)for(const z of [-2.34,2.34])add(x,z);
   if(profile.hullStyle==='landing'){
    // Forward edge racks stay clear of both the ramp itself and its central approach.
    for(let x=5.28;x<=7.74;x+=1.93*sx)for(const z of [-2.38,2.38])add(x,z);

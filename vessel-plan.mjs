@@ -1,6 +1,7 @@
-import {CATAMARAN_HULL_STATIONS,fishingHullProfile,LANDING_RAMP_HALF_WIDTH} from './vessel-profile.mjs?v=0.18.118';
-import {workLights} from './deck-effects.mjs?v=0.18.118';
-import {rackPositions} from './vessel-style.mjs?v=0.18.118';
+import {cranePivotLocal,hasRotaryCrane,workingCraneSide} from './crane-style.mjs?v=0.18.119';
+import {CATAMARAN_HULL_STATIONS,fishingHullProfile,LANDING_RAMP_HALF_WIDTH,waterOpening,offshoreFittings} from './vessel-profile.mjs?v=0.18.119';
+import {workLights} from './deck-effects.mjs?v=0.18.119';
+import {rackPositions} from './vessel-style.mjs?v=0.18.119';
 
 const color=rgb=>`rgb(${rgb.map(v=>Math.round(v*255)).join(',')})`;
 function outline(ctx,stations){
@@ -26,6 +27,19 @@ export function drawFishingPlan(ctx,design,{deck=0,lights=false,rank=0,pose=null
   ctx.fillStyle=color(hull);ctx.fillRect(10.65,-LANDING_RAMP_HALF_WIDTH,1.52,LANDING_RAMP_HALF_WIDTH*2);
   ctx.strokeStyle=color(trim);ctx.beginPath();ctx.moveTo(12.15,-LANDING_RAMP_HALF_WIDTH);ctx.lineTo(12.15,LANDING_RAMP_HALF_WIDTH);ctx.stroke();
  }
+ const opening=waterOpening(design);
+ if(opening){
+  const [a,b,z]=opening;
+  ctx.fillStyle='#233f4b';ctx.fillRect(a,-z,b-a,z*2);ctx.strokeStyle=color(trim);ctx.strokeRect(a,-z,b-a,z*2);
+ }
+ for(const {x,z,l,w} of offshoreFittings(design)){
+  ctx.fillStyle=color(profile.house);ctx.fillRect(x-l/2,z-w/2,l,w);
+ }
+ if(design.hullStyle==='ironline'){
+  ctx.fillStyle='#b79843';
+  for(const z of [-3.28,3.17])ctx.fillRect(-9.7,z,5.4,.11);
+  ctx.fillRect(-5.59,-3.42,.5,6.84);
+ }
  const {aft,bow,z,halfWidth}=cabin;
  ctx.fillStyle=color(house);ctx.fillRect(aft,z-halfWidth,bow-aft,halfWidth*2);
  ctx.fillStyle='#254454';ctx.fillRect(bow-.48,z-halfWidth+.12,.37,halfWidth*2-.24);
@@ -36,10 +50,12 @@ export function drawFishingPlan(ctx,design,{deck=0,lights=false,rank=0,pose=null
   ctx.fillRect(x-.46,lateral-.42,.92,.84);ctx.strokeRect(x-.46,lateral-.42,.92,.84);
  }
  ctx.strokeStyle='#cc9550';ctx.lineWidth=.16;
- for(const side of design.hauler==='both'?[-1,1]:[1]){
-  const working=activeSide===side&&pose?.craneActive;
-  const [x,,z]=working?pose.position:[-4.3,0,side*2.72];
-  ctx.beginPath();ctx.moveTo(-2,side*2.08);ctx.lineTo(x,z);ctx.stroke();
+ for(const side of design.hullStyle==='harborhand'?[]:design.hauler==='both'?[-1,1]:[workingCraneSide(design.hauler,activeSide)]){
+  const rotary=hasRotaryCrane(design),working=activeSide===side&&pose?.craneActive;
+  const [x,,z]=working?pose.position:rotary?[-3.15,0,0]:[-4.3,0,side*2.72];
+  const [pivotX,,pivotZ]=cranePivotLocal(design,side);
+  if(rotary){ctx.beginPath();ctx.arc(pivotX,pivotZ,.55,0,Math.PI*2);ctx.stroke();}
+  ctx.beginPath();ctx.moveTo(pivotX,pivotZ);ctx.lineTo(x,z);ctx.stroke();
   if(working&&pose.visible){ctx.fillStyle='#72613d';ctx.fillRect(x-.4,z-.36,.8,.72);}
  }
  const radius=1.6+.32*rank;

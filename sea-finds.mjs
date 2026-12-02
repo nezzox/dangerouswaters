@@ -1,9 +1,9 @@
-import {sounderCellCenter,forgetSounderCell} from './fishing-log.mjs?v=0.18.118';
-import {clearWater,inWorld,WORLD_BOUNDS} from './world.mjs?v=0.18.118';
-import {groundsAt} from './fishing-grounds.mjs?v=0.18.118';
-import {RARE_CATCHES,awardRareCatch} from './rare-catch.mjs?v=0.18.118';
-import {buoyFindAt,buoyFindById} from './buoy-loot.mjs?v=0.18.118';
-import {grantVolkovPot} from './volkov-pots.mjs?v=0.18.118';
+import {sounderCellCenter,forgetSounderCell} from './fishing-log.mjs?v=0.18.119';
+import {clearWater,inWorld,WORLD_BOUNDS} from './world.mjs?v=0.18.119';
+import {groundsAt} from './fishing-grounds.mjs?v=0.18.119';
+import {RARE_CATCHES,awardRareCatch} from './rare-catch.mjs?v=0.18.119';
+import {buoyFindAt,buoyFindById} from './buoy-loot.mjs?v=0.18.119';
+import {grantVolkovPot} from './volkov-pots.mjs?v=0.18.119';
 
 export const SECRET_RADIUS=1250,SECRET_RATE=2000,SEA_FIND_RANGE=80;
 const sight=950,plate={id:'nameplate',value:6500,name:{en:'Brass nameplate',sv:'Namnskylt i mässing'},description:{en:'Dutch Harbor can trace the old vessel and pays for its return.',sv:'Dutch Harbor kan spåra den gamla båten och betalar för att få tillbaka skylten.'}};
@@ -16,6 +16,16 @@ export const seaFindItem=id=>id===plate.id?plate:buoyFindById(id);
 export const seaFindCatchRate=point=>point.secretCrab==='rich'?SECRET_RATE:null;
 export const spottedSeaBuoy=s=>s.seaFinds?.buoy?.spotted?s.seaFinds.buoy:null;
 export const seaFindFlashes=time=>time%2.6<.24||time%2.6>.43&&time%2.6<.58;
+// Recovery mass is independent of auction value and the weighted loot odds.
+const heavyLoot=new Set(['blue-enamel-whaling-company-sign','crated-marine-master-clock','pair-of-lighthouse-objective-lenses','maritime-auction-sample-trunk','solid-silver-ships-service','gold-trade-bars-in-a-lead-lined-box','gold-payroll-chest']);
+export function heavySeaFind(buoy){
+ if(buoy?.kind==='volkov')return true;
+ if(buoy?.kind!=='marked'||buoy.roll<.28)return false;
+ return heavyLoot.has(buoyFindAt((buoy.roll-.28)/.72)?.id);
+}
+export function seaFindWaveLimit(buoy,design){
+ return !heavySeaFind(buoy)?Infinity:design?.hullStyle==='deepwell'?8:4.5;
+}
 const insideGround=(p,g)=>dist(p,g)<=SECRET_RADIUS;
 export function seaFindGroundAt(s,p){
  const finds=s.seaFinds;

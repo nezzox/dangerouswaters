@@ -1,6 +1,6 @@
-import {boatById} from './catalog.mjs?v=0.18.118';
-import {isLand,MATTHEW_QUAY,DUTCH_QUAY} from './world.mjs?v=0.18.118';
-import {planSeaRoute} from './navigation.mjs?v=0.18.118';
+import {boatById} from './catalog.mjs?v=0.18.119';
+import {isLand,MATTHEW_QUAY,DUTCH_QUAY} from './world.mjs?v=0.18.119';
+import {planSeaRoute} from './navigation.mjs?v=0.18.119';
 // Shared frame on the new geographic quay. Positive inland points onto its apron.
 export const QUAY=DUTCH_QUAY;
 export function quayPoint(along=0,inland=0,quay=QUAY){return{x:quay.x+quay.tx*along-quay.ty*inland,y:quay.y+quay.ty*along+quay.tx*inland};}
@@ -21,7 +21,11 @@ export function nearestQuay(s){return distance(s,QUAY)<distance(s,MATTHEW_QUAY)?
 
 function berthPose(boat,quay,index){
  const slot=berthsAt(quay)[index];
- if(!bowDock(boat))return slot;
+ if(!bowDock(boat)){
+  if(!boat.offshore)return slot;
+  const inland=(quay===QUAY&&index===1?-17:-12)-Math.max(0,boat.beam*.55-7.5);
+  return {...quayPoint(berthOffsets[index],inland,quay),heading:quay.heading};
+ }
  // Keep the entire conservative hull just outside the original slot's working edge.
  const bowClearance=(quay===QUAY&&index===1?10:4);
  return {...quayPoint(berthOffsets[index],-boat.length*.55-bowClearance,quay),heading:quay.heading+Math.PI/2};
@@ -32,7 +36,7 @@ function berthSlot(saved,boat){
  const quay=nearestQuay(saved);
  if(distance(saved,quay)>350)return null;
  const slots=berthsAt(quay);
- const index=slots.findIndex((slot,i)=>distance(saved,slot)<.1||bowDock(boat)&&distance(saved,berthPose(boat,quay,i))<.1);
+ const index=slots.findIndex((slot,i)=>distance(saved,slot)<.1||(bowDock(boat)||boat.offshore)&&distance(saved,berthPose(boat,quay,i))<.1);
  return index<0?null:{quay,index};
 }
 
@@ -86,13 +90,13 @@ export function buildDockRoute(s,berth){
  const boat=hullAt(s),bow=bowDock(boat);
  const quay=nearestQuay(berth||(bow?s:BERTH));
  if(!berth)berth=bow?berthPose(boat,quay,0):BERTH;
- else if(bow)berth=restoreBerth(berth,boat.id)||berth;
+ else if(bow||boat.offshore)berth=restoreBerth(berth,boat.id)||berth;
  const legs=[];let at={x:s.x,y:s.y,heading:s.heading},safe=true;
  const add=(x,y,h,label)=>{
   const d=Math.hypot(x-at.x,y-at.y),turn=angle(h-at.heading);
   if(d<.01&&Math.abs(turn)<.01)return;
   const to={x,y,heading:at.heading+turn},duration=Math.max(1.5*d/1.7,Math.abs(turn)/.23,1)/DOCK_PACE;
-  if(bow&&safe&&!clearDockLeg(s,at,to))safe=false;
+  if((bow||boat.offshore)&&safe&&!clearDockLeg(s,at,to))safe=false;
   legs.push({from:{...at},to,duration,label});at=to;
  };
  const opening=bow?'Lining up bow-first':'Aligning alongside the quay',
@@ -127,7 +131,7 @@ export function castOffPosition(s){
   for(let a=0;a<Math.PI*2;a+=Math.PI/24)if(vesselIntersectsHarbor({...at,heading:a})){clear=false;break;}
   if(clear){
    const target={x:at.x,y:at.y,heading:Math.atan2(-quay.tx,quay.ty)};
-   if(!bowDock(boat)||clearDockLeg(s,s,{...target,heading:s.heading})&&clearDockLeg(s,{...target,heading:s.heading},target))return target;
+   if(!bowDock(boat)&&!boat.offshore||clearDockLeg(s,s,{...target,heading:s.heading})&&clearDockLeg(s,{...target,heading:s.heading},target))return target;
   }
  }
  return null;

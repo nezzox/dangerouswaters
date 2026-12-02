@@ -1,5 +1,5 @@
-import {MORE_SPECIAL_CATCHES} from './special-catch-variants.mjs?v=0.18.118';
-import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.118';
+import {MORE_SPECIAL_CATCHES} from './special-catch-variants.mjs?v=0.18.119';
+import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.119';
 // Saved money/prices remain in legacy SEK units. Fixed game conversion: 10 SEK = 1 USD.
 // Translation is applied at the presentation boundary; save data and simulation never change language.
 let language='en';
@@ -9,6 +9,13 @@ export const toInternalMoney=amount=>amount*10;
 export function formatMoney(amount,locale=language){const sv=locale==='sv',n=amount/10,fraction=Math.abs(n-Math.round(n))>.000001;return new Intl.NumberFormat(sv?'sv-SE':'en-US',{style:'currency',currency:'USD',currencyDisplay:'narrowSymbol',minimumFractionDigits:fraction?2:0,maximumFractionDigits:2}).format(n);}
 const sv={
  "SHOW FIND ON CHART":"VISA FYND PÅ SJÖKORTET",
+ "Heavy lift: wait for calmer seas or use a Deepwell vessel.":"Tung bärgning: vänta på lugnare sjö eller använd ett Deepwell-skepp.",
+ "Too rough for a heavy lift even in the working well.":"Sjön är för grov för ett tungt lyft även i arbetsbrunnen.",
+ "Recovering the blinking buoy through the working well.":"Den blinkande bojen bärgas genom arbetsbrunnen.",
+ "Hoisting through the working well":"Lyfter genom arbetsbrunnen",
+ "Lifting through the working well.":"Lyfter genom arbetsbrunnen.",
+ "Salvage secured":"Fyndet är säkrat",
+ "Lowering salvage into the hold":"Sänker fyndet i lastrummet.",
  "RECOVER BLINKING BUOY":"BÄRGA BLINKANDE BOJ","BLINKING BUOY":"BLINKANDE BOJ","SECRET CRAB GROUND":"HEMLIGT KRABBGRUND","A blinking buoy spotted. Check the chart or approach to recover it.":"En blinkande boj har siktats. Titta på sjökortet eller gå närmare för att bärga den.","The secret ground is gone. Any pots left there will come up empty.":"Det hemliga grundet är borta. Tinorna som blev kvar där kommer upp tomma.","Haul in the salmon net before recovering the buoy.":"Ta in laxnätet innan du bärgar bojen.","Slow down to recover the buoy.":"Sakta in för att bärga bojen.","Bring the blinking buoy alongside the working hauler.":"Lägg den blinkande bojen vid båtens arbetsvinsch.","Deck machinery is unavailable.":"Däcksmaskineriet är inte tillgängligt.","Deck crew recovering the blinking buoy.":"Besättningen bärgar den blinkande bojen.","Blinking buoy recovered.":"Den blinkande bojen är bärgad.",
 
  "Harbor Services: contract time remaining":"Hamntjänster: tid kvar på kontraktet",
@@ -145,6 +152,17 @@ const sv={
  "Buy Pickup All Pots and Auto Haul in the harbor shop first.":"Köp Hämta alla tinor och automatisk halning i hamnbutiken först.",
  "Pickup All Pots: no safe route to every buoy.":"Hämta alla tinor: ingen säker rutt till samtliga bojar finns.",
  "Pickup All Pots: collection route plotted. Auto Haul enabled.":"Insamlingsrutten är planerad. Automatisk halning är aktiverad.",
+ "STATION KEEPING · ON":"POSITIONSHÅLLNING · PÅ",
+ "STATION KEEPING · OFF":"POSITIONSHÅLLNING · AV",
+ "Hold position near a buoy. Uses extra diesel.":"Håller positionen vid en boj. Drar extra diesel.",
+ "Station keeping is only fitted on Stillwater.":"Positionshållning finns bara på Stillwater.",
+ "Station keeping is available offshore during pot work.":"Positionshållning är tillgänglig till havs under arbete med tinor.",
+ "Station keeping unavailable in seas of 5.5 m or higher.":"Positionshållning fungerar inte vid vågor på 5,5 m eller mer.",
+ "Station keeping needs working propulsion and fuel.":"Positionshållning kräver fungerande framdrivning och bränsle.",
+ "Stop the vessel and center the rudder to hold position.":"Stanna fartyget och centrera rodret för att hålla positionen.",
+ "Station keeping disengaged.":"Positionshållningen är avstängd.",
+ "Station keeping engaged. The thrusters use extra diesel.":"Positionshållningen är aktiv. Sidopropellrarna drar extra diesel.",
+ "Station keeping released: sea too rough.":"Positionshållningen kopplades ur: för grov sjö.",
  "Pickup All Pots cancelled: Auto Haul disabled.":"Insamlingen avbröts: automatisk halning stängdes av.",
  "Pickup All Pots stopped: unload the hold or replenish fuel before continuing.":"Insamlingen stoppades: töm lastrummet eller fyll på bränsle innan du fortsätter.",
  "Unlock Crab grounds knowledge / Salmon reading in the harbor shop.":"Lås upp krabb- eller laxkunskap i hamnbutiken.",
@@ -350,6 +368,20 @@ const sv={
  'Captain preparing the next trip.':'Kaptenen förbereder nästa tur.','landed catch:':'landade fångst:','liters of diesel bunkered.':'liter diesel bunkrat.','Towed to harbor. Cost':'Bogserad till hamnen. Kostnad','You need':'Du behöver','for bait.':'för bete.','emptied.':'tömd.','upgraded to level':'uppgraderad till nivå',
  'kg crab +':'kg krabba +','kg salmon landed. Net':'kg lax landat. Netto','loan repaid':'amorterat','You are in the service area. Balance':'Du är i serviceområdet. Saldo','meters to harbor. Slow below 2 knots for service.':'meter till hamnen. Sänk farten under 2 knop för service.',
  'no hired vessels':'inga anställda kaptener','own pots':'egna tinor','fleet pots':'flottans tinor',
+ 'SUPPORT VESSEL · FLEET & FINANCE FOR REPAIRS':'STÖDFARTYG · ÖPPNA FLOTTA & EKONOMI FÖR REPARATION',
+ 'HARBORHAND REPAIR':'HARBORHAND-REPARATION','APPROVE TEMPORARY REPAIR':'GODKÄNN PROVISORISK LAGNING',
+ 'SUPPORT STANDBY':'STÖDFARTYG I BEREDSKAP','PATCHED · MAX 8 KN':'LAGAD · MAX 8 KNOP',
+ 'Harborhand supports your fleet and does not fish.':'Harborhand stöttar flottan och fiskar inte.',
+ 'Bring Harborhand alongside an owned vessel in calm water, then approve repair parts below.':'Kör Harborhand intill ditt fartyg i lugn sjö och godkänn reservdelarna nedan.',
+ 'Temporary repair only. Permanent repair requires port service.':'Provisorisk lagning. Permanent reparation sker i hamn.',
+ 'Both vessels must be clear of harbor and other operations.':'Båda fartygen måste vara utanför hamnen och fria från annat arbete.',
+ 'Repair transfer requires seas of 2 m or less.':'Arbetet kräver vågor på högst 2 m.',
+ 'Approach within 120 m to assist.':'Kör inom 120 m för att hjälpa.',
+ 'Both vessels must slow below 2 knots.':'Båda fartygen måste sakta ner till under 2 knop.',
+ 'No Harborhand repair available.':'Ingen Harborhand-reparation tillgänglig.',
+ 'Repair changed. Review the current quote.':'Reparationen har ändrats. Kontrollera det nya priset.',
+ 'Insufficient funds for repair parts.':'Saldot räcker inte för reservdelarna.',
+ 'temporarily repaired. Permanent repair requires port service.':'provisoriskt lagad. Permanent reparation sker i hamn.',
  'CRAB CONDITION':'KRABBORNAS KONDITION','FIELD REPAIR':'LAGNING TILL HAVS','PERMANENT REPAIR':'PERMANENT REPARATION','TEMPORARY REPAIR':'PROVISORISK LAGNING','TEMPORARILY PATCHED':'PROVISORISKT LAGAD','PATCHED · MAX 5 KN':'LAGAD · MAX 5 KN','Repairs available':'Reparationer tillgängliga','STORM WEAR · SERVICE ADVISED':'STORMSLITAGE · SERVICE REKOMMENDERAS','Wear from earlier heavy seas remains until repaired in port.':'Slitage från tidigare hård sjö finns kvar tills du reparerar i hamn.','FAILED':'UR FUNKTION','DRIFT':'DRIFT','Propulsion':'Framdrivning','Deck crane':'Däckskran','Pot winch':'Tinvinsch','Tank circulation':'Tankcirkulation','Estimated condition of the crab aboard. Poor condition reduces the landing price.':'Uppskattad kondition på krabborna ombord. Dålig kondition sänker lossningspriset.',
  'Drone Survey':'Drönarsökning','Drone Survey · Locked':'Drönarsökning · Låst','Drone Survey · In Flight':'Drönarsökning · I luften',
  'Funeral and family payment:':'Begravning och ersättning till familjen:',
@@ -376,6 +408,15 @@ const sv={
  'Drone · Scanning':'Drönare · Skannar','Drone · Returning':'Drönare · Återvänder','Drone · Launching':'Drönare · Lyfter',
  'Automation':'Automatik','Crew':'Besättning','Safety':'Säkerhet','Navigation':'Navigering','Fishing':'Fiske','Business':'Företagande','Propulsion':'Framdrivning','Storage':'Förvaring','Deck':'Däck','Electronics':'Elektronik',
  'Coastal crabber':'Kustkrabbfartyg','Heavy crabber':'Tungt krabbfartyg','Dual-hauler crabber':'Krabbfartyg med dubbla halare','Stern-working crabber':'Krabbfartyg med akterhalare','Salmon seiner':'Laxnotfartyg','Multi-fishery vessel':'Kombinationsfiskefartyg','Ice-strengthened crabber':'Isförstärkt krabbfartyg','Fast long-range seiner':'Snabbt långdistansnotfartyg','Factory crabber':'Fabrikskrabbfartyg','Expedition multi-fishery':'Expeditionsfiskefartyg','Classic offshore crabber':'Klassiskt havsgående krabbfartyg','Live crab carrier':'Fartyg för levande krabba','Forward-working crabber':'Krabbfartyg med arbetsdäck i fören','Aft-wheelhouse crabber':'Krabbfartyg med akterhytt',
+ 'Fleet support':'Flottservice',
+ 'Storm crabber':'Stormkrabbare','Rail-gantry crabber':'Krabbare med portalkran','Well-deck recovery crabber':'Krabbare med arbetsbrunn',
+ 'Offshore workshop':'Flytande verkstad','Station-keeping crabber':'Krabbare med positionshållning','Rotary-crane crabber':'Krabbare med 360°-kran',
+ 'Raised reverse bow protects deck work in heavy weather; burns more diesel.':'Den höga inåtlutade fören skyddar arbetet i grov sjö. Högre dieselförbrukning.',
+ 'Stages the next pot while running long strings; wider turning circle.':'Förbereder nästa tina längs strängen. Större svängradie.',
+ 'Works through a central well; can recover heavy finds in rougher seas.':'Halar genom en central arbetsbrunn. Kan bärga tunga fynd i grövre sjö.',
+ 'Mobile workshop for temporary fleet repairs; does not fish.':'Flytande verkstad för provisoriska reparationer i flottan. Fiskar inte.',
+ 'Holds position while working pots; uses extra diesel.':'Håller position medan tinorna hanteras. Förbrukar extra diesel.',
+ 'One center-mounted 360° crane works both sides without turning the whole vessel.':'En mittmonterad 360°-kran arbetar åt båda sidor utan att skeppet behöver vända.',
  'Crab & salmon':'Krabba & lax','port & starboard haulers':'babords- och styrbordshalare','salmon nets':'laxnät','hauler':'halare','Size':'Storlek',
  'Unable to reserve berth. Please try docking again.':'Kajplatsen kunde inte bokas. Försök docka igen.','6.5 KN LIMIT':'GRÄNS 6,5 KNOP','Diesel leak. Lost':'Dieselläckage. Förlorade','of the fuel aboard. The crew has sealed the leak.':'av bränslet ombord. Besättningen har tätat läckan.','Focus my pots':'Visa mina tinor','Refuel after docking?':'Tanka efter tilläggning?','Recharge after docking?':'Ladda efter tilläggning?','Not now':'Inte nu','Fill tank':'Fyll tanken','Charge battery':'Ladda batteriet','Full tank':'Full tank','Full charge':'Full laddning','PLANNING ROUTE…':'PLANERAR RUTT…',"MAN OVERBOARD":"MAN ÖVERBORD","WAITING FOR REPLACEMENT CREW":"VÄNTAR PÅ ERSÄTTARE","The Dangerous Waters has claimed one of your crew. You're obligated to pay for the funeral and a severance to his family.":"Havet har tagit en ur din besättning. Du är skyldig att betala för begravningen och ge ersättning till hans familj.", 'BEING TOWED TO DUTCH HARBOR':'BOGSERAS TILL DUTCH HARBOR','WAITING FOR TOW':'VÄNTAR PÅ BOGSERING','No navigable tow route to Dutch Harbor.':'Ingen farbar bogseringsrutt till Dutch Harbor.', 'Max Speed Hauling':'Halning i maxfart','Set and haul crab pots at up to 13 knots.':'Sätt och hala krabbtinor i upp till 13 knop.','Slow below 13 knots before setting or hauling pots.':'Sänk farten till högst 13 knop före sättning eller halning.','12.5 KN LIMIT':'GRÄNS 12,5 KNOP','Haul at high speed':'Halning i hög fart','Set and haul crab pots below 7 knots.':'Sätt och hala krabbtinor under 7 knop.','Slow below 7 knots before setting or hauling pots.':'Sänk farten till under 7 knop före sättning eller halning.','Automatic pot setting':'Automatisk tinsättning','Automatic pot retrieval':'Automatisk tinhalning','Deck teamwork':'Däcksamarbete','Pot rigging':'Tinriggning','Hauler handling':'Halarhantering','Catch sorting':'Fångstsortering','Damage control':'Skadekontroll','Economical helm':'Ekonomisk körning','Crab grounds knowledge':'Kunskap om krabbvatten','Salmon reading':'Laxkunskap','Market negotiation':'Marknadsförhandling','Bait preparation':'Betesberedning','Heavy weather seamanship':'Sjömanskap i hårt väder','Preventive maintenance':'Förebyggande underhåll','Close quarters handling':'Manövrering i trånga vatten','Net handling':'Näthantering','Landing coordination':'Lossningssamordning','Fleet management':'Flottledning','Supplier relationships':'Leverantörsrelationer','Swell anticipation':'Vågläsning',
  'Rank I unlocks Auto Set. Each additional rank adds 10% to the automatic setting rate, up to +40% at Rank V.':'Nivå I låser upp automatisk tinsättning. Varje ytterligare nivå ökar sättningstakten med 10 %, upp till +40 % på nivå V.',

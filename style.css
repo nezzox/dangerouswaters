@@ -158,6 +158,8 @@
 }
 .left-panel>*{min-width:0}
 .rudder-controls{grid-template-columns:minmax(0,1fr) auto auto}
+#station-keeping{grid-column:1/-1;min-width:0;padding:5px;font:var(--type-8-11,.6875rem) monospace}
+#station-keeping[aria-pressed=true]{color:var(--amber);border-color:var(--amber);background:#384038}
 .rudder-controls label,.fuel-economy>div>*,.crew-readout>span{min-width:0;overflow-wrap:anywhere}
 .skipper-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
 .left-panel button{overflow-wrap:anywhere}

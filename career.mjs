@@ -1,11 +1,13 @@
-import {volkovPotsOnDeck} from './volkov-pots.mjs?v=0.18.118';
-import {CAPTAIN_FEE,captainOffer,finishCaptainHire,legacyCaptain,normalizeCaptain,restoreCaptainMarket,useCaptain} from './captains.mjs?v=0.18.118';
-import {iceLevel} from './vessel-ice.mjs?v=0.18.118';
-import {chooseBerth, nearestQuay, quayPoint, restoreBerth, QUAY} from './harbor.mjs?v=0.18.118';
-import {MATTHEW_QUAY} from './world.mjs?v=0.18.118';
-import {ensureRareState,rareCount} from './rare-catch.mjs?v=0.18.118';
-import {INCIDENT_INTERVAL_SCALE,INCIDENT_SCHEDULE_VERSION,SOUNDER_MEMORY_CELLS} from './balance.mjs?v=0.18.118';
-import {SKILLS,PARTS,BOATS,SKILL_SYSTEMS,PART_SYSTEMS,boatById} from './catalog.mjs?v=0.18.118';
+import {isIronline} from './crane-style.mjs?v=0.18.119';
+import {isHarborhand} from './harborhand.mjs?v=0.18.119';
+import {volkovPotsOnDeck} from './volkov-pots.mjs?v=0.18.119';
+import {CAPTAIN_FEE,captainOffer,finishCaptainHire,legacyCaptain,normalizeCaptain,restoreCaptainMarket,useCaptain} from './captains.mjs?v=0.18.119';
+import {iceLevel} from './vessel-ice.mjs?v=0.18.119';
+import {chooseBerth, nearestQuay, quayPoint, restoreBerth, QUAY} from './harbor.mjs?v=0.18.119';
+import {MATTHEW_QUAY} from './world.mjs?v=0.18.119';
+import {ensureRareState,rareCount} from './rare-catch.mjs?v=0.18.119';
+import {INCIDENT_INTERVAL_SCALE,INCIDENT_SCHEDULE_VERSION,SOUNDER_MEMORY_CELLS} from './balance.mjs?v=0.18.119';
+import {SKILLS,PARTS,BOATS,SKILL_SYSTEMS,PART_SYSTEMS,boatById} from './catalog.mjs?v=0.18.119';
 const finite=(n,f=0)=>Number.isFinite(n)?n:f,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 export const inHarbor=s=>Math.hypot(s.x-160,s.y-80)<230||Math.hypot(s.x-MATTHEW_QUAY.x,s.y-MATTHEW_QUAY.y)<230
  ||!!(s.moored&&Math.hypot(s.x-s.moored.x,s.y-s.moored.y)<.5&&restoreBerth(s.moored,s.career?.boat??s.boat));
@@ -26,13 +28,13 @@ export function ensureCareer(s){
 }
 export function vesselStats(s){
  const c=s.career||{},b=boatById(c.boat),p=c.parts||{},crew=b.crew+(p.quarters||0),v=key=>skillRank(c,key),part=key=>(p[key]||0);
- return {...b,sounderMemoryCapacity:SOUNDER_MEMORY_CELLS[part('sounderMemory')],lightRank:part('lights'),highSpeedHaul:!!v('highSpeedHaul'),maxSpeedHauling:!!v('maxSpeedHauling'),intelligentAutoSet:!!v('intelligentAutoSet'),pickupAll:!!v('pickupAll'),crew,capacity:Math.max(s.capacity||0,b.capacity+(s.hold||0)*400+part('hold')*250),potCapacity:b.pots+(s.gear||0)*4+part('racks')*4,tank:b.tank+part('tank')*150,
+ return {...b,sounderMemoryCapacity:SOUNDER_MEMORY_CELLS[part('sounderMemory')],lightRank:part('lights'),highSpeedHaul:!!v('highSpeedHaul'),maxSpeedHauling:!!v('maxSpeedHauling'),intelligentAutoSet:!!v('intelligentAutoSet'),pickupAll:!!v('pickupAll'),crew,capacity:Math.max(s.capacity||0,b.capacity+(s.hold||0)*400+part('hold')*250),potCapacity:isHarborhand(b)?0:b.pots+(s.gear||0)*4+part('racks')*4,tank:b.tank+part('tank')*150,
  top:b.top+(s.engine||0)*1.1+part('engine')*.45,work:1+v('work')*.08+part('crane')*.1+Math.max(0,crew-3)*.035,
  deploy:1+v('deploy')*.1+part('lights')*.05,haul:1+v('haul')*.09+v('sort')*.07+part('winch')*.1,repair:1+v('repair')*.15+part('pumps')*.1,
- fuelUse:Math.max(.35,1-v('fuel')*.04-part('propeller')*.05),crabYield:1+v('crab')*.06+part('sonar')*.05,salmonYield:1+v('salmon')*.08+part('nets')*.08,
+ fuelUse:Math.max(.35,1-v('fuel')*.04-part('propeller')*.05)*(b.hullStyle==='stormbreaker'?1.26:1),crabYield:1+v('crab')*.06+part('sonar')*.05,salmonYield:1+v('salmon')*.08+part('nets')*.08,
  autoSetRate:1+Math.max(0,v('autoDeploy')-1)*.1,baitRank:v('bait'),
  priceBonus:1+v('price')*.025+part('chiller')*.02,baitCost:Math.round(150*Math.max(.3,1-part('freezer')*.05)),
- protection:b.protection/(Math.max(.25,1-v('hull')*.04-part('hull')*.07)),risk:Math.max(.3,1-v('risk')*.05-part('radio')*.04),steer:1+v('steer')*.07+part('rudder')*.08,
+ protection:b.protection/(Math.max(.25,1-v('hull')*.04-part('hull')*.07)),risk:Math.max(.3,1-v('risk')*.05-part('radio')*.04),steer:(1+v('steer')*.07+part('rudder')*.08)*(isIronline(b)?.72:1),
  netWork:1+v('net')*.1,unload:1+v('unload')*.1+part('landing')*.08,crewShare:.3-v('fleet')*.01,
  serviceCost:Math.max(.4,1-v('service')*.04-part('workshop')*.05),roll:Math.max(.3,1-v('stability')*.05-part('stabilizer')*.07),spacing:[80,160,220].includes(c.potSpacing)?c.potSpacing:80,minSoak:2-(Math.max(1,v('autoHaul'))-1)*.2};
 }
@@ -47,7 +49,7 @@ export function upgradePrerequisite(career,parts,key,salmon){
  if(key==='pickupAll'&&!skillRank(career,'autoHaul'))return 'Purchase Auto Haul I first.';
  return '';
 }
-export function buyItem(s,category,id){ensureCareer(s);const item=(category==='skills'?SKILLS:category==='parts'?PARTS:[]).find(x=>x.id===id);if(!item)return result(false,'Unknown item.');if(!shopReady(s))return result(false,'Stop in harbor and finish all work before purchasing.');const owned=category==='skills'?s.career.skills:s.career.parts,current=owned[item.key]||0;if(current!==item.rank-1)return result(false,current>=item.rank?'Already owned.':'Purchase the previous rank first.');const blocked=upgradePrerequisite(s.career,s.career.parts,item.key,vesselStats(s).salmon);if(blocked)return result(false,blocked);if(s.money<item.price)return result(false,'Insufficient funds.');s.money-=item.price;owned[item.key]=item.rank;s.capacity=vesselStats(s).capacity;if(category==='parts'&&item.key==='racks')s.deck+=4;return result(true,`${item.name} acquired.`);}
+export function buyItem(s,category,id){ensureCareer(s);const item=(category==='skills'?SKILLS:category==='parts'?PARTS:[]).find(x=>x.id===id);if(!item)return result(false,'Unknown item.');if(!shopReady(s))return result(false,'Stop in harbor and finish all work before purchasing.');const owned=category==='skills'?s.career.skills:s.career.parts,current=owned[item.key]||0;if(current!==item.rank-1)return result(false,current>=item.rank?'Already owned.':'Purchase the previous rank first.');const blocked=upgradePrerequisite(s.career,s.career.parts,item.key,vesselStats(s).salmon);if(blocked)return result(false,blocked);if(s.money<item.price)return result(false,'Insufficient funds.');s.money-=item.price;owned[item.key]=item.rank;s.capacity=vesselStats(s).capacity;if(category==='parts'&&item.key==='racks'&&!isHarborhand(vesselStats(s)))s.deck+=4;return result(true,`${item.name} acquired.`);}
 export function toggleAutomation(s,key){ensureCareer(s);if(!['autoDeploy','autoHaul','intelligentAutoSet'].includes(key)||!skillRank(s.career,key))return result(false,'Purchase this skill in the harbor shop first.');if(key==='intelligentAutoSet'&&!s.career[key]){const blocked=upgradePrerequisite(s.career,s.career.parts,key);if(blocked)return result(false,blocked);}s.career[key]=!s.career[key];if(key==='intelligentAutoSet'||key==='autoDeploy'&&s.career[key])s.intelligentSetRunout=0;if(key==='intelligentAutoSet'&&s.career[key])s.career.autoDeploy=false;if(key==='autoDeploy'&&s.career[key])s.career.intelligentAutoSet=false;return result(true,`${key==='intelligentAutoSet'?'Intelligent Auto Set':key==='autoDeploy'?'Auto set':'Auto haul'} ${s.career[key]?'enabled':'disabled'}.`);}
 export function installedVesselValue(vessel){
  return boatById(vessel.boat).price+PARTS.filter(p=>p.rank<=(vessel.parts?.[p.key]||0)).reduce((total,p)=>total+p.price,0)

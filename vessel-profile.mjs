@@ -57,8 +57,46 @@ const fishingHulls={
   cabin:[.23,4.44,0,2.16,4.02,5.27,1.56],camera:[[-.58,5.1,.23],[-5.9,1.77,.02]],
   hull:[.25,.33,.28],trim:[.78,.57,.29],house:[.66,.72,.68],deck:[.301,.334,.291],bottom:[.21,.091,.064],mast:2.46,
  },
+ stormbreaker:{
+  stations:[[-12,2.95],[-10,3.55],[-5,3.74],[4,3.75],[8.65,3.28],[10.9,1.96],[12.2,.23]],
+  cabin:[.35,6.65,0,2.65,6.15,7.53,1.61],camera:[[-.65,6.62,-.42],[-6.3,1.75,0]],
+  hull:[.52,.083,.061],trim:[.85,.64,.59],house:[.80,.82,.77],deck:[.31,.32,.28],bottom:[.22,.067,.053],mast:3.26
+ },
+ ironline:{
+  stations:[[-12,2.82],[-10.6,3.32],[-7.5,3.68],[7.5,3.68],[10.6,3.32],[12.2,2.72]],
+  cabin:[.35,5.75,0,2.08,4.76,6.02,1.45],camera:[[-.71,5.52,-.30],[-6.6,2.30,-.2]],
+  hull:[.071,.258,.21],trim:[.65,.53,.27],house:[.71,.71,.60],deck:[.28,.30,.264],bottom:[.156,.063,.045],mast:2.08
+ },
+ deepwell:{
+  stations:[[-12,3.1],[-10.5,3.58],[-6,3.81],[3,3.81],[7.8,3.38],[10.8,2.19],[12.2,.66]],
+  cabin:[.48,5.95,0,2.06,4.38,5.61,1.45],camera:[[-.71,5.14,.36],[-6.10,.72,0]],
+  hull:[.57,.246,.12],trim:[.68,.56,.27],house:[.80,.78,.70],deck:[.31,.31,.272],bottom:[.234,.091,.063],mast:2.62
+ },
+ harborhand:{
+  stations:[[-12,3.05],[-10.6,3.65],[-7,3.80],[5,3.82],[8.9,3.12],[10.8,1.82],[12.2,.50]],
+  cabin:[.72,6.02,.52,1.97,4.68,6.05,1.78],camera:[[-.66,5.33,1.18],[-6.1,1.81,1.58]],
+  hull:[.153,.183,.196],trim:[.72,.47,.12],house:[.64,.52,.32],deck:[.272,.29,.26],bottom:[.17,.071,.06],mast:2.43
+ },
+ stillwater:{
+  stations:[[-12,3.36],[-10.5,3.66],[-4.8,3.82],[4.4,3.75],[8.25,3.12],[10.55,1.82],[12.2,.13]],
+  cabin:[.50,5.22,0,2.58,5.68,6.91,1.48],camera:[[-.51,6.08,-.24],[-6.8,1.65,0]],
+  hull:[.095,.272,.296],trim:[.54,.56,.49],house:[.58,.65,.63],deck:[.265,.33,.31],bottom:[.173,.073,.059],mast:2.25
+ },
+ fullcircle:{
+  stations:[[-12,2.95],[-10,3.55],[-5,3.72],[5,3.72],[8,3.45],[10,2.68],[12.2,.18]],
+  cabin:[6.05,9.6,0,1.40,3.86,5.03,.82],camera:[[5.41,4.62,-.39],[-2.25,2.73,0]],
+  hull:[.089,.181,.279],trim:[.75,.303,.088],house:[.70,.71,.65],deck:[.254,.304,.294],bottom:[.227,.089,.054],mast:2.0
+ },
+
 };
-export const FISHING_HULL_STYLES=Object.keys(fishingHulls);
+export const FISHING_HULL_STYLES=['catamaran','barge','island','landing'];
+export const OFFSHORE_HULL_STYLES=Object.keys(fishingHulls).slice(4);
+export const waterOpening=design=>design?.hullStyle==='deepwell'?[-7.5,-4.7,1.1]:design?.hullStyle==='stillwater'?[-12,-8.60,1.42]:null;
+// Shared 3D obstacles keep rack layout, crew routes and mesh placement aligned.
+export const offshoreFittings=design=>({
+ deepwell:[{x:-9.75,z:-2.27,l:2.55,w:1.75,h:3.52}],
+ harborhand:[{x:-8.98,z:-1.64,l:3.42,w:2.65,h:2.84},{x:-5.04,z:-1.68,l:3.14,w:2.56,h:2.52}],
+}[design?.hullStyle]||[]);
 const fittedHulls=Object.fromEntries(Object.entries(fishingHulls).map(([hullStyle,model])=>{
  const [aft,bow,z,halfWidth,sill,roof,doorZ]=model.cabin,[eye,target]=model.camera;
  const door={x:aft+.78,z:doorZ};
