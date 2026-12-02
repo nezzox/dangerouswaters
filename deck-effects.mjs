@@ -1,4 +1,4 @@
-import {HIGHWATER_SEARCHLIGHT,vesselExterior,fishingHullProfile} from './vessel-profile.mjs?v=0.18.117';
+import {HIGHWATER_SEARCHLIGHT,vesselExterior,fishingHullProfile} from './vessel-profile.mjs?v=0.18.118';
 
 const unit=v=>{const n=Math.hypot(...v);return v.map(x=>x/n);};
 const search=(center,axis,direction,power,cone)=>({center,origin:center.map((n,i)=>n+.026*axis[i]),direction:unit(direction),power,cone});
@@ -43,6 +43,19 @@ export const deckDamageMix=state=>({
  winch:stageFactor(state.systemDamage?.winch),
  crane:stageFactor(state.systemDamage?.crane)
 });
+export function exhaustCue(boat,time,engine=0){
+ const load=Math.min(1,Math.abs(boat.throttle??((boat.speed||0)/6)));
+ if(boat.fuel===0)return {load,rate:0,type:2,scale:1};
+ if(!boat.rival&&boat.systemDamage?.engine?.stage==='patched'){
+  if(load<=.08)return {load,rate:3+load*8,type:2,scale:1};
+  // A slow cough often followed by a shorter one, with uneven gaps under load.
+  // Time drives this rather than the particle RNG, so frame rate doesn't change it.
+  const beat=(time*.72+.16*Math.sin(time*.83))%1;
+  const pulse=Math.max(0,1-Math.abs(beat-.15)*7, .78-Math.abs(beat-.43)*13);
+  return {load,rate:3+load*(1+32*pulse),type:pulse>.26?3:2,scale:1+load*pulse*1.04};
+ }
+ return {load,rate:6+load*9+engine*9,type:boat.rival?5:engine>=.7?3:2,scale:1};
+}
 export function haulEffects(job){
  if(job?.kind!=='haul'||!(job.duration>0))return {drain:0,impact:false};
  const over=job.elapsed/job.duration,phase=job.grapple?Math.max(0,(over-.3)/.7):over;

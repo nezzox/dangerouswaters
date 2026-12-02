@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Dangerous Waters · Dutch Harbor QA</title>
+<style>
+ body{background:#0b1520;color:#e5e9ec;font:15px system-ui;margin:12px}
+ main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:1452px}
+ figure{margin:0;background:#152431}canvas{display:block;width:100%;height:auto}figcaption{padding:5px}
+</style>
+<h1>Dutch Harbor · light, work and mooring</h1>
+<output id="summary">Loading WebGL fixture…</output>
+<main id="cards"></main>
+<script type="module">
+import {createScene} from '../scene.mjs?v=0.18.118';
+import {createGame} from '../simulation.mjs?v=0.18.118';
+import {BERTHS,QUAY,quayPoint} from '../harbor.mjs?v=0.18.118';
+import {dutchHarborShifts,dutchDockhandPose} from '../port-scenery.mjs?v=0.18.118';
+const source=document.createElement('canvas'),scene=createScene(source),gl=source.getContext('webgl2');
+const berth=BERTHS[1],weather={wind:9,waves:.55,rain:.72,front:.5,fog:.16,temperature:4,snow:0};
+for(const [title,at,time,hour] of [['Working waterfront by night','outer',28,2],['Working waterfront by day','outer',24,12],['Final approach','approach',44,2],['Line on the bollard','moored',48,2]]){
+ const s=createGame();
+ Object.assign(s,{...berth,hour,worldHour:hour,speed:0,paused:false,lights:true});
+ if(at==='outer'){
+  Object.assign(s,quayPoint(-102,-63,QUAY));
+  scene.setZoom(1.35);
+ }else{
+  scene.setZoom(.54);
+  if(at==='moored')s.moored={...berth};
+  else s.deckJob={kind:'unload',approach:12,duration:20,elapsed:10,berth,route:[]};
+ }
+ const figure=document.createElement('figure'),canvas=document.createElement('canvas'),label=document.createElement('figcaption');
+ canvas.width=680;canvas.height=380;
+ label.textContent=title+' · '+dutchHarborShifts(s,time).length+' background shifts'+(dutchDockhandPose(s)?' · dockhand holding line':'');
+ figure.append(canvas,label);cards.append(figure);
+ scene.draw(s,weather,time,canvas.width,canvas.height,1);
+ canvas.getContext('2d').drawImage(source,0,0);
+ if(gl.getError()!==gl.NO_ERROR)throw Error('Render failed: '+title);
+}
+summary.value='Four Dutch Harbor scenes · no WebGL errors';summary.dataset.done='true';
+</script>

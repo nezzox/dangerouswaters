@@ -1,4 +1,4 @@
-import {fishingHullProfile} from './vessel-profile.mjs?v=0.18.117';
+import {fishingHullProfile} from './vessel-profile.mjs?v=0.18.118';
 export const HULL_STATIONS=[[-12,2.8],[-10.5,3.45],[-3,3.65],[4,3.5],[8,2.7],[10.5,1.3],[12.2,.06]];
 export function splineStation(stations,x,component=1){let i=stations.findIndex((p,k)=>k<stations.length-1&&x<=stations[k+1][0]);if(i<0)i=stations.length-2;const a=stations[i][0],b=stations[i+1][0],w=stations[i][component],v=stations[i+1][component],before=stations[Math.max(0,i-1)],after=stations[Math.min(stations.length-1,i+2)],t=Math.max(0,Math.min(1,(x-a)/(b-a))),m0=(v-before[component])/(b-before[0]),m1=(after[component]-w)/(after[0]-a);return (2*t**3-3*t*t+1)*w+(t**3-2*t*t+t)*(b-a)*m0+(-2*t**3+3*t*t)*v+(t**3-t*t)*(b-a)*m1;}
 export function hullWidthAt(x,design={}){const profile=fishingHullProfile(design);if(!profile&&design.rampBow&&x>=8)return 2.7;return Math.max(.06,splineStation(profile?.stations||HULL_STATIONS,x));}

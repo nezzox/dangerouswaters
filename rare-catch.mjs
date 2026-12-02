@@ -1,4 +1,4 @@
-import {MORE_SPECIAL_CATCHES} from './special-catch-variants.mjs?v=0.18.117';
+import {MORE_SPECIAL_CATCHES} from './special-catch-variants.mjs?v=0.18.118';
 // Fictional collector variants, not a biological species list. Prices use saved SEK units.
 const variants=[
  ['crab','Amber King','Honey-colored shell with dark amber joints.',0],

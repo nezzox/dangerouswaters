@@ -1,11 +1,12 @@
-import {deckSign,hullPaint,vesselExterior,workX,HIGHWATER_SEARCHLIGHT,fishingHullProfile,CATAMARAN_HULL_STATIONS,LANDING_RAMP_HALF_WIDTH,LANDING_RAMP_HINGE} from './vessel-profile.mjs?v=0.18.117';
-import {bridgeHeights,exhaustOutlets,workLights} from './deck-effects.mjs?v=0.18.117';
-import {craneColor} from './crane-style.mjs?v=0.18.117';
-import {crewStations} from './crew-stations.mjs?v=0.18.117';
-import {canStand} from './deck-layout.mjs?v=0.18.117';
-import {lineHaulerMounts} from './line-hauler.mjs?v=0.18.117';
-import {vesselStyle,rackPositions,rackFrames,gantryPlacement} from './vessel-style.mjs?v=0.18.117';
-import {HULL_STATIONS,hullWidthAt,splineStation} from './fenders.mjs?v=0.18.117';
+import {cargoHatchAperture,HATCH_Z,HATCH_HALF,HATCH_DECK_Y,HATCH_LEAF_SIZE,HATCH_TRAVEL} from './cargo-hatch.mjs?v=0.18.118';
+import {deckSign,hullPaint,vesselExterior,workX,HIGHWATER_SEARCHLIGHT,fishingHullProfile,CATAMARAN_HULL_STATIONS,LANDING_RAMP_HALF_WIDTH,LANDING_RAMP_HINGE} from './vessel-profile.mjs?v=0.18.118';
+import {bridgeHeights,exhaustOutlets,workLights} from './deck-effects.mjs?v=0.18.118';
+import {craneColor} from './crane-style.mjs?v=0.18.118';
+import {crewStations} from './crew-stations.mjs?v=0.18.118';
+import {canStand} from './deck-layout.mjs?v=0.18.118';
+import {lineHaulerMounts} from './line-hauler.mjs?v=0.18.118';
+import {vesselStyle,rackPositions,rackFrames,gantryPlacement} from './vessel-style.mjs?v=0.18.118';
+import {HULL_STATIONS,hullWidthAt,splineStation} from './fenders.mjs?v=0.18.118';
 const steel=[.19,.24,.25],paint=[.68,.7,.64],dark=[.045,.08,.1],glass=[.055,.13,.17],brass=[.43,.31,.13],orange=[.72,.29,.065];
 export function geometry(){const data=[];
  function tri(a,b,c,color,rough=.6,emit=0){const u=b.map((x,i)=>x-a[i]),v=c.map((x,i)=>x-a[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],len=Math.hypot(...n);if(len<1e-8)return;for(const p of [a,b,c])data.push(...p,...n.map(x=>x/len),...color,rough,emit);}
@@ -176,11 +177,12 @@ function fittedHullStations(design){
  const control=fishingHullProfile(design).stations;
  const samples=control.flatMap(([x],i)=>i===control.length-1?[x]:
   Array.from({length:6},(_,j)=>x+(control[i+1][0]-x)*j/6));
- return [...new Set([...samples,-2.8,-1,8.35,11.72])].sort((a,b)=>a-b).map(x=>[x,hullWidthAt(x,design)]);
+ const {minX,maxX}=cargoHatchAperture(design);
+ return [...new Set([...samples,minX,maxX,8.35,11.72])].sort((a,b)=>a-b).map(x=>[x,hullWidthAt(x,design)]);
 }
 function buildFishingHull(g,design,profile){
  const {box,quad,tube}=g,{hull,trim,deck,bottom,house,hullStyle}=profile,
-  twin=hullStyle==='catamaran',landing=hullStyle==='landing',island=hullStyle==='island',stations=fittedHullStations(design);
+  twin=hullStyle==='catamaran',landing=hullStyle==='landing',island=hullStyle==='island',stations=fittedHullStations(design),slot=cargoHatchAperture(design);
  const face=(a,b,c,d,side,col,rough=.63)=>side>0?quad(a,b,c,d,col,rough):quad(d,c,b,a,col,rough);
  const demi=(x,y)=>[splineStation(CATAMARAN_HULL_STATIONS,x,1),splineStation(CATAMARAN_HULL_STATIONS,x,2)*(.62+.38*Math.max(0,Math.min(1,(y+1.3)/1.65)))];
  for(let i=1;i<stations.length;i++){
@@ -216,9 +218,9 @@ function buildFishingHull(g,design,profile){
     tube([x,y,s*a*.99],[xx,y,s*b*.99],.025,steel,6);
    }
   }
-  if(x>=-2.8&&xx<=-1){
-   quad([x,1.7,-a],[x,1.7,-1.4],[xx,1.7,-1.4],[xx,1.7,-b],deck,.85);
-   quad([x,1.7,.4],[x,1.7,a],[xx,1.7,b],[xx,1.7,.4],deck,.85);
+  if(x>=slot.minX&&xx<=slot.maxX){
+   quad([x,HATCH_DECK_Y,-a],[x,HATCH_DECK_Y,slot.minZ],[xx,HATCH_DECK_Y,slot.minZ],[xx,HATCH_DECK_Y,-b],deck,.85);
+   quad([x,HATCH_DECK_Y,slot.maxZ],[x,HATCH_DECK_Y,a],[xx,HATCH_DECK_Y,b],[xx,HATCH_DECK_Y,slot.maxZ],deck,.85);
   }else quad([x,1.7,-a],[x,1.7,a],[xx,1.7,b],[xx,1.7,-b],deck,.85);
  }
  for(const [x,w] of [stations[0],stations.at(-1)]){
@@ -352,7 +354,7 @@ function buildFishingCabin(g,design,profile){
  }
 }
 export function buildVessel(potCount=8,design={}){const orange=craneColor(design),paint=hullPaint(design),g=geometry(),{box,tube,quad,tri,roundedBox,ellipsoid}=g;
- const fitted=fishingHullProfile(design),exterior=vesselExterior(design),orientation=deckSign(design);
+ const fitted=fishingHullProfile(design),exterior=vesselExterior(design),orientation=deckSign(design),slot=cargoHatchAperture(design);
  if(fitted)buildFishingHull(g,design,fitted);
  let sections;
  if(!fitted){
@@ -410,7 +412,16 @@ export function buildVessel(potCount=8,design={}){const orange=craneColor(design
   face([x,1.75,a*side],[xx,1.75,b*side],[xx,2.15,b*side],[x,2.15,a*side],paint,.55);
   tube([x,2.2,a*side],[xx,2.2,b*side],.075,paint);tube([x,3.,a*side],[xx,3.,b*side],.035,paint);
   tube([x,2.15,a*side],[x,3.,a*side],.035,paint);
- }const opening=design.forwardWork?[5.2,7]:orientation>0?[-2.8,-1]:[1,2.8],cuts=[x,...opening.filter(v=>v>x&&v<xx),xx];for(let j=0;j<cuts.length-1;j++){const l=cuts[j],r=cuts[j+1],lw=a+(b-a)*(l-x)/(xx-x),rw=a+(b-a)*(r-x)/(xx-x);if(l>=opening[0]&&r<=opening[1]){quad([l,1.7,-lw],[l,1.7,-1.4],[r,1.7,-1.4],[r,1.7,-rw],[.25,.29,.23],.82);quad([l,1.7,.4],[l,1.7,lw],[r,1.7,rw],[r,1.7,.4],[.25,.29,.23],.82);}else quad([l,1.7,-lw],[l,1.7,lw],[r,1.7,rw],[r,1.7,-rw],[.25,.29,.23],.82);}}
+ }
+ const cuts=[x,...[slot.minX,slot.maxX].filter(v=>v>x&&v<xx),xx];
+ for(let j=0;j<cuts.length-1;j++){
+  const l=cuts[j],r=cuts[j+1],lw=a+(b-a)*(l-x)/(xx-x),rw=a+(b-a)*(r-x)/(xx-x),y=HATCH_DECK_Y,col=[.25,.29,.23];
+  if(l>=slot.minX&&r<=slot.maxX){
+   quad([l,y,-lw],[l,y,slot.minZ],[r,y,slot.minZ],[r,y,-rw],col,.82);
+   quad([l,y,slot.maxZ],[l,y,lw],[r,y,rw],[r,y,slot.maxZ],col,.82);
+  }else quad([l,y,-lw],[l,y,lw],[r,y,rw],[r,y,-rw],col,.82);
+ }}
+
  if(exterior?.electric||exterior?.family===12){
   const x=12.2,width=upperWidth(x,sections.at(-1)[1]),top=2.15+sheer(x);
   quad([x,.56,-.06],[x,top,-width],[x,top,width],[x,.56,.06],exterior.hull,.47);
@@ -599,9 +610,17 @@ export function buildVessel(potCount=8,design={}){const orange=craneColor(design
    }
   }
  }
- // Recessed hold hatch and sorting chute, with an actual opening in the deck mesh.
- const catChute=fitted?.hullStyle==='catamaran';
- box(workX(design,-1.9),catChute?1.22:.55,-.5,1.8,.08,1.8,[.008,.014,.014],1);for(const x of [-2.85,-.95])box(workX(design,x),catChute?1.50:1.35,-.5,.13,catChute?.56:1.1,2.05,steel);for(const z of [-1.45,.45])box(workX(design,-1.9),catChute?1.50:1.35,z,2.,catChute?.56:1.1,.13,steel);for(const x of [-2.87,-.93])box(workX(design,x),1.87,-.5,.16,.25,2.15,[.43,.45,.37]);for(const z of [-1.48,.48])box(workX(design,-1.9),1.87,z,2.1,.25,.16,[.43,.45,.37]);
+ // The chute ends below the running gear; the positive-Z end slips into an under-deck pocket.
+ const hatchX=workX(design,-1.9),chuteBottom=fitted?.hullStyle==='catamaran'?1.22:.55,chuteLip=1.547;
+ box(hatchX,chuteBottom,HATCH_Z,1.8,.08,1.8,[.008,.014,.014],1);
+ for(const side of [-1,1]){
+  const x=hatchX+side*(HATCH_HALF+.046),z=HATCH_Z+side*(HATCH_HALF+.046),wallHeight=chuteLip-chuteBottom;
+  box(x,(chuteBottom+chuteLip)/2,HATCH_Z,.105,wallHeight,1.98,steel);
+  box(hatchX,(chuteBottom+chuteLip)/2,z,1.8,wallHeight,.105,steel);
+  box(x,1.573,HATCH_Z+HATCH_TRAVEL*.5,.07,.036,1.86+HATCH_TRAVEL,[.37,.39,.33],.60);
+  box(x,1.712,HATCH_Z,.073,.028,1.96,[.43,.45,.37]);
+  box(hatchX,1.712,z,1.8,.028,.073,[.43,.45,.37]);
+ }
  box(workX(design,-1.5),2.2,-2.3,.9,.9,.8,[.29,.3,.27]);tube([workX(design,-1.5),2.65,-2.8],[workX(design,-1.5),2.65,-1.8],.26,steel,12);
  if(!exterior?.electric){
   const winchZ=fitted?.hullStyle==='landing'?2.63:0;
@@ -661,7 +680,10 @@ export function buildDeckEquipment(){const pot=geometry(),boom=geometry(),rope=g
  for(const x of [-.85,.85])for(const y of [-.6,.6])pot.tube([x,y,-.85],[x,y,.85],.04,brass,6);for(const x of [-.85,.85])for(const z of [-.85,.85])pot.tube([x,-.6,z],[x,.6,z],.04,brass,6);for(const y of [-.6,.6])for(const z of [-.85,.85])pot.tube([-.85,y,z],[.85,y,z],.04,brass,6);
  for(let i=-.65;i<.8;i+=.25)for(const side of [-1,1]){pot.tube([i,-.6,side*.85],[i,.6,side*.85],.015,brass,4);pot.tube([side*.85,-.6,i],[side*.85,.6,i],.015,brass,4);}pot.tube([0,.6,0],[0,1.1,0],.035,steel,6);
  for(const side of [-1,1]){boom.tube([0,0,side*.12],[1.85,.68,side*.12],.11,orange,10);boom.tube([1.65,.61,side*.1],[3,1.1,side*.1],.075,orange,10);boom.tube([0,-.38,side*.16],[1.4,.18,side*.16],.09,steel,10);boom.tube([1.05,.04,side*.16],[2.35,.81,side*.16],.043,[.62,.65,.65],10);for(const at of [[0,0],[1.75,.65],[2.95,1.08]])boom.ellipsoid(at[0],at[1],side*.19,.1,.1,.04,steel,.3);}boom.tube([2.85,1.05,-.17],[2.85,1.05,.17],.16,dark,12);boom.tube([.2,.25,-.22],[1.5,.75,-.22],.022,dark,6);rope.tube([0,0,0],[0,1,0],.022,steel,6);
- lid.box(0,.05,.9,1.75,.1,1.8,[.32,.37,.32],.5);lid.box(0,.13,.9,.3,.08,.2,steel);
+ lid.box(0,0,0,HATCH_LEAF_SIZE,.085,HATCH_LEAF_SIZE,[.35,.405,.365],.56);
+ // Low-profile guides and a recessed pull; nothing protrudes above deck.
+ for(const x of [-.78,.78])lid.box(x,.044,0,.045,.009,1.64,[.46,.48,.41],.62);
+ for(const z of [-.58,.58])lid.box(0,.045,z,.28,.009,.12,dark,.72);
  crab.ellipsoid(0,.055,0,.18,.09,.16,[.39,.17,.055],.35);for(const side of [-1,1]){crab.tube([.1,.06,side*.1],[.3,.1,side*.24],.035,[.48,.22,.08],8);crab.ellipsoid(.31,.11,side*.25,.09,.04,.055,[.48,.22,.08],.4);crab.tube([.35,.11,side*.25],[.42,.11,side*.22],.02,[.6,.32,.11],8);}for(const side of [-1,1])for(let i=0;i<4;i++){const x=-.12+i*.08;crab.tube([x,.06,side*.1],[x-.12,.03,side*.32],.018,[.45,.19,.06],5);crab.tube([x-.12,.03,side*.32],[x-.18,-.04,side*.42],.012,[.45,.19,.06],5);}hook.tube([0,.35,0],[0,0,0],.035,steel,7);for(let i=0;i<3;i++){const a=i*Math.PI*2/3,x=Math.cos(a),z=Math.sin(a);hook.tube([0,0,0],[x*.28,-.18,z*.28],.025,steel,6);hook.tube([x*.28,-.18,z*.28],[x*.35,.08,z*.35],.025,steel,6);}
  throwLine.tube([0,0,0],[0,1,0],.055,[.74,.57,.28],6,.8);
  door.roundedBox(0,1.04,.53,.085,2.,1.02,.035,[.39,.47,.44],.5);door.box(-.05,1.48,.53,.025,.5,.58,glass,.1);for(const z of [.04,1.03])door.tube([-.05,.12,z],[-.05,1.98,z],.022,steel);door.tube([-.1,.86,.9],[-.1,1.06,.9],.027,steel,10);
@@ -680,4 +702,16 @@ export function buildDeckEquipment(){const pot=geometry(),boom=geometry(),rope=g
  return {fish:fish.array(),netLine:netLine.array(),craneControls:craneControls.array(),controlLever:controlLever.array(),haulerRotor:haulerRotor.array(),tote:tote.array(),trolley:trolley.array(),softRope:softRope.array(),door:door.array(),fender:fender.array(),retch:retch.array(),throwLine:throwLine.array(),hook:hook.array(),pot:pot.array(),boom:boom.array(),rope:rope.array(),lid:lid.array(),crab:crab.array()};
 }
 
-export function buildDeckWash(design={}){const g=geometry();for(let x=-11.8;x<11.8;x+=.3)for(let z=-3.4;z<3.4;z+=.3){const r=x+.3,b=z+.3;if(x*deckSign(design)>-.5)continue;if(Math.max(Math.abs(z),Math.abs(b))>Math.min(hullWidthAt(x,design),hullWidthAt(r,design))-.12)continue;const a=deckSign(design)>0?-2.9:.9,c=deckSign(design)>0?-.9:2.9;if(x<c&&r>a&&z<.55&&b>-1.55)continue;g.quad([x,1.795,z],[x,1.795,b],[r,1.795,b],[r,1.795,z],[.17,.26,.27],.12);}return g.array();}
+export function buildDeckWash(design={},includeBow=false){
+ const g=geometry(),sign=deckSign(design),exterior=vesselExterior(design),slot=cargoHatchAperture(design);
+ // Flat foredecks can carry a separate sheet. Raised/cambered sections use spray.
+ const bow=includeBow&&!exterior?.electric&&!(exterior?.bow>.9);
+ for(let x=-11.8;x<11.8;x+=.3)for(let z=-3.4;z<3.4;z+=.3){
+  const r=x+.3,b=z+.3;
+  if(x*sign>-.5&&!(bow&&x>=7.5&&r<=11.8))continue;
+  if(Math.max(Math.abs(z),Math.abs(b))>Math.min(hullWidthAt(x,design),hullWidthAt(r,design))-.12)continue;
+  if(x<slot.maxX+.10&&r>slot.minX-.10&&z<slot.maxZ+.15&&b>slot.minZ-.15)continue;
+  g.quad([x,1.795,z],[x,1.795,b],[r,1.795,b],[r,1.795,z],[.17,.26,.27],.12);
+ }
+ return g.array();
+}

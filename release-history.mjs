@@ -1,6 +1,25 @@
 // Published history. Add each new release here alongside release-notes.json.
 export const releases=[
  {
+  "version": "0.18.118",
+  "notes": {
+   "en": [
+    "Longer storm swells, size-dependent vessel motion and a new Bow Cam let you see and hear waves strike the bow.",
+    "Cold night water, warm working lights, and distinct dawn and dusk lighting. Dutch Harbor has a wet, illuminated waterfront with unloading crews and a dockhand handling the line.",
+    "In thick fog, hear Volkov before the silhouette and deck lights appear. Blinking buoys are visible as flashes before the hull emerges.",
+    "Cargo hatches slide under the deck before unloading. Patched engines pulse black smoke under load; patched winches jerk and the operator steps back.",
+    "Fleet landings count toward your leaderboard totals. The board now makes this clear and preserves landed weight from older saves."
+   ],
+   "sv": [
+    "Längre stormdyningar och skrov som rör sig olika beroende på storlek. Med nya förkameran kan du se och höra vågorna slå över fören.",
+    "Kallt natthav, varmt arbetsljus och tydligare gryning och skymning. Dutch Harbor får våta, belysta kajer med pågående lossning och en kajarbetare som tar emot förtöjningen.",
+    "I tät dimma hör du Volkov innan silhuetten och däckslamporna syns. Blinkande bojar skymtar innan du ser själva bojen.",
+    "Lastluckorna glider in under däck innan lasten töms. Provisoriskt lagade motorer hostar svart rök under gas och besättningen kliver undan när en lagad vinsch rycker.",
+    "Flottans lossningar ingår i dina topplistesiffror. Det syns nu på topplistan och tidigare landad vikt från äldre sparfiler bevaras."
+   ]
+  }
+ },
+ {
   "version": "0.18.117",
   "notes": {
    "en": [

@@ -1,7 +1,7 @@
-import route from './rival-route.json?v=0.18.117' with {type:'json'};
-import {boatById} from './catalog.mjs?v=0.18.117';
-import {potSetPoint} from './storm-buoys.mjs?v=0.18.117';
-import {nextPotNumber} from './pot-numbers.mjs?v=0.18.117';
+import route from './rival-route.json?v=0.18.118' with {type:'json'};
+import {boatById} from './catalog.mjs?v=0.18.118';
+import {potSetPoint} from './storm-buoys.mjs?v=0.18.118';
+import {nextPotNumber} from './pot-numbers.mjs?v=0.18.118';
 
 export const RIVAL_DESIGN={...boatById('boat-9-7'),rival:true,length:100,beam:21,roll:.62,hauler:'starboard',potCapacity:100};
 export const RIVAL_NAME='Viktor Volkov';

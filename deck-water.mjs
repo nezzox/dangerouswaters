@@ -1,5 +1,5 @@
-import {HULL_STATIONS,hullWidthAt,splineStation} from './fenders.mjs?v=0.18.117';
-import {fishingHullProfile,FISHING_HULL_STYLES,CATAMARAN_HULL_STATIONS} from './vessel-profile.mjs?v=0.18.117';
+import {HULL_STATIONS,hullWidthAt,splineStation} from './fenders.mjs?v=0.18.118';
+import {fishingHullProfile,FISHING_HULL_STYLES,CATAMARAN_HULL_STATIONS} from './vessel-profile.mjs?v=0.18.118';
 
 const submergedFraction=y=>Math.max(0,Math.min(1,(y+1.3)/1.65));
 export const hullWaterKind=design=>{
@@ -20,6 +20,23 @@ export function insideHullWater([x,y,z],design={}){
 export const createDeckWater=()=>({port:0,starboard:0});
 // A thin draining sheet is separate from the ocean; driven only by rail overtopping.
 export function stepDeckWater(water,port,starboard,dt){dt=Math.max(0,Math.min(dt,1.5));for(const [key,excess] of [['port',port],['starboard',starboard]]){const target=Math.min(.09,Math.max(0,excess)*.055),rate=target>water[key]?4:.65;water[key]+=(target-water[key])*(1-Math.exp(-dt*rate));if(water[key]<.00001)water[key]=0;}return water;}
+
+export const createBowImpact=()=>({immersion:null,armed:false,cooldown:0});
+// Rising water crossing the bow shoulder triggers once until it clears the hull.
+export function stepBowImpact(bow,immersion,dt,exposure,momentum){
+ if(dt<=0)return 0;
+ const prior=bow.immersion;
+ bow.immersion=immersion;
+ bow.cooldown=Math.max(0,bow.cooldown-dt);
+ if(!exposure||prior===null){bow.armed=immersion<-.18;return 0;}
+ if(immersion<-.18)bow.armed=true;
+ if(!bow.armed||immersion<.12||bow.cooldown>0)return 0;
+ bow.armed=false;
+ const rise=(immersion-prior)/dt;
+ if(rise<.65)return 0;
+ bow.cooldown=2.3;
+ return Math.min(1,Math.max(0,(rise-.65)*.20+immersion*.34)*exposure*(.84+.16*momentum));
+}
 
 const f=n=>Number(n).toFixed(7);
 const spline=(name,stations,component=1,minWidth=.06)=>`

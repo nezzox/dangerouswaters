@@ -46,3 +46,15 @@ test('camera cadence is 20 fps at a 60 Hz render rate and never catches up in a 
  assert.equal(frames,20);
  assert(due(45000));assert(!due(45001));
 });
+test('bow watch keeps a low forward view of both the crest and the stem regardless of work deck orientation',()=>{
+ for(const b of [STARTER,...BOATS]){
+  const camera=deckMonitorCamera(identity(),b,0,'bow',identity());
+  assert(camera.eye[0]>4&&camera.eye[0]<12&&camera.target[0]>camera.eye[0],b.id);
+  for(const p of [[15,3.8,0],[95,8,0],[450,0,0]]){
+   const q=project(camera.vp,p,320,180);
+   assert(q.visible&&q.x>=0&&q.x<=320&&q.y>=0&&q.y<=180,b.id+' '+p);
+  }
+  const moving=transform(15,-3,25,.6,-.23,.25);
+  assert.notDeepEqual(deckMonitorCamera(deckFrame(moving,b),b,0,'bow',moving).eye,camera.eye,b.id);
+ }
+});

@@ -109,3 +109,20 @@ test('a moored vessel stays at its berth through takeover and the AI casts off o
  assert(!restored.moored);
  assert(Math.hypot(restored.x-BERTH.x,restored.y-BERTH.y)>10);
 });
+test('a fleet landing on a legacy season adds its payout once to the company leaderboard',async()=>{
+ const {companyStanding}=await import('../leaderboard.mjs');
+ let {s,b}=fixture();
+ delete s.totalLanded;s.landed=200;s.totalEarned=12000;s.career.debt=400;
+ Object.assign(b,{pots:[],phase:'landing',timer:1000,expenses:300});
+ const cash=s.money;
+ fleet.tickFleet(s,1,{waves:0});
+ const balanceGain=s.money-cash;
+ assert(balanceGain>0);
+ const standing={landed:300,earned:12000+balanceGain};
+ assert.deepEqual(companyStanding(s),standing);
+ for(const key of ['landed','earned'])assert.equal(playerPresence(s)[key],standing[key]);
+ assert(fleet.takeFleetCommand(s,b.id).ok);
+ s=restoreSeason(JSON.parse(seasonJSON(s)));
+ assert.deepEqual(companyStanding(s),standing);
+ assert.equal(playerPresence(s).earned,standing.earned);
+});

@@ -1,8 +1,9 @@
-import {rackPositions} from './vessel-style.mjs?v=0.18.117';
-import {potDropLocal,workingCraneSide} from './crane-style.mjs?v=0.18.117';
-import {crewStations} from './crew-stations.mjs?v=0.18.117';
-import {deckSign,workX} from './vessel-profile.mjs?v=0.18.117';
-import {boatById} from './catalog.mjs?v=0.18.117';
+import {cargoHatchTravel} from './cargo-hatch.mjs?v=0.18.118';
+import {rackPositions} from './vessel-style.mjs?v=0.18.118';
+import {potDropLocal,workingCraneSide} from './crane-style.mjs?v=0.18.118';
+import {crewStations} from './crew-stations.mjs?v=0.18.118';
+import {deckSign,workX} from './vessel-profile.mjs?v=0.18.118';
+import {boatById} from './catalog.mjs?v=0.18.118';
 const lerp=(a,b,t)=>t<=0?a:t>=1?b:a+(b-a)*t;
 const between=(a,b,t)=>a.map((v,i)=>lerp(v,b[i],t));
 export function deckWorkPose(job,boat=null,deckDesign=null){if(!job||!['deploy','haul'].includes(job.kind))return null;const p=Math.max(0,Math.min(1,job.elapsed/job.duration)),side=workingCraneSide(job.layout,job.side),design=deckDesign||boatById(boat?.career?.boat),layout={...design,hauler:job.layout},edge=y=>potDropLocal(layout,side,y),station=crewStations(layout,{...job,kind:'haul',side})[1].target,hand=[station[0],3.1,station[1]];const stored=boat?rackPositions(Math.min(200,(boat.deck||0)+1),design):null,last=stored?.at(-1),slot=last?[last.x,last.y,last.z]:[-4,2.5,0],travelHeight=Math.max(4.7,(stored?.top||0)+1.8,slot[0]>0&&!design.forwardWork?(design.id==='nordvind'?7.5:design.powertrain==='electric'?10.9:14):0),lift=[slot[0],travelHeight,slot[2]];let position,tip=0;const grapple=job.kind==='haul'&&job.grapple,q=grapple?Math.max(0,(p-.3)/.7):p;let hook=null,dragBuoy=null;
@@ -24,7 +25,7 @@ export function deckWorkPose(job,boat=null,deckDesign=null){if(!job||!['deploy',
    q<.95?between(stowHold,lift,(q-.88)/.07):between(lift,slot,(q-.95)/.05);
   tip=q>.45&&q<.8?Math.sin((q-.45)/.35*Math.PI)*1.35:0;
  }
- return {progress:p,sequence:q,position,tip,hook,dragBuoy,craneActive:true,visible:job.kind==='haul'||p<.94,hatch:job.kind==='haul'?Math.sin(Math.max(0,Math.min(1,(q-.42)/.53))*Math.PI)*1.35:0,crabs:job.kind==='haul'&&q>.48&&q<.82,stage:job.kind==='deploy'?(p<.2?'Rigging pot':p<.45?'Swinging crane outboard':'Lowering pot'):(q<.25?'Hoisting pot':q<.45?'Swinging over the deck':q<.8?'Emptying into the hold':'Stowing pot')};
+ return {progress:p,sequence:q,position,tip,hook,dragBuoy,craneActive:true,visible:job.kind==='haul'||p<.94,hatch:job.kind==='haul'?cargoHatchTravel(q,.35,.47,.82,.96):0,crabs:job.kind==='haul'&&q>.48&&q<.82,stage:job.kind==='deploy'?(p<.2?'Rigging pot':p<.45?'Swinging crane outboard':'Lowering pot'):(q<.25?'Hoisting pot':q<.45?'Swinging over the deck':q<.8?'Emptying into the hold':'Stowing pot')};
 }
 
 export function netWorkPose(job){if(!job||!['netSet','netHaul'].includes(job.kind))return null;const p=Math.max(0,Math.min(1,job.elapsed/job.duration)),hauling=job.kind==='netHaul';return {progress:p,deployed:hauling?1-p:p,lift:hauling?Math.sin(p*Math.PI)*2.8:.3,drumAngle:(hauling?-1:1)*p*Math.PI*16,stage:hauling?'Hauling net through power block':'Paying out salmon net'};}
@@ -37,6 +38,6 @@ export function towedNetPose(s,design=boatById(s?.career?.boat)){
  const position=!hauling?edge:p<.28?edge:p<.49?between(edge,raised,(p-.28)/.21):p<.62?between(raised,hold,(p-.49)/.13):p<.89?hold:between(hold,edge,(p-.89)/.11);
  return {p,position,craneActive:true,visible:false,spread:setting?p:hauling?Math.max(0,1-p/.36):1,
   bag:hauling&&p>=.28&&p<.9,spill:hauling?Math.max(0,Math.min(1,(p-.62)/.24)):0,
-  hatch:hauling?Math.min(1,Math.max(0,(p-.51)/.12),Math.max(0,(1-p)/.11))*1.35:0,
+  hatch:hauling?cargoHatchTravel(p,.49,.61,.89,1):0,
   fishKg:hauling?job.catchKg:Math.floor(net?.towKg||0)};
 }

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Dangerous Waters · Lighting QA</title>
+<style>
+ body{font:15px system-ui;background:#0b1520;color:#e5e9ec;margin:12px}
+ h1{font-size:21px;margin:6px 0}main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:1452px}
+ figure{margin:0;background:#152431;overflow:hidden}canvas{display:block;width:100%;height:auto;max-height:202px;object-fit:contain}figcaption{padding:4px 8px}output{color:#f4cd8a}
+</style>
+<h1>Marine light · same game world, two lenses</h1>
+<output id="summary">Loading WebGL fixture…</output>
+<main id="cards"></main>
+<script type="module">
+import {createScene} from '../scene.mjs?v=0.18.118';
+import {createGame} from '../simulation.mjs?v=0.18.118';
+import {BOATS,STARTER} from '../catalog.mjs?v=0.18.118';
+const source=document.createElement('canvas'),scene=createScene(source,{preview:true}),deckSource=document.createElement('canvas');
+deckSource.width=320;deckSource.height=180;
+if(!scene)throw Error('WebGL 2 unavailable');
+scene.setTilt(.43);scene.setZoom(.40);
+const gl=source.getContext('webgl2'),summary=document.querySelector('#summary'),cards=document.querySelector('#cards');
+const storm={waves:3.1,wind:25,windDirection:246,wavePeriod:9,front:.65,fog:.16,rain:.72,temperature:4,snow:0};
+const clear={...storm,waves:1.55,wind:10,front:.10,fog:.03,rain:0};
+const params=new URLSearchParams(location.search),design=BOATS.find(b=>b.id===params.get('boat'))||STARTER;
+const shots=[['Dawn',6.25,clear,true],['Daylight',12,clear,true],['Dusk',17.9,clear,true],
+ ['Moonlight · deck lamps off',2,clear,false],['Storm · deck lights on',2,storm,true],['Storm · deck lights off',2,storm,false]];
+async function nextFrame(){await new Promise(r=>requestAnimationFrame(r));}
+for(const [title,hour,w,lights] of shots){
+ const s=createGame();
+ Object.assign(s,{x:-32000,y:-44000,hour,worldHour:hour,speed:2.4,throttle:.65,lights,
+  deck:Math.min(design.pots,18),deckJob:{kind:'haul',duration:40,elapsed:11.2,catchKg:58,layout:design.hauler,side:1}});
+ s.career.boat=design.id;s.career.parts.lights=2;
+ const figure=document.createElement('figure'),wide=document.createElement('canvas'),deck=document.createElement('canvas'),label=document.createElement('figcaption');
+ wide.width=480;wide.height=180;deck.width=320;deck.height=180;label.textContent=title;
+ figure.append(wide,deck,label);cards.append(figure);
+ scene.draw(s,w,1.9,wide.width,wide.height,1,null,null,deckSource);
+ wide.getContext('2d').drawImage(source,0,0);
+ let ready=false;
+ for(let i=0;i<120&&!ready;i++){await nextFrame();ready=scene.presentDeckMonitor();}
+ deck.getContext('2d').drawImage(deckSource,0,0);
+ if(!ready||gl.getError()!==gl.NO_ERROR)throw Error('Render failed: '+title);
+}
+summary.value=`${design.name} · six WebGL scenes and Deck Cam captures verified`;
+summary.dataset.done=design.id;
+</script>

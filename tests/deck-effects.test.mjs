@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {BOATS,STARTER} from '../catalog.mjs';
 import {buildVessel} from '../geometry.mjs';
-import {workLights,exhaustOutlets,haulEffects,deckDamageMix} from '../deck-effects.mjs';
+import {workLights,exhaustOutlets,haulEffects,deckDamageMix,exhaustCue} from '../deck-effects.mjs';
 import {deckSign} from '../vessel-profile.mjs';
 
 test('lamp origins are attached to emitter lenses on every catalog geometry',()=>{
@@ -40,4 +40,16 @@ test('haul drains on lifting and plays impact only at the end of stowing',()=>{
 test('wear changes audio and visuals only for the affected component',()=>{
  assert.deepEqual(deckDamageMix({}),{engine:0,winch:0,crane:0});
  assert.deepEqual(deckDamageMix({systemDamage:{engine:{stage:'patched'},winch:{stage:'warning'},crane:{stage:'failed'}}}),{engine:1,winch:.38,crane:1});
+});
+
+test('a patched diesel coughs dark pulses at load, but does not belch dark smoke at idle',()=>{
+ const patched={fuel:100,throttle:.85,systemDamage:{engine:{stage:'patched'}}},sample=(boat,damage=1)=>Array.from({length:220},(_,i)=>exhaustCue(boat,i*.05,damage));
+ const driven=sample(patched);
+ assert(driven.some(p=>p.type===3&&p.rate>24&&p.scale>1.3));
+ assert(driven.some(p=>p.type===2&&p.rate<5));
+ assert.equal(sample({...patched,throttle:0}).filter(p=>p.type===3).length,0);
+ assert.equal(sample({...patched,throttle:-.85}).filter(p=>p.type===3).length,driven.filter(p=>p.type===3).length);
+ assert(sample({...patched,systemDamage:undefined},0).every(p=>p.type===2&&p.scale===1));
+ assert.equal(exhaustCue({...patched,fuel:0},1,1).rate,0);
+ assert(sample({...patched,rival:true}).every(p=>p.type===5));
 });

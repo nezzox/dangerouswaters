@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8"><title>Fog QA</title><style>
+html,body{margin:0;background:#080e13;color:white}body{display:grid;grid-template-columns:repeat(2,1fr);gap:4px}figure{margin:0;position:relative}canvas{width:100%;height:auto;display:block}figcaption{position:absolute;background:#081217b8;padding:5px;font:14px sans-serif;left:8px;top:8px}</style>
+<script type="module">
+import {createScene} from '../scene.mjs?v=0.18.118';
+import {createGame,conditions} from '../simulation.mjs?v=0.18.118';
+import {rivalPose} from '../rival.mjs?v=0.18.118';
+import {buoyReveal,rivalReveal} from '../maritime-fog.mjs?v=0.18.118';
+const poses=[['Far · diesel only',568,280],['Mid · silhouette',195,190],['Near · deck lights',67,71],['Clear · comparison',195,190]];
+for(const [i,[label,ship,buoy]] of poses.entries()){
+ const fig=document.createElement('figure'),canvas=document.createElement('canvas'),caption=document.createElement('figcaption');
+ fig.append(canvas,caption);document.body.append(fig);
+ const state=createGame(),x=-32000,y=-44000,diagonal=n=>n/Math.sqrt(2);
+ Object.assign(state,{x,y,heading:Math.PI*.75,hour:3,worldHour:3,paused:true,weatherOverride:i===3?'calm':'fog',moored:null,lights:true});
+ state.rivalVessel={...rivalPose(5),x:x-diagonal(ship),y:y+diagonal(ship),heading:i===0?-1.35:-1.1,pots:[]};
+ state.seaFinds={buoy:{spotted:true,x:x+diagonal(buoy),y:y-diagonal(buoy)}};
+ const scene=createScene(canvas);scene.setZoom(i===2?1.55:3.85);const w=conditions(state),r=rivalReveal(ship,w),b=buoyReveal(buoy,w);
+ caption.textContent=label+' · '+ship+' m · beacon '+Math.round(b.flash*100)+'%';
+ scene.draw(state,w,13.04,690,413,1,null,null);
+ const gl=canvas.getContext('webgl2');
+ caption.dataset.gl=gl.getError();caption.dataset.rival=JSON.stringify(r);
+}
+document.body.dataset.ready='true';
+</script>

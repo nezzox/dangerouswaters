@@ -1,9 +1,52 @@
-import {QUAY,quayPoint,berthsAt} from './harbor.mjs?v=0.18.117';
-import {geometry} from './geometry.mjs?v=0.18.117';
-import {WORLD_LAND,isLand,SERVICE_APRON} from './world.mjs?v=0.18.117';
-import {groundHeight} from './geography-mesh.mjs?v=0.18.117';
+import {QUAY,quayPoint,berthsAt,canonicalBerth} from './harbor.mjs?v=0.18.118';
+import {geometry} from './geometry.mjs?v=0.18.118';
+import {WORLD_LAND,isLand,SERVICE_APRON} from './world.mjs?v=0.18.118';
+import {groundHeight} from './geography-mesh.mjs?v=0.18.118';
 const asphalt=[.16,.18,.18],concrete=[.36,.37,.34],steel=[.29,.33,.33],dark=[.07,.09,.085];
 export const MATTHEW_FLOODLIGHTS=[-215,-122,-37,61];
+const alongQuay=({x,y})=>(x-QUAY.x)*QUAY.tx+(y-QUAY.y)*QUAY.ty;
+const dutchLampPosts=[-286,-223,-156,-89,-22,50];
+export const dutchApronLamps=()=>dutchLampPosts.map(u=>{
+ const p=quayPoint(u,4.35);
+ return [p.x,p.y,QUAY.deck+8.8,QUAY.heading-Math.PI/2];
+});
+export function dutchHarborShifts(state,time){
+ if(Math.hypot(state.x-QUAY.x,state.y-QUAY.y)>550)return [];
+ // Purely decorative. Never reserve a slot or overlap a live vessel/docking job.
+ const boats=[state,...(state.career?.fleet||[]),...(state.remotePlayers||[]),state.rivalVessel].filter(Boolean);
+ const claim=b=>canonicalBerth(b.deckJob?.berth||b.dockApproach?.berth||b.moored||b.berth,b.career?.boat??b.boat);
+ return [2,4].flatMap((slot,i)=>{
+  const berth=berthsAt(QUAY)[slot];
+  const occupied=boats.some(b=>{
+   const dx=b.x-berth.x,dy=b.y-berth.y,along=dx*QUAY.tx+dy*QUAY.ty,across=-dx*QUAY.ty+dy*QUAY.tx;
+   const mooring=claim(b);
+   return (Math.abs(along)<30&&Math.abs(across)<38)||mooring&&Math.hypot(mooring.x-berth.x,mooring.y-berth.y)<1;
+  });
+  return occupied?[]:[{berth,index:i,progress:((time+i*14)%38+38)%38/38}];
+ });
+}
+export function dutchDockhandPose(s){
+ const j=s.deckJob;
+ const target=s.moored||(j?.kind==='unload'&&!j.reservationPending&&j.elapsed>=j.approach-4?j.berth:null);
+ if(!target||Math.hypot(s.x-target.x,s.y-target.y)>22)return null;
+ const slot=canonicalBerth(target,s.career?.boat);
+ if(!berthsAt(QUAY).some(b=>Math.hypot(b.x-slot.x,b.y-slot.y)<1))return null;
+ const bollard0=SERVICE_APRON.start+5,offset=alongQuay(slot);
+ const bollardAlong=bollard0+9*Math.round((offset+(Math.abs(Math.sin(target.heading-QUAY.heading))>.65?0:8)-bollard0)/9);
+ const tension=s.moored?1:Math.max(0,Math.min(1,(j.elapsed-j.approach+4)/4));
+ return {bollardAlong,bollardAcross:1.05,along:bollardAlong+(1-tension)*2.5,across:2.05+(1-tension)*2.4,tension};
+}
+function buildDutchApronLights(g){
+ const lamps=dutchApronLamps();
+ for(let i=0;i<dutchLampPosts.length;i++){
+  const [x,z,height]=lamps[i],p=quayPoint(dutchLampPosts[i],5.65);
+  g.tube([p.x,QUAY.deck,p.y],[p.x,QUAY.deck+.31,p.y],.33,steel,8);
+  g.tube([p.x,QUAY.deck+.31,p.y],[p.x,height+.29,p.y],.117,steel,8);
+  g.tube([p.x,height+.29,p.y],[x,height+.20,z],.081,steel,8);
+  g.roundedBox(x,height+.11,z,.66,.30,.68,.069,dark,.72);
+  g.box(x,height-.009,z,.54,.07,.53,[1,.76,.41],.34,1.65);
+ }
+}
 function buildMatthewDetails(g,quay){
  const base=quay.deck;
  const at=(u,v,h=0)=>{const p=quayPoint(u,v,quay);return [p.x,base+h,p.y];};
@@ -161,6 +204,6 @@ export function buildPortScenery(selected=QUAY,local=false){const g=geometry();l
  }
  g.box(bin.x,base+1,bin.y,5,2,4,steel);g.box(bin.x,base+2.05,bin.y,4.5,.15,3.5,dark);}
  }
- if(selected===QUAY)buildDutchBreakSpot(g);
+ if(selected===QUAY){buildDutchBreakSpot(g);buildDutchApronLights(g);}
  if(local)for(let i=0;i<g.data.length;i+=11){g.data[i]-=selected.x;g.data[i+2]-=selected.y;}
  return g.array();}

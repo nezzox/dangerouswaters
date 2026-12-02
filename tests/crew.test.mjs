@@ -66,3 +66,23 @@ test('working crews return through each new family cabin door when a pot operati
   assert(c.members.every(m=>!m.hidden&&m.working),design.name+' crew could not return to work');
  }
 });
+
+test('only a winch operator facing a faulty loaded line steps back, stays clear and returns to work',()=>{
+ const operation={kind:'haul',elapsed:0,duration:32},c=createCrew(),options={deck:8,operation,winchStage:'patched'};
+ commandCrew(c,'haul',options);
+ const operator=c.members[1];
+ let cleared=false;
+ for(let i=0;i<580;i++){
+  operation.elapsed=i*.05;
+  stepCrew(c,.05,.6,options);
+  cleared||=!!operator.winchClearance&&operator.z<2.1&&!operator.working;
+  for(const m of c.members){
+   if(m!==operator)assert(!m.winchClearance,'crew outside the affected station moved out of task');
+   assert(canStand(m.x,m.z,c.pots));
+   for(const mate of c.members)if(m!==mate)assert(Math.hypot(m.x-mate.x,m.z-mate.z)>=CREW_SPACING-1e-6);
+  }
+  if(operation.elapsed<=3)assert(!operator.winchClearance);
+ }
+ assert(cleared,'operator did not step inboard');
+ assert(operator.working&&!operator.winchClearance,'operator did not return');
+});

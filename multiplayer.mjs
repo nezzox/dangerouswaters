@@ -1,11 +1,12 @@
-import {canonicalBerth} from './harbor.mjs?v=0.18.117';
-import {potChartPoint} from './storm-buoys.mjs?v=0.18.117';
-import {createRareCloudMultiplayer} from './multiplayer-rarecloud.mjs?v=0.18.117';
+import {companyStanding} from './leaderboard.mjs?v=0.18.118';
+import {canonicalBerth} from './harbor.mjs?v=0.18.118';
+import {potChartPoint} from './storm-buoys.mjs?v=0.18.118';
+import {createRareCloudMultiplayer} from './multiplayer-rarecloud.mjs?v=0.18.118';
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export function newWorldCode(){const values=crypto.getRandomValues(new Uint8Array(6));return Array.from(values,n=>alphabet[n%alphabet.length]).join('');}
 export function newPlayerToken(){return Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');}
 export function cleanPlayerName(value){return String(value||'').trim().replace(/[\x00-\x1f\x7f]/g,'').slice(0,24);}
-export function playerPresence(s){return {name:cleanPlayerName(s.playerName),isHost:s.worldId===s.ownWorldId,boat:s.career.boat,lights:s.lights!==false,fleet:(s.career.fleet||[]).slice(0,100).map(b=>({id:b.id,name:b.name,boat:b.boat,x:b.x,y:b.y,heading:b.heading,pots:(b.pots||[]).slice(0,200).map(p=>({id:p.id,x:potChartPoint(p).x,y:potChartPoint(p).y}))})),berth:canonicalBerth(s.deckJob?.kind==='unload'?s.deckJob.berth:s.moored,s.career.boat),x:s.x,y:s.y,heading:s.heading,hour:s.hour,landed:Math.max(0,s.totalLanded||s.landed||0),earned:Math.max(0,s.totalEarned||0),pots:s.pots.slice(0,200).map(p=>({id:p.id,x:potChartPoint(p).x,y:potChartPoint(p).y}))};}
+export function playerPresence(s){return {name:cleanPlayerName(s.playerName),isHost:s.worldId===s.ownWorldId,boat:s.career.boat,lights:s.lights!==false,fleet:(s.career.fleet||[]).slice(0,100).map(b=>({id:b.id,name:b.name,boat:b.boat,x:b.x,y:b.y,heading:b.heading,pots:(b.pots||[]).slice(0,200).map(p=>({id:p.id,x:potChartPoint(p).x,y:potChartPoint(p).y}))})),berth:canonicalBerth(s.deckJob?.kind==='unload'?s.deckJob.berth:s.moored,s.career.boat),x:s.x,y:s.y,heading:s.heading,hour:s.hour,...companyStanding(s),pots:s.pots.slice(0,200).map(p=>({id:p.id,x:potChartPoint(p).x,y:potChartPoint(p).y}))};}
 const credentialKey='dangerous-waters-multiplayer-credential-v1';
 export function rareCloudCredential(storage){
  try{

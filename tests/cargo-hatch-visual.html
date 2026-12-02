@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Dangerous Waters · Cargo hatch QA</title>
+<style>
+ body{background:#0b1520;color:#e5e9ec;font:14px system-ui;margin:10px}
+ main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;max-width:1452px}
+ figure{margin:0;background:#152431}canvas{display:block;width:100%;height:auto}figcaption{padding:3px 6px}
+</style>
+<h1>Cargo hatch · below-deck travel</h1>
+<output id="summary">Loading WebGL fixture…</output>
+<main id="cards"></main>
+<script type="module">
+import {createScene} from '../scene.mjs?v=0.18.118';
+import {createGame} from '../simulation.mjs?v=0.18.118';
+import {BOATS,STARTER} from '../catalog.mjs?v=0.18.118';
+const source=document.createElement('canvas'),deck=document.createElement('canvas');
+deck.width=320;deck.height=180;
+const scene=createScene(source,{preview:true}),gl=source.getContext('webgl2');
+const weather={wind:9,waves:.25,rain:0,front:.1,fog:0,temperature:4,snow:0},params=new URLSearchParams(location.search);
+const designs=params.has('all')?[STARTER,...BOATS]:[STARTER,BOATS.find(b=>b.forwardWork),BOATS.find(b=>b.hullStyle==='catamaran'),BOATS.find(b=>b.hullStyle==='landing')];
+const stage=params.has('all')?[['Open',.58]]:[['Closed',.31],['Sliding under deck',.405],['Open under pot',.58]];
+const container=document.querySelector('#cards'),summary=document.querySelector('#summary');
+for(const boat of designs){
+ const state=createGame(),s={...state,x:-32000,y:-44000,hour:12,worldHour:12,paused:true,lights:true,deck:Math.min(boat.pots,6)};
+ s.career.boat=boat.id;
+ scene.setTilt(1.7);scene.setZoom(.32*(boat.length/24)**.8);
+ for(const [name,q] of stage){
+  s.deckJob={kind:'haul',duration:30,elapsed:30*q,catchKg:58,layout:boat.hauler,side:boat.hauler==='port'?-1:1};
+  const f=document.createElement('figure'),canvas=document.createElement('canvas'),label=document.createElement('figcaption');
+  canvas.width=320;canvas.height=180;label.textContent=boat.name+' · '+name;
+  if(!scene.draw(s,weather,0,350,230,1,null,null,deck))throw Error('Missing capture: '+label.textContent);
+  let ready=false;
+  for(let i=0;i<120&&!ready;i++){await new Promise(r=>requestAnimationFrame(r));ready=scene.presentDeckMonitor();}
+  if(!ready||gl.getError()!==gl.NO_ERROR)throw Error('Render failed: '+label.textContent);
+  if(!params.has('all')){canvas.getContext('2d').drawImage(deck,0,0);f.append(canvas,label);container.append(f);}
+  summary.value=boat.name+' · '+name;
+ }
+}
+summary.value=`${designs.length} hulls · ${stage.length} stages · no WebGL errors`;summary.dataset.done='true';
+</script>

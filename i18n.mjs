@@ -1,5 +1,5 @@
-import {MORE_SPECIAL_CATCHES} from './special-catch-variants.mjs?v=0.18.117';
-import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.117';
+import {MORE_SPECIAL_CATCHES} from './special-catch-variants.mjs?v=0.18.118';
+import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.118';
 // Saved money/prices remain in legacy SEK units. Fixed game conversion: 10 SEK = 1 USD.
 // Translation is applied at the presentation boundary; save data and simulation never change language.
 let language='en';
@@ -21,6 +21,8 @@ const sv={
  "Switchboard burnout":"Utbränd eltavla",
  "RETURN TO TOP":"TILL TOPPEN",
  "MONEY":"PENGAR",
+ "EARNINGS":"INTÄKTER",
+ "Includes fleet income":"Flottans intäkter ingår",
  "WEIGHT":"VIKT",
  "Dock services":"Kajservice",
  "Crab forecasts account for your fleet’s fishing pressure. Grounds restock and hotspot patterns refresh when crab prices change.":"Krabbprognosen räknar in fisket från dig och din flotta. Bestånden återställs och mönstret av krabbtäta fläckar förnyas när priserna ändras.",

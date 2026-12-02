@@ -1,13 +1,14 @@
-import {hullWaterGLSL} from './deck-water.mjs?v=0.18.117';
-import {seaHeightGLSL} from './sea-spectrum.mjs?v=0.18.117';
+import {hullWaterGLSL} from './deck-water.mjs?v=0.18.118';
+import {seaHeightGLSL} from './sea-spectrum.mjs?v=0.18.118';
 // Shared atmosphere and ocean functions keep lighting and reflections consistent.
 export const common=`
 precision highp float;precision highp int;
 uniform vec4 uRemoteLights[8];
-uniform vec4 uQuayLights[4];
+uniform vec4 uQuayLights[6];uniform float uSeaFog;uniform vec2 uContact;
 uniform float uDeckSign;uniform vec4 uLocalLights[10];uniform float uWorkRoll;uniform vec3 uCraneColor;
 uniform float uReflectionPass;uniform float uKind;uniform float uDaylight;uniform float uLights;uniform vec4 uLampUpgrade;uniform vec3 uRelativeEye;uniform mat4 uMVP;uniform mat4 uShadowMVP;uniform float uHullY;uniform vec4 uWake[48];uniform vec4 uWakeInfo[48];uniform int uWakeCount;uniform float uWakeTime;
-uniform float uDetailTime;uniform vec4 uSea;uniform float uTime;uniform vec4 uWeather;uniform vec4 uBoat;uniform vec3 uEye;uniform mat4 uVP;uniform mat4 uLightVP;
+uniform vec4 uAtmosphere;
+uniform float uBowWash;uniform float uDetailTime;uniform vec4 uSea;uniform float uTime;uniform vec4 uWeather;uniform vec4 uBoat;uniform vec3 uEye;uniform mat4 uVP;uniform mat4 uLightVP;
 float hash(vec2 p){uvec2 i=uvec2(ivec2(p));uint h=i.x*1597334677u^i.y*3812015801u;h=(h^(h>>16))*2246822519u;return float(h^(h>>13))/4294967295.;}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float f=0.,a=.5;for(int i=0;i<4;i++){f+=a*noise(p);p=mat2(.8,-.6,.6,.8)*p*2.03+17.3;a*=.5;}return f;}
@@ -28,7 +29,7 @@ vec3 lamps(vec3 p,vec3 n,vec3 view,bool volume,bool water){
   float range=volume?mix(1.,uLampUpgrade.z,.38):uLampUpgrade.z;
   float power=light.w*(volume?sqrt(uLampUpgrade.y):uLampUpgrade.y);
   float energy=power*beam/(1.+dist*dist*.055/(range*range));
-  vec3 warm=vec3(1.,.72,.44);
+  vec3 warm=vec3(1.,.67,.36);
   if(volume)sum+=warm*energy;
   else{
    float diffuse=max(0.,dot(n,-toPoint)),spec=pow(max(0.,dot(n,normalize(view-toPoint))),water?72.:24.);
@@ -39,12 +40,23 @@ vec3 lamps(vec3 p,vec3 n,vec3 view,bool volume,bool water){
 }
 vec3 directLamps(vec3 p,vec3 n,vec3 view){
  vec3 lighting=lamps(shipLocal(p),normalize(boatAxes(n)),normalize(boatAxes(view)),false,false)*(1.-uDaylight*.93);
- if(p.x<115.&&p.x> -235.)for(int i=0;i<4;i++){vec3 o=vec3(80.,9.,-200.+float(i)*145.),d=o-p;float dist=length(d);lighting+=vec3(1.,.77,.48)*max(0.,dot(n,d/max(.01,dist)))*3./(1.+dist*dist*.09)*(1.-uDaylight*.85);}
+ float night=1.-smoothstep(.08,.72,uDaylight);
+ if(uQuayLights[0].z>0.&&night>.001)for(int i=0;i<6;i++){
+  vec4 lamp=uQuayLights[i];if(lamp.z==0.)break;
+  vec3 d=vec3(lamp.x,lamp.z,lamp.y)-p;float d2=dot(d,d);
+  if(d2>3600.||d.y<-.3)continue;
+  vec3 l=d*inversesqrt(max(d2,.01));
+  vec2 sea=vec2(cos(lamp.w),sin(lamp.w));
+  float aim=smoothstep(.22,.85,l.y+dot(-l.xz,sea)*.47);
+  float energy=aim/(1.+d2*.029)*night;
+  float spec=pow(max(0.,dot(n,normalize(view+l))),30.);
+  lighting+=vec3(1.,.63,.32)*energy*(5.8*max(0.,dot(n,l))+8.5*spec);
+ }
  return lighting;
 }
 vec3 waterLamps(vec3 p,vec3 n,vec3 view){return lamps(shipLocal(p),normalize(boatAxes(n)),normalize(boatAxes(view)),false,true)*(1.-uDaylight*.995);}
 vec3 remoteBeams(vec3 p){
- float night=1.-smoothstep(.08,.65,uDaylight);
+ float night=max(1.-smoothstep(.08,.65,uDaylight),uSeaFog*.35);
  if(night<=0.)return vec3(0.);
  vec3 viewRay=p-uEye;
  float energy=0.;
@@ -66,24 +78,74 @@ vec3 remoteBeams(vec3 p){
  return vec3(1.,.85,.65)*energy*night*(.009+uWeather.y*.055+uWeather.z*.012);
 }
 vec3 quayLighting(vec3 p){
- float amount=0.;
- for(int i=0;i<4;i++){
-  vec4 lamp=uQuayLights[i];if(lamp.w==0.)continue;
-  vec2 d=p.xz-lamp.xy,forward=vec2(cos(lamp.z),sin(lamp.z));
-  float distance=length(d),along=dot(d,forward);
-  float fan=smoothstep(.72,.94,along/max(1.,distance));
-  amount+=fan*(1.-smoothstep(6.,115.,distance))*.34+exp(-distance*.13)*.08;
+ float night=1.-smoothstep(.12,.72,uDaylight);
+ if(uQuayLights[0].z==0.||night<=.001)return vec3(0.);
+ vec3 ray=p-uEye;
+ float rayLength=max(1.,length(ray)),amount=0.;
+ vec3 viewRay=ray/rayLength;
+ for(int i=0;i<6;i++){
+  vec4 lamp=uQuayLights[i];if(lamp.z==0.)break;
+  vec3 delta=vec3(lamp.x,lamp.z,lamp.y)-uEye;
+  float at=dot(delta,viewRay);
+  if(at<0.||at>rayLength+1.)continue;
+  float nearest=length(delta-viewRay*at);
+  float haze=.06+.25*uWeather.y+.11*uWeather.z;
+  amount+=exp(-nearest/(.9+at*.016))*exp(-at*.0024)*haze;
  }
- return vec3(1.,.73,.25)*amount*.5*(1.-smoothstep(.12,.8,uDaylight));
+ return vec3(1.,.57,.29)*amount*night;
 }
-vec3 beamFog(vec3 world){if(uLights<.5||uDaylight>.7)return vec3(0.);vec3 sum=vec3(0.),a=shipLocal(uEye),b=shipLocal(world);if(min(length(a.xz),length(b.xz))>100.)return sum;for(int i=0;i<8;i++){float t=(float(i)+.5)/8.;vec3 p=mix(a,b,t);sum+=lamps(p,vec3(0,1,0),vec3(0,1,0),true,false);}return sum*.5*(.0016+uWeather.y*.012+uWeather.z*.006)*(1.-smoothstep(.07,.6,uDaylight));}
+vec3 beamFog(vec3 world){if(uLights<.5||uDaylight>.7)return vec3(0.);vec3 sum=vec3(0.),a=shipLocal(uEye),b=shipLocal(world);if(min(length(a.xz),length(b.xz))>100.)return sum;for(int i=0;i<8;i++){float t=(float(i)+.5)/8.;vec3 p=mix(a,b,t);sum+=lamps(p,vec3(0,1,0),vec3(0,1,0),true,false);}return sum*.38*smoothstep(0.,13.,length(world-uEye))*(.0016+uWeather.y*.012+uWeather.z*.006)*(1.-smoothstep(.07,.6,uDaylight));}
 
-vec3 sunDir(){return normalize(vec3(-.65,.55,-.45));}
-vec3 sky(vec3 ray){float cover=clamp(uWeather.w*.7+uWeather.z*.25,0.,1.);float elev=max(ray.y,0.);vec3 horizon=mix(vec3(.62,.69,.69),vec3(.31,.39,.43),cover);vec3 zenith=mix(vec3(.23,.36,.47),vec3(.12,.20,.27),cover);vec3 color=mix(horizon,zenith,pow(elev,.45));float clouds=fbm(ray.xz/(max(.18,ray.y)+.25)*1.8+vec2(uTime*.008,0.));color=mix(color,mix(vec3(.76,.76,.69),vec3(.37,.43,.46),cover),smoothstep(.38,.7,clouds)*.65);float sun=pow(max(0.,dot(ray,sunDir())),350.);color+=vec3(1.,.73,.42)*sun*2.*pow(1.-cover,3.);return color*(.015+.985*uDaylight);}
+vec3 sunDir(){return normalize(vec3(uAtmosphere.x,max(.12,uAtmosphere.y),uAtmosphere.z));}
+const vec3 moonDir=vec3(-.400,.375,-.836);
+float cloudCover(){return clamp(uWeather.w*.76+uWeather.z*.36+uWeather.y*.20,0.,1.);}
+float moonlight(){return (1.-smoothstep(.055,.20,uDaylight))*(1.-uAtmosphere.w)*pow(1.-cloudCover(),2.);}
+vec3 daylightTint(){return mix(vec3(2.9,2.65,2.25),vec3(3.55,1.98,1.10),uAtmosphere.w*(1.-cloudCover()*.7));}
+vec3 sky(vec3 ray){
+ float cover=cloudCover(),elev=clamp(ray.y,0.,1.);
+ float daylight=smoothstep(.04,.40,uDaylight),twilight=uAtmosphere.w*(1.-cover*.82);
+ float towardSun=max(0.,dot(ray,uAtmosphere.xyz)),towardMoon=max(0.,dot(ray,moonDir));
+ vec3 horizon=mix(vec3(.021,.042,.081),mix(vec3(.62,.69,.69),vec3(.31,.39,.43),cover),daylight);
+ vec3 zenith=mix(vec3(.004,.012,.030),mix(vec3(.23,.36,.47),vec3(.12,.20,.27),cover),daylight);
+ vec3 color=mix(horizon,zenith,pow(elev,.52));
+ float clouds=fbm(ray.xz/(max(.18,ray.y)+.25)*1.8+vec2(uDetailTime*.008,0.));
+ vec3 cloudColor=mix(vec3(.014,.023,.039),mix(vec3(.76,.76,.69),vec3(.37,.43,.46),cover),daylight);
+ color=mix(color,cloudColor,smoothstep(.38-cover*.15,.70-cover*.17,clouds)*(.35+cover*.35));
+ color+=vec3(.49,.17,.061)*twilight*pow(.24+.76*towardSun,3.)*exp(-elev*9.);
+ color+=vec3(1.,.71,.41)*pow(towardSun,350.)*1.65*pow(1.-cover,3.)*smoothstep(-.075,.045,uAtmosphere.y);
+ color+=vec3(.055,.093,.19)*pow(towardMoon,15.)*moonlight();
+ return color;
+}
 ${seaHeightGLSL}
 float shadowAt(vec4 lightPos,sampler2D shadowMap){vec3 p=lightPos.xyz/lightPos.w*.5+.5;if(any(lessThan(p,vec3(0.)))||any(greaterThan(p,vec3(1.))))return 1.;float s=0.;for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){float depth=texture(shadowMap,p.xy+vec2(float(x),float(y))/2048.).r;s+=p.z-.0007<=depth?1.:.24;}return s/9.;}
-vec3 finishColor(vec3 c,vec3 world){if(uReflectionPass>.5)return c/(1.+c);float mist=(1.-exp(-length(world-uEye)*(.00035+uWeather.y*.0028)));c=mix(c,mix(vec3(.019,.032,.05),vec3(.4,.47,.5),uDaylight),mist);c+=beamFog(world)+remoteBeams(world)+quayLighting(world);c*=1.18;c=clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),0.,1.);return pow(max(c,vec3(0.)),vec3(.4545));}
+vec3 finishColor(vec3 c,vec3 world){if(uReflectionPass>.5)return c/(1.+c);float seaLayer=1.-smoothstep(8.,135.,world.y);
+// Heavy sea fog reveals contacts by their distance from the vessel, not
+// the overhead camera's height. Close fittings stay legible when zoomed out.
+float fogDistance=mix(length(world-uEye),length(world.xz-uBoat.xy),.86*uSeaFog);
+if(uContact.y>=0.)fogDistance*=1.-.39*uSeaFog; // Keep the black contact readable before the lamps emerge.
+float mist=1.-exp(-fogDistance*(.00035+uWeather.y*.0028+uSeaFog*(.0011+.0035*seaLayer)));c=mix(c,mix(vec3(.019,.032,.05),vec3(.4,.47,.5),uDaylight),mist);c+=beamFog(world)+remoteBeams(world)+quayLighting(world);c*=1.18;c=clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),0.,1.);return pow(max(c,vec3(0.)),vec3(.4545));}
 `;
+// Draw only at clear depth, behind geometry; both camera views use the same sky.
+export const skyVertex=`#version 300 es
+precision highp float;out vec2 vScreen;
+void main(){
+ vScreen=gl_VertexID==0?vec2(-1,-1):gl_VertexID==1?vec2(3,-1):vec2(-1,3);
+ gl_Position=vec4(vScreen,1.,1.);
+}`;
+export const skyFragment=`#version 300 es
+${common}
+in vec2 vScreen;uniform vec3 uSkyForward;uniform vec3 uSkyRight;uniform vec3 uSkyUp;out vec4 outColor;
+void main(){
+ vec3 ray=normalize(uSkyForward+uSkyRight*vScreen.x+uSkyUp*vScreen.y);
+ vec3 c=sky(ray);
+ float moon=dot(ray,moonDir);
+ c+=vec3(.39,.55,.72)*smoothstep(.99991,.99997,moon)*moonlight();
+ float fogBand=exp(-abs(ray.y)*11.)*mix(uWeather.y*.63,.985,uSeaFog);
+ c=mix(c,mix(vec3(.019,.032,.05),vec3(.40,.47,.50),uDaylight),fogBand);
+ c*=1.18;
+ c=clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),0.,1.);
+ outColor=vec4(pow(c,vec3(.4545)),1.);
+}`;
 export const oceanVertex=`#version 300 es
 ${common}
 layout(location=0) in vec3 aPosition;uniform vec2 uCenter;uniform vec3 uHullOffset;out vec3 vWorld;out vec4 vShadow;out vec2 vWaterLocal;
@@ -119,7 +181,12 @@ void main(){if(insideHullLocal(hullLocalPoint(vec3(vWaterLocal.x,vWorld.y,vWater
  vec3 deep=mix(vec3(.002,.008,.013),vec3(.006,.022,.031),trough);
  vec3 scatter=vec3(.021,.061,.067)*max(0.,h)*(.04+.13*pow(max(0.,dot(v,-l)),3.));vec3 water=deep*(.5+nl*.5)*(.12+.88*uDaylight)+scatter*uDaylight;
  float rough=mix(.13,.067,agitation)+uWeather.x*.004+uSea.w*.045,a=rough*rough,nh=max(0.,dot(n,halfway)),den=nh*nh*(a*a-1.)+1.,ggx=a*a/(3.14159*den*den+.00001),spec=ggx*.022*mix(.32,1.,pow(1.-uWeather.w,2.));
- vec3 color=mix(water,reflected,clamp(fresnel,.0204,.95))+vec3(1.,.88,.7)*spec*nl*uDaylight;
+ vec3 color=mix(water,reflected,clamp(fresnel,.0204,.95))+daylightTint()*.34*spec*nl*uDaylight;
+ float moonStrength=moonlight();
+ if(moonStrength>.001){
+  float moonPath=pow(max(0.,dot(n,normalize(v+moonDir))),mix(95.,24.,agitation));
+  color+=vec3(.053,.081,.138)*moonPath*moonStrength*max(0.,dot(n,moonDir));
+ }
  vec2 forward=vec2(cos(uBoat.z),sin(uBoat.z)),delta=p-uBoat.xy;float along=dot(delta,forward),side=abs(dot(delta,vec2(-forward.y,forward.x))),speed=abs(uBoat.w);float bubbles=fbm(detail*1.8-vec2(uDetailTime*.12,0.));float bow=exp(-pow((along-10.8)/2.,2.))*exp(-pow((side-2.)/.9,2.))*clamp(speed/5.,0.,1.);float froth=clamp(wake.x+bow*.3,0.,.6)*smoothstep(.3,.7,bubbles);
  float whitecaps=smoothstep(.64+uSea.w*uWeather.x*.16,1.07+uSea.w*uWeather.x*.27,h)*smoothstep(.12,.32,field.w)*smoothstep(.46,.7,bubbles)*smoothstep(1.25,4.3,uWeather.x)*.32;
  color=mix(color,vec3(.64,.71,.70)*(.1+.9*uDaylight),max(froth,whitecaps));color*=mix(.72,1.,shadowAt(vShadow,uShadow));color+=waterLamps(vWorld,n,v)+directLamps(vWorld,n,v)*froth*.08;
@@ -175,6 +242,12 @@ void main(){if(uReflectionPass>.5&&vWorld.y<.04)discard;
  base=mix(base,vec3(.23,.085,.032),rust);base*=1.-seam*.22;
  float deckWet=((uKind>.5&&uKind<1.5&&vLocal.y<2.1&&localN.y>.6)||(uKind>2.9&&uKind<3.1))?min(.65,(uDeckWater.x+uDeckWater.y)*4.):0.;
  float wet=clamp(max(deckWet,uWeather.z*.65)+(.48-macro)*.4,0.,.9)*detail;
+ // Wet concrete and asphalt retain scattered shallow puddles; the rest stays matte.
+ if(uKind>1.5&&uKind<2.5&&vSurface.y< -2.5&&n.y>.8){
+  float pooling=smoothstep(.49,.65,fbm(vWorld.xz*vec2(.45,.22)));
+  wet=max(wet,pooling*(.26+.67*uWeather.z));
+  rough=mix(rough,.17,pooling*(.37+.54*uWeather.z));
+ }
  rough=max(.085,rough*(1.-wet*.72));base*=1.-wet*.17;
  if(uVesselIce>.001&&glass<.5&&lowerHull<.5){
   // Irregular pale rime over translucent blue-gray glaze, thicker on top.
@@ -187,15 +260,29 @@ void main(){if(uReflectionPass>.5&&vWorld.y<.04)discard;
  if(detail>.5&&uKind<3.5){vec3 dx=dFdx(vRelative),dy=dFdy(vRelative),r1=cross(dy,n),r2=cross(n,dx);float det=dot(dx,r1);n=normalize(n-sign(det)*(dFdx(height)*r1+dFdy(height)*r2)/max(abs(det),.0001));}
  vec3 l=sunDir(),f0=mix(vec3(.045),base*.5,(1.-painted)*.3);float shade=shadowAt(vShadow,uShadow),skyVisibility=.75+.25*n.y,contact=1.;
  if(uKind>.5&&uKind<1.5&&n.y>.5&&vLocal.y<2.){float cabin=length(max(abs(vLocal.xz-vec2(3.4,0.))-vec2(3.3,2.65),0.));contact=.5+.5*smoothstep(0.,1.6,cabin);}
- vec3 ambient=mix(vec3(.14,.21,.27),vec3(.43,.49,.5),n.y*.5+.5)*(.11+.89*uDaylight);
- vec3 c=base*ambient*contact*skyVisibility+brdf(base,f0,rough,n,v,l)*vec3(2.9,2.65,2.25)*shade*(1.-uWeather.w*.65)*uDaylight;
+ vec3 coolFill=mix(vec3(.009,.015,.028),vec3(.036,.054,.084),clamp(n.y*.5+.5,0.,1.));
+ vec3 ambient=mix(coolFill,mix(vec3(.14,.21,.27),vec3(.43,.49,.5),n.y*.5+.5),uDaylight);
+ ambient+=vec3(.023,.037,.061)*moonlight()*max(0.,dot(n,moonDir));
+ vec3 c=base*ambient*contact*skyVisibility+brdf(base,f0,rough,n,v,l)*daylightTint()*shade*(1.-uWeather.w*.65)*uDaylight;
  vec3 reflected=sky(reflect(-v,n));vec3 F=f0+(1.-f0)*pow(1.-max(.01,dot(n,v)),5.);c+=reflected*F*(1.-rough*.65)*contact*mix(1.,.08,lowerHull);
  if(glass>.5){float interior=.25+.25*noise(vLocal.xz*5.);c=base*ambient*interior*.2+reflected*(.07+.72*pow(1.-max(0.,dot(n,v)),4.));}
  // Negative surface emission marks matte earth/shore banks; buildings keep their own materials.
  if(vSurface.y< -1.5)c*=mix(.48,1.,smoothstep(.0,2.3,vWorld.y));
  else if(uKind>3.5&&vSurface.y<-.5)c=base*(ambient+vec3(1.1)*max(0.,dot(n,l))*uDaylight*(1.-uWeather.w*.65));
- vec3 lamp=directLamps(vWorld,n,v);c+=lamp*(base+wet*F*(1.-rough)*.62);c+=vColor*max(0.,vSurface.y)*2.*((vSurface.y>1.1&&uKind<1.5)?uLampUpgrade.y:1.)*((uKind>1.5&&uKind<2.5||uKind>5.5)?max(.12,1.-uDaylight):uLights);
- outColor=vec4(finishColor(c,vWorld),1.);}`;
+ vec3 lamp=directLamps(vWorld,n,v);
+ // A small wet-surface highlight, not a flat orange wash.
+ c+=lamp*(base+wet*F*(1.-rough)*.94);
+ if(uDaylight<.57&&uLights>.5&&((uKind>.5&&uKind<1.5)||(uKind>2.9&&uKind<3.1)||uKind>4.5)){
+  vec3 bounce=lamps(shipLocal(vWorld),vec3(0,1,0),vec3(0,1,0),true,false);
+  c+=bounce*(base*.072+wet*.025)*clamp(.65-localN.y*.43,0.,1.)*(1.-smoothstep(.08,.57,uDaylight));
+ }
+ float fixture=(uKind>1.5&&uKind<2.5||uKind>5.5)?max(.12,1.-uDaylight):uLights;
+ if(uContact.y>=0.){
+  c=mix(c*.21,c,clamp(uContact.y+(1.-uSeaFog),0.,1.));
+  fixture=uContact.y*max(.20+.64*uSeaFog,1.-uDaylight);
+ }
+ c+=vColor*max(0.,vSurface.y)*2.*((vSurface.y>1.1&&uKind<1.5)?uLampUpgrade.y:1.)*fixture;
+ outColor=vec4(finishColor(c,vWorld),uContact.x);}`;
 export const depthVertex=`#version 300 es
 precision highp float;layout(location=0) in vec3 aPosition;layout(location=4) in vec3 aInstance;uniform float uInstanced;uniform vec3 uRackScale;uniform mat4 uModel;uniform mat4 uLightVP;uniform mat4 uMVP;void main(){gl_Position=uMVP*vec4(aPosition*mix(vec3(1.),uRackScale,uInstanced)+aInstance*uInstanced,1.);}`;
 export const depthFragment=`#version 300 es
@@ -206,7 +293,8 @@ out float vAlpha;out vec3 vWorld;flat out int vEffect;
 void main(){
  vec4 p=uVP*vec4(aPosition,1.);gl_Position=p;vWorld=aPosition;vAlpha=aParticle.x;vEffect=int(aParticle.z+.5);
  bool smoke=vEffect==2||vEffect==3||vEffect==5;float scale=vEffect==5?735.:smoke?440.:vEffect==1?230.:150.;
- gl_PointSize=clamp(aParticle.y*scale/max(1.,p.w)*uPixelRatio,1.,vEffect==5?96.:smoke?33.:12.);
+ gl_PointSize=vEffect==6?clamp((8.+4400./max(100.,p.w))*uPixelRatio,8.,54.):
+  clamp(aParticle.y*scale/max(1.,p.w)*uPixelRatio,1.,vEffect==5?96.:smoke?33.:12.);
 }`;
 export const sprayFragment=`#version 300 es
 ${common}
@@ -214,12 +302,18 @@ in float vAlpha;in vec3 vWorld;flat in int vEffect;out vec4 outColor;
 void main(){
  vec2 p=gl_PointCoord*2.-1.;p.x*=vEffect==1?1.95:1.04;float r=dot(p,p);if(r>1.)discard;
  float mist=exp(-r*(vEffect==4?2.:3.2))*(1.-smoothstep(.59,1.,r));vec3 color;
- if(vEffect==4){
+ if(vEffect==6){
+  // The lens is a physical, depth-tested source, not a HUD dot through waves.
+  float halo=exp(-r*4.8)*(1.-smoothstep(.22,1.,r));
+  float core=exp(-r*33.);
+  outColor=vec4(mix(vec3(.24,.79,.85),vec3(.86,1.,1.),core),vAlpha*clamp(halo*.20+core*.96,0.,1.));
+  return;
+ }else if(vEffect==4){
   color=mix(vec3(1.,.26,.025),vec3(1.,.85,.29),1.-r);
  }else if(vEffect==5){
   float cloud=fbm(p*2.7+vWorld.xz*.08);
   color=mix(vec3(.021,.022,.024),vec3(.11,.107,.099),cloud)*(.65+.35*uDaylight);
-  mist=(1.-smoothstep(.15,.80,r+(cloud-.5)*.24))*(.54+.46*cloud);
+  mist=(1.-smoothstep(.15,.80,r+(cloud-.5)*.24))*(.54+.46*cloud)*(1.-uSeaFog*smoothstep(140.,330.,length(vWorld.xz-uBoat.xy)));
  }else if(vEffect==2||vEffect==3){
   color=(vEffect==2?vec3(.35,.38,.37):vec3(.044,.045,.045))*(.5+.5*uDaylight);
   float breakup=noise(p*2.7+vWorld.xz*.19);
@@ -242,16 +336,17 @@ in vec3 vWorld;in vec3 vNormal;in vec3 vColor;in vec2 vSurface;in vec3 vLocal;in
 void main(){
  float pooled=mix(uDeckWater.x,uDeckWater.y,smoothstep(-.3,.3,vLocal.z));
  float floorWet=smoothstep(.43,.64,noise(vLocal.xz*vec2(.55,2.6)))*uWeather.z*.019;
- float amount=pooled+floorWet;if(amount<.001)discard;
+ float bow=uBowWash*smoothstep(7.5,10.6,vLocal.x);float amount=pooled+floorWet+bow;if(amount<.001)discard;
  float slope=clamp(uWorkRoll*6.,-.8,.8),flow=abs(slope);
  float front=sin(vLocal.x*.8+vLocal.z*6.-uTime*(slope*5.5));
+ float rush=smoothstep(.15,.83,sin(vLocal.x*2.35+uTime*6.+noise(vLocal.xz*1.1)*2.));
  float stream=noise(vec2(vLocal.x*6.,vLocal.z*.75-uTime*slope));
  vec3 n=normalize(vNormal+vec3((stream-.5)*.045,0.,front*.035));
  vec3 view=normalize(uEye-vWorld);
  float sparkle=pow(max(0.,dot(n,normalize(view+sunDir()))),80.);
- vec3 c=vec3(.055,.095,.105)+vec3(.49,.53,.49)*smoothstep(.59,1.,front)*pooled*(1.+flow)*4.+sparkle*.18*uDaylight;
+ vec3 c=vec3(.055,.095,.105)+vec3(.49,.53,.49)*smoothstep(.59,1.,front)*pooled*(1.+flow)*4.+sparkle*.18*uDaylight+bow*rush*vec3(.62,.67,.67)*4.;
  c+=waterLamps(vWorld,n,view)*1.8+directLamps(vWorld,n,view)*(.16+.27*stream);
- outColor=vec4(finishColor(c,vWorld),clamp(amount*6.+pooled*flow,0.,.46));
+ outColor=vec4(finishColor(c,vWorld),clamp(amount*6.+pooled*flow+bow*rush*2.,0.,.49));
 }`;
 
 export const deckWashVertex=meshVertex.replace('vec4 local=vec4(aPosition*mix(vec3(1.),uRackScale,uInstanced)+aInstance*uInstanced,1.);vec4 p=uModel*local;','vec3 position=aPosition;position.y=1.745+mix(uDeckWater.x,uDeckWater.y,smoothstep(-.3,.3,aPosition.z))*(.7+.3*sin(aPosition.x*3.+uTime*3.));vec4 local=vec4(position,1.);vec4 p=uModel*local;');
