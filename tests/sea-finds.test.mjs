@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame,step,dock,handlePot,beginSeaFindRecovery} from '../simulation.mjs';
-import {seaFindCatchRate,seaFindGroundAt,trackSeaFindGround,tickSeaFinds,resolveSeaFind,takeSeaFindPayments} from '../sea-finds.mjs';
+import {seaFindDisplay,seaFindCatchRate,seaFindGroundAt,trackSeaFindGround,tickSeaFinds,resolveSeaFind,takeSeaFindPayments} from '../sea-finds.mjs';
 import {BUOY_FINDS} from '../buoy-loot.mjs';
 import {addCrabCatch,crabHoldValue} from '../catch-value.mjs';
 import {potCatchAt} from '../pot-soak.mjs';
@@ -124,4 +124,32 @@ test('ten fresh kilos of secret-ground crab retain $2,000 value across save, unl
  const story=herald.take();
  assert.equal(story?.gross,20000);
  assert.equal(story?.crabRate,2000);
+});
+
+test('fresh blinking buoys are usually marked finds, with rare logbooks and no duplicate active ground',()=>{
+ const seen={logbook:0,marked:0,volkov:0};
+ for(let i=0;i<100;i++){
+  const s=boat();s.speed=2;s.seaFinds={nextAt:s.hour,buoy:null,ground:null};
+  const type=(i+.5)/100,draws=[.5,.1,type,.55,.5];
+  tickSeaFinds(s,()=>draws.shift()??.5);
+  seen[s.seaFinds.buoy.kind]++;
+ }
+ assert.deepEqual(seen,{logbook:3,marked:86,volkov:11});
+ const s=boat();s.speed=2;s.seaFinds={nextAt:s.hour,ground:{x:s.x+20000,y:s.y}};
+ const draws=[.5,.1,0,.55,.5];
+ tickSeaFinds(s,()=>draws.shift()??.5);
+ assert.equal(s.seaFinds.buoy.kind,'marked');
+});
+
+test('sighting another buoy does not show the previous logbook as its result',()=>{
+ let s=boat();buoy(s,'logbook',.05);
+ assert(beginSeaFindRecovery(s));assert.equal(resolveSeaFind(s).kind,'logbook');s.deckJob=null;
+ const ground=s.seaFinds.ground;
+ assert.equal(seaFindDisplay(s).last.kind,'logbook');
+ s.seaFinds.buoy={...water,y:water.y+20,kind:'marked',roll:.55,spotted:true,until:s.hour+30};
+ const view=seaFindDisplay(s);assert.equal(view.buoy.kind,'marked');
+ assert.equal(view.last,null);assert.equal(view.ground,ground);
+ assert(beginSeaFindRecovery(s));assert.equal(resolveSeaFind(s).kind,'item');
+ assert.equal(seaFindDisplay(s).last.kind,'item');
+ assert.equal(seaFindDisplay(s).ground,ground);
 });

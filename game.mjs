@@ -1,76 +1,76 @@
-import {isLongwake} from './vessel-profile.mjs?v=0.18.123';
-import {LONGWAKE_MAX,LONGWAKE_SPACING,longwakeBuoys,longwakeGroups,longwakeEndpointIds} from './longwake.mjs?v=0.18.123';
-import {supportsStationKeeping} from './station-keeping.mjs?v=0.18.123';
-import {holdingPosition,togglePositionHold} from './simulation.mjs?v=0.18.123';
-import {isHarborhand} from './harborhand.mjs?v=0.18.123';
-import {companyStanding} from './leaderboard.mjs?v=0.18.123';
-import {SEA_FIND_RANGE,SECRET_RADIUS,SECRET_RATE,spottedSeaBuoy,seaFindFlashes,seaFindItem,seaFindValue,heavySeaFind} from './sea-finds.mjs?v=0.18.123';
-import {applyRivalTheft,stepSoloRival,rivalPose} from './rival.mjs?v=0.18.123';
-import {createDeckCadence} from './deck-monitor.mjs?v=0.18.123';
-import {acceptContract,activeContract,availableContract,contractCountdown,contractOffer} from './harbor-contracts.mjs?v=0.18.123';
-import {releases} from './release-history.mjs?v=0.18.123';
-import {STORM_SYSTEMS,systemStage,systemServiceCost} from './storm-systems.mjs?v=0.18.123';
-import {crabCondition} from './crab-condition.mjs?v=0.18.123';
-import {potChartPoint,unlocatedPot,driftCompass} from './storm-buoys.mjs?v=0.18.123';
-import {beginSeaFindRecovery,beginDamageRepair,canPatchDamage,canRepairVesselSystem,repairVesselSystem} from './simulation.mjs?v=0.18.123';
-import {createSoloHerald} from './herald.mjs?v=0.18.123';
-import {createMarineLife} from './marine-life.mjs?v=0.18.123';
-import {createMarketVideo} from './market-video.mjs?v=0.18.123';
-import {hasDualCranes,workingCraneSide} from './crane-style.mjs?v=0.18.123';
-import {craneParkPose,deckWorkPose,returningCranePose,towedNetPose} from './deck-work.mjs?v=0.18.123';
-import {createHeraldView} from './herald-view.mjs?v=0.18.123';
-import {createCrewChatter} from './crew-chatter.mjs?v=0.18.123';
-import {initFishingChart} from './fishing-chart.mjs?v=0.18.123';
-import {deckSign} from './vessel-profile.mjs?v=0.18.123';
-import {drawFishingPlan} from './vessel-plan.mjs?v=0.18.123';
-import {drawPrecipitation} from './precipitation.mjs?v=0.18.123';
-import {dockServiceOptions,buyDockServices} from './simulation.mjs?v=0.18.123';
-import {skillRank,shopReady} from './career.mjs?v=0.18.123';
-import {salmonMarket,isTowedNet,towNetLimit} from './salmon-market.mjs?v=0.18.123';
-import {OVERBOARD_NOTICE,settleOverboard,dispatchReplacement,replacementPose} from './man-overboard.mjs?v=0.18.123';
-import {seaLane} from './navigation.mjs?v=0.18.123';
-import {newWorldCode,newPlayerToken,cleanPlayerName,createMultiplayer,createPeerSmoother,createWorldClock} from './multiplayer.mjs?v=0.18.123';
-import {startWaypointTravel,advanceWaypointTravel} from './time-to-waypoint.mjs?v=0.18.123';
-import {CRAB_SPECIES,crabSpeciesName} from './crab-species.mjs?v=0.18.123';
-import {LIGHTING_PROFILES} from './light-upgrades.mjs?v=0.18.123';
-import {claimFirstBoatGrant,firstBoatNotice} from './first-boat.mjs?v=0.18.123';
-import {crabGroundQuote,crabCargoQuote,crabMarketHoursRemaining,marketCycle} from './catch-value.mjs?v=0.18.123';
-import {watchDonations,appendDonation} from './donation-feed.mjs?v=0.18.123';
-import {DONATION_FEED_URL} from './donation-config.mjs?v=0.18.123';
-import {watchUpdates,formatUpdateNotice,createAutoReload,takeUpdateResume,installedUpdates} from './update-check.mjs?v=0.18.123';
-import {energyPrice,solarPower} from './energy.mjs?v=0.18.123';
-import {createMessageQueue} from './message-queue.mjs?v=0.18.123';
-import {rivalReveal,buoyReveal} from './maritime-fog.mjs?v=0.18.123';
-import {visibleFleet} from './fleet-visuals.mjs?v=0.18.123';
-import {transitionWeather,renderSeaWeather} from './weather-transition.mjs?v=0.18.123';
-import {ownedUpgrades,createLastHaul} from './hud-status.mjs?v=0.18.123';
-import {createIntro} from './intro.mjs?v=0.18.123';
-import {fleetNoticeCount} from './fleet.mjs?v=0.18.123';
-import {redeemDeveloperCode} from './developer-code.mjs?v=0.18.123';
-import {potSoakStage} from './pot-soak.mjs?v=0.18.123';
-import {volkovPotsOnDeck} from './volkov-pots.mjs?v=0.18.123';
-import {createLiveWeather} from './live-weather.mjs?v=0.18.123';
-import {dockingStage,PORT_QUAYS,nearestQuay} from './harbor.mjs?v=0.18.123';
-import {fuelEconomy,fuelToGround} from './fuel-economy.mjs?v=0.18.123';
-import {scanSonar,drawSonar} from './sonar.mjs?v=0.18.123';
-import {sonarRadius} from './sonar-signal.mjs?v=0.18.123';
-import {rareById,rareCount,rareValue} from './rare-catch.mjs?v=0.18.123';
-import {clipChartWater} from './chart-water.mjs?v=0.18.123';
-import {crabMarketClockHour} from './crab-market-clock.mjs?v=0.18.123';
-import {groundFishingPressure,syncFishingPressureMarket} from './fishing-log.mjs?v=0.18.123';
-import {groundsAt,groundReport,sortGroundReports,groundMotion} from './fishing-grounds.mjs?v=0.18.123';
-import {createSoundscape} from './soundscape.mjs?v=0.18.123';
-import {daylightAt,WORLD_LAND,WORLD_CENTER,WORLD_BOUNDS,PLACES,worldToGeo,clearWater,ST_PAUL_DIESEL} from './world.mjs?v=0.18.123';
-import {getLanguage,setLanguage,formatMoney,translateText,localizeTree} from './i18n.mjs?v=0.18.123';
-import {createShop} from './shop.mjs?v=0.18.123';
-import {restoreSeason,seasonJSON} from './saves.mjs?v=0.18.123';
-import {vesselStats,toggleAutomation} from './career.mjs?v=0.18.123';
-import {startLongwakeSet,startLongwakeHaul,cancelLongwake,pickupAllPots,skipperCommand,createGame,step,notify,conditions,depthAt,PORT,distance,nearPort,handlePot,dock,undock,canUndock,service,beginTow,towDestination,towFee,atDieselStation,getUnstuck,clamp,potAction,POT_RANGE,jobProgress,setAutopilot,autopilotRouteStart,applyAutopilotRoute,setRudder,potBearing,workingSide} from './simulation.mjs?v=0.18.123';
-import {createOcean,drawFallback} from './ocean.mjs?v=0.18.123';
-import {createScene,surfaceHeight,zoomCamera} from './scene.mjs?v=0.18.123';
-import {drawGroundMotion,drawSonarRange,createChartView,chartPoint,chartWorld,panChart,zoomChart,followVessel,fitPots,updateChartFollow,remainingWaypoints} from './chart.mjs?v=0.18.123';
-import {createWake} from './wake.mjs?v=0.18.123';
-import {advanceVoyage} from './voyage.mjs?v=0.18.123';
+import {isLongwake} from './vessel-profile.mjs?v=0.18.124';
+import {LONGWAKE_MAX,LONGWAKE_SPACING,clampLongwakeCount,longwakeBuoys,longwakeGroups,longwakeEndpointIds} from './longwake.mjs?v=0.18.124';
+import {supportsStationKeeping} from './station-keeping.mjs?v=0.18.124';
+import {holdingPosition,togglePositionHold} from './simulation.mjs?v=0.18.124';
+import {isHarborhand} from './harborhand.mjs?v=0.18.124';
+import {companyStanding} from './leaderboard.mjs?v=0.18.124';
+import {seaFindDisplay,SEA_FIND_RANGE,SECRET_RADIUS,SECRET_RATE,spottedSeaBuoy,seaFindFlashes,seaFindItem,seaFindValue,heavySeaFind} from './sea-finds.mjs?v=0.18.124';
+import {applyRivalTheft,stepSoloRival,rivalPose} from './rival.mjs?v=0.18.124';
+import {createDeckCadence} from './deck-monitor.mjs?v=0.18.124';
+import {acceptContract,activeContract,availableContract,contractCountdown,contractOffer} from './harbor-contracts.mjs?v=0.18.124';
+import {releases} from './release-history.mjs?v=0.18.124';
+import {STORM_SYSTEMS,systemStage,systemServiceCost} from './storm-systems.mjs?v=0.18.124';
+import {crabCondition} from './crab-condition.mjs?v=0.18.124';
+import {potChartPoint,unlocatedPot,driftCompass} from './storm-buoys.mjs?v=0.18.124';
+import {beginSeaFindRecovery,beginDamageRepair,canPatchDamage,canRepairVesselSystem,repairVesselSystem} from './simulation.mjs?v=0.18.124';
+import {createSoloHerald} from './herald.mjs?v=0.18.124';
+import {createMarineLife} from './marine-life.mjs?v=0.18.124';
+import {createMarketVideo} from './market-video.mjs?v=0.18.124';
+import {hasDualCranes,workingCraneSide} from './crane-style.mjs?v=0.18.124';
+import {longwakeFeedPose,craneParkPose,deckWorkPose,returningCranePose,towedNetPose} from './deck-work.mjs?v=0.18.124';
+import {createHeraldView} from './herald-view.mjs?v=0.18.124';
+import {createCrewChatter} from './crew-chatter.mjs?v=0.18.124';
+import {initFishingChart} from './fishing-chart.mjs?v=0.18.124';
+import {deckSign} from './vessel-profile.mjs?v=0.18.124';
+import {drawFishingPlan} from './vessel-plan.mjs?v=0.18.124';
+import {drawPrecipitation} from './precipitation.mjs?v=0.18.124';
+import {dockServiceOptions,buyDockServices} from './simulation.mjs?v=0.18.124';
+import {skillRank,shopReady} from './career.mjs?v=0.18.124';
+import {salmonMarket,isTowedNet,towNetLimit} from './salmon-market.mjs?v=0.18.124';
+import {OVERBOARD_NOTICE,settleOverboard,dispatchReplacement,replacementPose} from './man-overboard.mjs?v=0.18.124';
+import {seaLane} from './navigation.mjs?v=0.18.124';
+import {newWorldCode,newPlayerToken,cleanPlayerName,createMultiplayer,createPeerSmoother,createWorldClock} from './multiplayer.mjs?v=0.18.124';
+import {startWaypointTravel,advanceWaypointTravel} from './time-to-waypoint.mjs?v=0.18.124';
+import {CRAB_SPECIES,crabSpeciesName} from './crab-species.mjs?v=0.18.124';
+import {LIGHTING_PROFILES} from './light-upgrades.mjs?v=0.18.124';
+import {claimFirstBoatGrant,firstBoatNotice} from './first-boat.mjs?v=0.18.124';
+import {crabGroundQuote,crabCargoQuote,crabMarketHoursRemaining,marketCycle} from './catch-value.mjs?v=0.18.124';
+import {watchDonations,appendDonation} from './donation-feed.mjs?v=0.18.124';
+import {DONATION_FEED_URL} from './donation-config.mjs?v=0.18.124';
+import {watchUpdates,formatUpdateNotice,createAutoReload,takeUpdateResume,installedUpdates} from './update-check.mjs?v=0.18.124';
+import {energyPrice,solarPower} from './energy.mjs?v=0.18.124';
+import {createMessageQueue} from './message-queue.mjs?v=0.18.124';
+import {rivalReveal,buoyReveal} from './maritime-fog.mjs?v=0.18.124';
+import {visibleFleet} from './fleet-visuals.mjs?v=0.18.124';
+import {transitionWeather,renderSeaWeather} from './weather-transition.mjs?v=0.18.124';
+import {ownedUpgrades,createLastHaul} from './hud-status.mjs?v=0.18.124';
+import {createIntro} from './intro.mjs?v=0.18.124';
+import {fleetNoticeCount} from './fleet.mjs?v=0.18.124';
+import {redeemDeveloperCode} from './developer-code.mjs?v=0.18.124';
+import {potSoakStage} from './pot-soak.mjs?v=0.18.124';
+import {volkovPotsOnDeck} from './volkov-pots.mjs?v=0.18.124';
+import {createLiveWeather} from './live-weather.mjs?v=0.18.124';
+import {dockingStage,PORT_QUAYS,nearestQuay} from './harbor.mjs?v=0.18.124';
+import {fuelEconomy,fuelToGround} from './fuel-economy.mjs?v=0.18.124';
+import {scanSonar,drawSonar} from './sonar.mjs?v=0.18.124';
+import {sonarRadius} from './sonar-signal.mjs?v=0.18.124';
+import {rareById,rareCount,rareValue} from './rare-catch.mjs?v=0.18.124';
+import {clipChartWater} from './chart-water.mjs?v=0.18.124';
+import {crabMarketClockHour} from './crab-market-clock.mjs?v=0.18.124';
+import {groundFishingPressure,syncFishingPressureMarket} from './fishing-log.mjs?v=0.18.124';
+import {groundsAt,groundReport,sortGroundReports,groundMotion} from './fishing-grounds.mjs?v=0.18.124';
+import {createSoundscape} from './soundscape.mjs?v=0.18.124';
+import {daylightAt,WORLD_LAND,WORLD_CENTER,WORLD_BOUNDS,PLACES,worldToGeo,clearWater,ST_PAUL_DIESEL} from './world.mjs?v=0.18.124';
+import {getLanguage,setLanguage,formatMoney,translateText,localizeTree} from './i18n.mjs?v=0.18.124';
+import {createShop} from './shop.mjs?v=0.18.124';
+import {restoreSeason,seasonJSON} from './saves.mjs?v=0.18.124';
+import {vesselStats,toggleAutomation} from './career.mjs?v=0.18.124';
+import {startLongwakeSet,startLongwakeHaul,cancelLongwake,longwakeIntelligent,pickupAllPots,skipperCommand,createGame,step,notify,conditions,depthAt,PORT,distance,nearPort,handlePot,dock,undock,canUndock,service,beginTow,towDestination,towFee,atDieselStation,getUnstuck,clamp,potAction,POT_RANGE,jobProgress,setAutopilot,autopilotRouteStart,applyAutopilotRoute,setRudder,potBearing,workingSide} from './simulation.mjs?v=0.18.124';
+import {createOcean,drawFallback} from './ocean.mjs?v=0.18.124';
+import {createScene,surfaceHeight,zoomCamera} from './scene.mjs?v=0.18.124';
+import {drawGroundMotion,drawSonarRange,createChartView,chartPoint,chartWorld,panChart,zoomChart,followVessel,fitPots,updateChartFollow,remainingWaypoints} from './chart.mjs?v=0.18.124';
+import {createWake} from './wake.mjs?v=0.18.124';
+import {advanceVoyage} from './voyage.mjs?v=0.18.124';
 let sonarFrame='';const messageQueue=createMessageQueue();let ownedSignature='';const lastHaulDisplay=createLastHaul();
 const wake=createWake(),heraldView=createHeraldView(),soloHerald=createSoloHerald();
 const $=id=>document.getElementById(id),canvas=$('world'),ctx=canvas.getContext('2d'),sea=$('ocean'),chart=$('chart'),map=chart.getContext('2d');
@@ -219,7 +219,7 @@ function requestWaypoint(target,append){
  function launch(start,end,grid,complete){
   let worker;
   try{
-   worker=new Worker(new URL('./waypoint-worker.mjs?v=0.18.123',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./waypoint-worker.mjs?v=0.18.124',import.meta.url),{type:'module'});
    waypointWorkers.add(worker);
    const done=route=>{
     if(!waypointWorkers.delete(worker))return;
@@ -374,7 +374,7 @@ function planTow(){
   save();updateUI();
  }
  for(const grid of grids)try{
-  const worker=new Worker(new URL('./waypoint-worker.mjs?v=0.18.123',import.meta.url),{type:'module'});
+  const worker=new Worker(new URL('./waypoint-worker.mjs?v=0.18.124',import.meta.url),{type:'module'});
   workers.add(worker);
   const done=route=>{
    if(!workers.delete(worker))return;
@@ -406,10 +406,11 @@ $('save-upload').onclick=()=>{$('save-file').value='';$('save-file').click();};
 $('save-file').onchange=async()=>{const file=$('save-file').files?.[0];if(!file)return;pendingSeason=null;keys.clear();state.paused=true;$('save-import-confirm').disabled=true;$('save-file-status').textContent='Reading save file…';$('save-confirm').showModal();try{if(file.size>2000000)throw Error('Save file is too large.');const data=JSON.parse(await file.text());if(!restoreSeason(data))throw Error('Invalid or incompatible season. Your current save is unchanged.');pendingSeason=data;$('save-file-status').textContent=file.name;$('save-import-confirm').disabled=false;}catch(error){$('save-file-status').textContent=error instanceof SyntaxError?'Invalid JSON file.':error.message;}localizeTree($('save-confirm'));};
 $('save-import-cancel').onclick=()=>{$('save-confirm').close();pendingSeason=null;canvas.focus();};
 $('save-import-confirm').onclick=()=>{if(!pendingSeason)return;changeSeason('import',pendingSeason);state.paused=true;save();$('save-confirm').close();pendingSeason=null;canvas.focus();};
-$('sea-find-chart').onclick=()=>{
- const find=spottedSeaBuoy(state)||state.seaFinds?.ground;
+function showSeaFindOnChart(find){
  if(find){Object.assign(chartView,{x:find.x,y:find.y,scale:.055,follow:false});drawChart();focusChartTarget();}
-};
+}
+$('sea-find-chart').onclick=()=>showSeaFindOnChart(spottedSeaBuoy(state));
+$('sea-ground-chart').onclick=()=>showSeaFindOnChart(state.seaFinds?.ground);
 $('sea-find-recover').onclick=()=>{if(!waypointTravel)beginSeaFindRecovery(state);save();updateUI();};
 $('rare-catch-open').onclick=()=>{keys.clear();company.open('collection');};
 for(const select of document.querySelectorAll('[data-language]')){select.value=getLanguage();select.onchange=()=>{setLanguage(select.value);state.language=getLanguage();document.documentElement.lang=getLanguage();for(const other of document.querySelectorAll('[data-language]'))other.value=getLanguage();if(!sandbox)try{localStorage.setItem('dangerous-waters-language',getLanguage());}catch{}showFontSize();company.refresh();updateUI();save();};}
@@ -429,18 +430,23 @@ const longwakeTools=document.createElement('section');
  longwakeTools.className='longwake-tools';longwakeTools.hidden=true;longwakeTools.setAttribute('aria-label','Longwake string fishing');
  longwakeTools.innerHTML='<label for="longwake-count">POTS ON LINE</label><select id="longwake-count"></select><div class="skipper-actions"><button id="longwake-set" type="button">SET LINE</button><button id="longwake-haul" type="button">HAUL LINE</button><button id="longwake-stop" type="button" hidden>STOP LINE</button></div><small id="longwake-status"></small>';
  $('sea-find-status').before(longwakeTools);
- for(let n=2;n<=LONGWAKE_MAX;n++)$('longwake-count').add(new Option(String(n),String(n),n===12,n===12));
- for(const [id,act] of [['longwake-set',()=>startLongwakeSet(state,Number($('longwake-count').value))],['longwake-haul',()=>startLongwakeHaul(state)],['longwake-stop',()=>cancelLongwake(state)]]){
+ for(let n=2;n<=LONGWAKE_MAX;n++)$('longwake-count').add(new Option(String(n),String(n)));
+ $('longwake-count').onchange=e=>{state.career.longwakeCount=clampLongwakeCount(Number(e.target.value));save();canvas.focus();};
+ for(const [id,act] of [['longwake-set',()=>startLongwakeSet(state,Number($('longwake-count').value))],['longwake-haul',()=>startLongwakeHaul(state)],['longwake-stop',()=>cancelLongwake(state,{user:true})]]){
   $(id).onclick=()=>{if(!waypointTravel)act();save();updateUI();canvas.focus();};
  }
  function showLongwake(stats){
   longwakeTools.hidden=!isLongwake(stats);
   if(longwakeTools.hidden)return;
   const w=state.longwakeWork,ready=!state.paused&&!state.deckJob&&!state.moored&&!state.tow&&!state.overboard&&!waypointTravel&&!nearPort(state),groups=longwakeGroups(state.pots);
+  $('longwake-count').value=String(clampLongwakeCount(state.career.longwakeCount));
   $('longwake-count').disabled=!!w;$('longwake-set').disabled=!ready||!!w;$('longwake-haul').disabled=!ready||!!w||!groups.length;$('longwake-stop').hidden=!w;
   const n=w?groups.find(g=>g[0].longwake.id===w.id)?.length||0:0,course=w?Math.round(((w.heading*180/Math.PI+90)%360+360)%360):0;
-  $('longwake-status').textContent=w?(w.mode==='set'?translateText('Pots set')+' '+n+'/'+w.count:translateText('Pots left')+' '+n)+' · '+translateText('Course')+' '+course+'° · '+translateText('Hold fishing speed'):
-   LONGWAKE_SPACING+' m · '+translateText('To haul, bring either line buoy astern and follow the chart line.');
+  const intelligent=w?.mode==='set'?w.intelligent:!w&&longwakeIntelligent(state);
+  $('longwake-set').textContent=translateText(intelligent?'INTELLIGENT SET LINE':'SET LINE');
+  $('longwake-status').textContent=(w?(w.mode==='set'?translateText('Pots set')+' '+n+'/'+w.count+' · '+translateText('Course')+' '+course+'° · '+translateText('Hold fishing speed'):
+   translateText('Pots left')+' '+n+' · '+translateText('Reeling in the connected line')):
+   LONGWAKE_SPACING+' m · '+translateText('To haul, bring either end buoy astern. Longwake reels the whole line in from there.'))+(intelligent?' · '+translateText('Line starts in the two darkest sonar bands'):'');
  }
  $('pickup-all').onclick=()=>{keys.clear();pickupAllPots(state);save();updateUI();canvas.focus();};
 for(const [id,kind]of [['skipper-home','home'],['skipper-pot','pot']])$(id).onclick=()=>{keys.clear();skipperCommand(state,kind);save();updateUI();canvas.focus();};
@@ -512,14 +518,14 @@ const automaticUpdate=createAutoReload({
 const stopUpdateChecks=sandbox?()=>{}:watchUpdates({currentVersion:gameVersion,notify:version=>automaticUpdate.offer(version)});
 addEventListener('pagehide',event=>{if(!event.persisted)stopUpdateChecks();},{once:true});
 function showQueuedMessage(){messageQueue.collect(state);if(!started||document.querySelector('dialog[open]'))return;if(state.tow?.phase==='film'){
- intro.start({source:'./tow.mp4?v=0.18.123',onFinish:()=>{state.tow.phase='planning';save();updateUI();}});return;
+ intro.start({source:'./tow.mp4?v=0.18.124',onFinish:()=>{state.tow.phase='planning';save();updateUI();}});return;
 }
 if(state.tow?.phase==='planning'){planTow();return;}
 if(state.tow)return;
 if(state.specialCatchFilm){
- intro.start({source:'./special-catch.mp4?v=0.18.123',onFinish:()=>{state.specialCatchFilm=false;save();updateUI();}});return;
+ intro.start({source:'./special-catch.mp4?v=0.18.124',onFinish:()=>{state.specialCatchFilm=false;save();updateUI();}});return;
 }
-if(state.overboard?.phase==='film'){save();intro.start({source:state.crewLosses>1?'./another-lost.mp4?v=0.18.123':'./man-overboard.mp4?v=0.18.123',onFinish:()=>{settleOverboard(state);save();updateUI();}});return;}
+if(state.overboard?.phase==='film'){save();intro.start({source:state.crewLosses>1?'./another-lost.mp4?v=0.18.124':'./man-overboard.mp4?v=0.18.124',onFinish:()=>{settleOverboard(state);save();updateUI();}});return;}
 if(state.overboard?.phase==='notice'){activeMessageKind='overboard';keys.clear();$('message-popup-title').textContent='MAN OVERBOARD';const cost=state.overboard.cost;
  $('message-popup-text').textContent=translateText(OVERBOARD_NOTICE)+(Number.isFinite(cost)?'\n\n'+translateText('Funeral and family payment:')+' '+formatMoney(cost)+' (10%).':'');localizeTree($('message-popup'));$('message-popup').showModal();$('message-popup-ok').focus();return;}if(state.career.firstBoatReward==='pending'&&!firstBoatAcknowledgement){firstBoatWasPaused=state.paused;state.paused=true;save();$('intro').setAttribute('aria-label',translateText('First boat celebration'));$('intro-video').setAttribute('aria-label',translateText('First boat celebration video'));intro.start({source:'./new-boat.mp4',onFinish:()=>{firstBoatAcknowledgement=true;state.paused=firstBoatWasPaused;messageQueue.enqueue({kind:'firstBoat',text:firstBoatNotice(getLanguage())});updateUI();}});return;}if(!sandbox&&seenRelease!==gameVersion){
  const changes=installedUpdates(releases,gameVersion,seenRelease),sv=getLanguage()==='sv',language=getLanguage();
@@ -635,7 +641,7 @@ function refreshRadio(){
  $('radio-reply').disabled=sendingRadio||!multiplayer.peers.some(p=>p.id===call.sender);
 }
 function updateSeaFindUI(){
- const buoy=spottedSeaBuoy(state),last=state.seaFinds?.last,ground=state.seaFinds?.ground;
+ const {buoy,last,ground}=seaFindDisplay(state);
  const meters=buoy?distance(state,buoy):Infinity,sv=getLanguage()==='sv',locale=sv?'sv':'en',value=seaFindValue(state);
  const find=last?.id?seaFindItem(last.id):null;
  let text=buoy?`${translateText('BLINKING BUOY')} · ${Math.round(meters)} m`:'';
@@ -653,7 +659,8 @@ ${find.description[locale]}`;
  if(value)text+=`
 ${sv?'Bärgarlön i Dutch Harbor':'Salvage payout at Dutch Harbor'}: ${formatMoney(value)}`;
  const box=$('sea-find-status'),content=text.trim();box.hidden=!content;if(box.textContent!==content)box.textContent=content;
- $('sea-find-chart').hidden=!(buoy||ground);
+ $('sea-find-chart').hidden=!buoy;
+ $('sea-ground-chart').hidden=!ground;
  $('sea-find-recover').hidden=!buoy||meters>=SEA_FIND_RANGE||state.deckJob?.seaFind===true;
  $('sea-find-recover').disabled=!!(state.paused||state.deckJob||state.moored||state.tow||state.overboard||waypointTravel);
 }
@@ -715,7 +722,7 @@ function updateUI(){
  fishingChart.update();
  refreshStormService(stats);
  showLongwake(stats);
- const collecting=state.skipperMission?.kind==='pickupAll',pickupUnlocked=!!(skillRank(state.career,'pickupAll')&&skillRank(state.career,'autoHaul'));$('pickup-all').disabled=supportOnly||!!state.longwakeWork||!pickupUnlocked||(!collecting&&(!!state.deckJob||!state.pots.length));$('pickup-all').textContent=collecting?'CANCEL PICKUP ALL':pickupUnlocked?'PICKUP ALL POTS':'PICKUP ALL POTS · LOCKED';$('pickup-all').setAttribute('aria-pressed',String(collecting));
+ const collecting=state.skipperMission?.kind==='pickupAll',pickupUnlocked=!!(skillRank(state.career,'pickupAll')&&skillRank(state.career,'autoHaul'));$('pickup-all').disabled=supportOnly||!!state.longwakeWork&&!collecting||!pickupUnlocked||(!collecting&&(!!state.deckJob||!state.pots.length));$('pickup-all').textContent=collecting?'CANCEL PICKUP ALL':pickupUnlocked?'PICKUP ALL POTS':'PICKUP ALL POTS · LOCKED';$('pickup-all').setAttribute('aria-pressed',String(collecting));
  for(const [id,rank,label]of [['skipper-home',1,'RETURN & DOCK'],['skipper-pot',2,'OLDEST POT']]){const locked=(skillRank(state.career,'steer')||0)<rank;$(id).disabled=locked||!!state.deckJob||(id==='skipper-pot'&&!state.pots.length);$(id).textContent=label+(locked?' · LOCKED':'');}
  const atFuelStation=atDieselStation(state);
  $('st-paul-refuel').hidden=!atFuelStation;
@@ -918,7 +925,7 @@ function drawBoat(w,t){
  const design=vesselStats(state);
  if(design.hullStyle){
   ctx.scale(4.5*design.length/24,4.21*design.beam/7.6);
-  drawFishingPlan(ctx,design,{deck:state.deck,lights:state.lights!==false,rank:design.lightRank,pose:deckWorkPose(state.deckJob,state,design),activeSide:workingCraneSide(design.hauler,state.deckJob?.side),returnPose:side=>returningCranePose(state,design,side,state.hour)});ctx.restore();return;
+  drawFishingPlan(ctx,design,{deck:state.deck,feed:longwakeFeedPose(state,design),lights:state.lights!==false,rank:design.lightRank,pose:deckWorkPose(state.deckJob,state,design),activeSide:workingCraneSide(design.hauler,state.deckJob?.side),returnPose:side=>returningCranePose(state,design,side,state.hour)});ctx.restore();return;
  }
 
  ctx.save();ctx.translate(5,7);ctx.filter='blur(5px)';ctx.fillStyle='#03141baa';boatPath();ctx.fill();ctx.restore();

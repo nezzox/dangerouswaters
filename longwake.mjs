@@ -1,7 +1,8 @@
 // Pots stay independent for inventory and catch accounting. The tag is the common groundline.
-export const LONGWAKE_MAX=12,LONGWAKE_SPACING=45;
+export const LONGWAKE_MAX=12,LONGWAKE_SPACING=45,LONGWAKE_ROLL_SECONDS=1.65;
 const count=n=>Number.isSafeInteger(n)&&n>=0&&n<LONGWAKE_MAX;
 const id=n=>Number.isSafeInteger(n)&&n>0;
+export const clampLongwakeCount=n=>Number.isInteger(n)&&n>=2&&n<=LONGWAKE_MAX?n:LONGWAKE_MAX;
 export function readLongwakePot(tag){
  return id(tag?.id)&&count(tag.order)?{id:tag.id,order:tag.order}:null;
 }
@@ -9,7 +10,7 @@ export function readLongwakeWork(work){
  if(!id(work?.id)||!Number.isFinite(work.heading))return null;
  const heading=Math.atan2(Math.sin(work.heading),Math.cos(work.heading));
  if(work.mode==='set'&&Number.isInteger(work.count)&&work.count>=2&&work.count<=LONGWAKE_MAX)
-  return {mode:'set',id:work.id,count:work.count,heading};
+  return {mode:'set',id:work.id,count:work.count,heading,...(work.intelligent===true?{intelligent:true}:{}),...(work.staged===true?{staged:true}:{}),...(work.automatic===true?{automatic:true}:{})};
  if(work.mode==='haul'&&(work.direction===-1||work.direction===1))
   return {mode:'haul',id:work.id,direction:work.direction,heading,hooked:work.hooked===true};
  return null;

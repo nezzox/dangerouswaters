@@ -1,5 +1,5 @@
-import {MORE_SPECIAL_CATCHES} from './special-catch-variants.mjs?v=0.18.123';
-import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.123';
+import {MORE_SPECIAL_CATCHES} from './special-catch-variants.mjs?v=0.18.124';
+import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.124';
 // Saved money/prices remain in legacy SEK units. Fixed game conversion: 10 SEK = 1 USD.
 // Translation is applied at the presentation boundary; save data and simulation never change language.
 let language='en';
@@ -8,7 +8,8 @@ export function setLanguage(value){language=value==='sv'?'sv':'en';return langua
 export const toInternalMoney=amount=>amount*10;
 export function formatMoney(amount,locale=language){const sv=locale==='sv',n=amount/10,fraction=Math.abs(n-Math.round(n))>.000001;return new Intl.NumberFormat(sv?'sv-SE':'en-US',{style:'currency',currency:'USD',currencyDisplay:'narrowSymbol',minimumFractionDigits:fraction?2:0,maximumFractionDigits:2}).format(n);}
 const sv={
- "SHOW FIND ON CHART":"VISA FYND PÅ SJÖKORTET",
+ "SHOW BUOY ON CHART":"VISA BOJ PÅ SJÖKORTET",
+ "SHOW SECRET GROUND ON CHART":"VISA HEMLIGT KRABBGRUND PÅ SJÖKORTET",
  "Heavy lift: wait for calmer seas or use a Deepwell vessel.":"Tung bärgning: vänta på lugnare sjö eller använd ett Deepwell-skepp.",
  "Too rough for a heavy lift even in the working well.":"Sjön är för grov för ett tungt lyft även i arbetsbrunnen.",
  "Recovering the blinking buoy through the working well.":"Den blinkande bojen bärgas genom arbetsbrunnen.",
@@ -307,22 +308,33 @@ const sv={
  'SPACE · SET SALMON NET':'SPACE · SÄTT LAXNÄT','SPACE · RETRIEVE SALMON NET':'SPACE · TA UPP LAXNÄT','SALMON NET':'LAXNÄT','H SOAK':'TIM I VATTNET','NEAREST':'NÄRMASTE','BUOY':'BOJ','APPROACH':'NÄRMA DIG','WORKING AREA':'ARBETSOMRÅDE',
  'Rigging pot':'Riggar tinan','Feeding pot over the stern roller':'Matar tinan över akterrullen',
  'POTS ON LINE':'TINOR PÅ LINAN','SET LINE':'SÄTT LINA','HAUL LINE':'HALA LINA','STOP LINE':'STOPPA LINAN','LINE':'LINA','Pots set':'Tinor satta','Pots left':'Tinor kvar','Course':'Kurs','Hold fishing speed':'Håll fiskefart',
- 'To haul, bring either line buoy astern and follow the chart line.':'För att hala, lägg en av ändbojarna akterut och följ linan på kartan.',
+ 'To haul, bring either end buoy astern. Longwake reels the whole line in from there.':'Lägg valfri ändboj akterut. Longwake halar hela linan därifrån.',
  'Split-bow crabber':'Krabbåt med delad för',
  'Wide circular deck and offset starboard wheelhouse. Set and haul through the open bow; approach a buoy head-on to bring it between the two bows.':'Brett, runt däck med styrhytten på styrbordssidan. Sätt och hala tinor genom öppningen i fören. Styr rakt mot bojen så att den hamnar mellan förspetsarna.',
  'Line up the buoy with the opening in the bow.':'Rikta in bojen mot öppningen i fören.',
  'Line up the blinking buoy with the opening in the bow.':'Rikta in den blinkande bojen mot öppningen i fören.',
  'through the split bow.':'genom öppningen i fören.',
  'Forkwake held the pot: no clear water in the bow opening.':'Forkwake behöll tinan ombord: vattnet i föröppningen är inte fritt.',
+ 'INTELLIGENT SET LINE':'SÄTT LINA INTELLIGENT',
+ 'Set 2–12 pots through the stern roller. Pick up either end buoy and winch the whole line in without sailing along it.':'Sätt 2–12 tinor över akterrullen. Ta valfri ändboj och vinscha in hela linan utan att köra längs den.',
+ 'Line starts in the two darkest sonar bands':'Linan startar på de två mörkaste ekolodsnivåerna',
+ 'Longwake: seeking one of the two darkest sonar bands.':'Longwake: söker någon av de två mörkaste ekolodsnivåerna.',
+ 'Longwake: strong sonar reading. Setting the selected line.':'Longwake: stark ekolodssignal. Sätter linan med valt antal tinor.',
+ 'Pickup All Pots: hauling the connected line.':'Hämta alla tinor: halar tinorna på samma lina.',
+ 'The line buoy moved. Check the chart and start Pickup All Pots again.':'Linans boj har flyttat sig. Kontrollera sjökortet och starta om Hämta alla tinor.',
+ 'Loading the complete pot line':'Drar fram hela raden med tinor',
+ 'Feeding pots over the stern roller':'Matar ut tinorna över akterrullen',
  'Finish or cancel the Longwake line first.':'Avsluta eller stoppa Longwake-linan först.',
  'Longwake: start the line in open water with the deck clear.':'Longwake: starta linan på öppet vatten med fritt däck.',
  'Longwake: not enough pots or bait for that line.':'Longwake: det räcker inte med tinor eller bete för den linan.',
  'Longwake: choose a clear course for the whole line.':'Longwake: välj en fri kurs för hela linan.',
  'Longwake: hold course at fishing speed to set the line.':'Longwake: håll kurs och fiskefart för att sätta linan.',
  'Longwake: clear the deck before recovering a line.':'Longwake: gör klart arbetet på däck innan du halar en lina.',
- 'Longwake: put an end buoy astern and point along its marked line.':'Longwake: lägg ändbojen akterut och styr längs linan på kartan.',
+ 'Longwake: put an end buoy astern.':'Longwake: lägg en ändboj akterut.',
  'Longwake: the line is still soaking.':'Longwake: linan behöver ligga i vattnet längre.',
- 'Longwake: follow the line at fishing speed.':'Longwake: följ linan i fiskefart.',
+ 'Longwake: taking the end buoy and reeling in the line.':'Longwake: tar ändbojen och vinschar in hela linan.',
+ 'Reeling in the connected line':'Vinschar in hela linan',
+ 'Reeling in connected pot':'Vinschar in tina',
  'Longwake line stopped. Already set pots stay on the chart.':'Longwake-linan stoppad. Redan satta tinor ligger kvar på kartan.',
  'Longwake: line set. Return to either end buoy.':'Longwake: linan är satt. Återvänd till en av ändbojarna.',
  'Longwake: all pots on the line are aboard.':'Longwake: alla tinor på linan är ombord.',

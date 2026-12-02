@@ -1,9 +1,10 @@
-import {cargoHatchTravel,cargoHatchLocal} from './cargo-hatch.mjs?v=0.18.123';
-import {rackPositions} from './vessel-style.mjs?v=0.18.123';
-import {hasDualCranes,hasRotaryCrane,isDeepwell,potDropLocal,workingCraneSide} from './crane-style.mjs?v=0.18.123';
-import {crewStations} from './crew-stations.mjs?v=0.18.123';
-import {deckSign,isLongwake,isSkybridge,isNightglass,NIGHTGLASS_LIFT,SKYBRIDGE_FEED,workX,isSplitBow} from './vessel-profile.mjs?v=0.18.123';
-import {boatById} from './catalog.mjs?v=0.18.123';
+import {longwakeGroups} from './longwake.mjs?v=0.18.124';
+import {cargoHatchTravel,cargoHatchLocal} from './cargo-hatch.mjs?v=0.18.124';
+import {rackPositions} from './vessel-style.mjs?v=0.18.124';
+import {hasDualCranes,hasRotaryCrane,isDeepwell,potDropLocal,workingCraneSide} from './crane-style.mjs?v=0.18.124';
+import {crewStations} from './crew-stations.mjs?v=0.18.124';
+import {deckSign,isLongwake,isSkybridge,isNightglass,NIGHTGLASS_LIFT,SKYBRIDGE_FEED,workX,isSplitBow} from './vessel-profile.mjs?v=0.18.124';
+import {boatById} from './catalog.mjs?v=0.18.124';
 const lerp=(a,b,t)=>t<=0?a:t>=1?b:a+(b-a)*t;
 const between=(a,b,t)=>a.map((v,i)=>lerp(v,b[i],t));
 // A straight line from the forward racks to the hauler would sweep the
@@ -61,7 +62,7 @@ export function returningCranePose(vessel,design,side,hour){
  if(!vessel||!Number.isFinite(hour))return null;
  const event=returns.get(vessel)?.[side];
  const job=vessel.deckJob;
- const resumed=job?.kind==='deploy'&&job.released&&workingCraneSide(design.hauler,job.side)===side;
+ const resumed=job?.kind==='deploy'&&!job.longwakeFeed&&job.released&&workingCraneSide(design.hauler,job.side)===side;
  const seconds=event&&event.id===design.id?(hour-event.hour)*45:resumed?Math.max(0,job.elapsed-job.duration*.9):Infinity;
  if(seconds<0||seconds>CRANE_RETURN_SECONDS)return null;
  const p=seconds/CRANE_RETURN_SECONDS,rest=craneParkPose(design,side),swing=hasRotaryCrane(design)?rotarySwing:between;
@@ -77,8 +78,50 @@ export function returningCranePose(vessel,design,side,hour){
  const tipY=Math.max(lerp(workingTip,rest.craneTip[1],smooth((p-.50)/.50)),position[1]+.55);
  return {position,craneTip:[position[0],tipY,position[2]],craneActive:true,visible:false,side};
 }
+const stringHead=-10.48,stringSpacing=.63,stringY=2.19;
+export function longwakeFeedPose(boat,design){
+ const work=boat?.longwakeWork,job=boat?.deckJob,active=job?.kind==='deploy'&&job.longwakeFeed;
+ if(!isLongwake(design)||work?.mode!=='set'&&!active||!work?.staged&&!active)return null;
+ const row=work&&longwakeGroups(boat.pots).find(g=>g[0].longwake.id===work.id),done=(row?.at(-1)?.longwake.order??-1)+1;
+ const inventory=boat.deck+(active?1:0),count=Math.min(inventory,work?Math.max(0,work.count-done):1),deck=inventory-count;
+ if(!count)return null;
+ const p=active?Math.min(1,job.elapsed/job.duration):0,loading=job?.longwakeFeed==='load',rack=loading?rackPositions(inventory,design):null;
+ const posed=loading&&p<.42,handoff=loading?.62:0,q=active?smooth((p-handoff)/(.84-handoff)):0;
+ const tail=[];const queue=i=>[stringHead+i*stringSpacing,stringY,0];
+ let crane=null;
+ if(posed){
+  const starting=rack.slice(deck).sort((a,b)=>a.x-b.x||a.z-b.z),height=Math.max(4.8,rack.top+1.5);
+  for(const [i,r] of starting.entries()){
+   const from=[r.x,r.y,r.z],to=queue(i),lift=[r.x,height,r.z],over=[to[0],height,0];
+   tail.push({position:p<.15?between(from,lift,smooth(p/.15)):p<.30?between(lift,over,smooth((p-.15)/.15)):between(over,to,smooth((p-.30)/.12)),tip:0});
+  }
+  const center=tail.reduce((sum,c)=>sum.map((x,k)=>x+c.position[k]/count),[0,0,0]);
+  const position=[center[0],center[1]+1.07,center[2]];
+  crane={position,craneTip:[position[0],Math.max(6.2,position[1]+.65),position[2]]};
+ }else{
+  for(let i=0;i<count;i++){
+   if(i===0&&active){
+    if(job.released)continue;
+    const roll=potDropLocal(design,1,LONGWAKE_ROLL_Y),r=smooth((p-handoff)/(.79-handoff)),fall=smooth((p-.79)/.11),
+     at=between(queue(0),roll,r);
+    at[1]-=fall*4.65;
+    tail.push({position:at,tip:r*.42+fall*.85});
+   }else tail.push({position:queue(Math.max(0,i-q)),tip:0});
+  }
+  if(loading&&p<.62){
+   const rest=craneParkPose(design,1),from=[queue((count-1)*.5)[0],stringY+1.07,0],u=smooth((p-.42)/.20);
+   crane={position:between(from,rest.position,u),craneTip:between([from[0],6.2,0],rest.craneTip,u)};
+  }
+ }
+ return {deck,pots:tail,crane};
+}
 export function deckWorkPose(job,boat=null,deckDesign=null){if(!job||!['deploy','haul'].includes(job.kind))return null;const p=Math.max(0,Math.min(1,job.elapsed/job.duration)),side=workingCraneSide(job.layout,job.side),design=deckDesign||boatById(boat?.career?.boat),layout={...design,hauler:job.layout},rotary=hasRotaryCrane(layout),swing=rotary?rotarySwing:between,edge=y=>potDropLocal(layout,side,y),station=crewStations(layout,{...job,kind:'haul',side})[1].target,hand=[station[0],3.1,station[1]];const stored=boat?rackPositions(Math.min(200,(boat.deck||0)+1),design):null,last=stored?.at(-1),slot=last?[last.x,last.y,last.z]:[-4,2.5,0],travelHeight=Math.max(design.hullStyle==='ironline'?7.35:4.7,(stored?.top||0)+1.8,slot[0]>0&&!design.forwardWork&&!rotary?(design.id==='nordvind'?7.5:design.powertrain==='electric'?10.9:14):0),lift=[slot[0],travelHeight,slot[2]];let position,tip=0;const grapple=job.kind==='haul'&&job.grapple,q=grapple?Math.max(0,(p-.3)/.7):p;let hook=null,dragBuoy=null;
  if(grapple&&p<.3){const d=boat?{x:job.x-boat.x,y:job.y-boat.y}:null,b=design,buoy=d?[(d.x*Math.cos(boat.heading)+d.y*Math.sin(boat.heading))*deckSign(b)/(b.length/24),.35,(-d.x*Math.sin(boat.heading)+d.y*Math.cos(boat.heading))/(b.beam/7.6)]:[8,.35,18];if(p<.12){hook=between(hand,buoy,p/.12);hook[1]+=Math.sin(p/.12*Math.PI)*3.;}else{hook=between(buoy,isDeepwell(design)?[workX(design,-3.1),.35,side*5.6]:edge(.35),(p-.12)/.18);dragBuoy=[...hook];}return {progress:p,sequence:q,position:[hook[0],-3.2,hook[2]],tip:0,visible:false,craneActive:false,hand,hook,dragBuoy,hatch:0,crabs:false,stage:p<.12?'Throwing hook toward buoy':'Retrieving buoy to hauler'};}
+ if(job.kind==='deploy'&&isLongwake(design)&&job.longwakeFeed){
+  const loading=job.longwakeFeed==='load'&&p<.42;
+  return {progress:p,sequence:q,position:edge(LONGWAKE_ROLL_Y),tip:0,visible:false,craneActive:false,hatch:0,crabs:false,
+   stage:loading?'Loading the complete pot line':'Feeding pots over the stern roller'};
+ }
  const long=isLongwake(design),sky=isSkybridge(design),night=isNightglass(design),well=isDeepwell(design),throughWell=job.kind==='haul'&&well;
  if(job.kind==='deploy'&&job.released)return {progress:p,sequence:q,position:edge(releaseHeight(long?LONGWAKE_ROLL_Y:night?bowTravel:sky?skyTravel(stored):travelHeight)),tip:0,visible:false,craneActive:false,hatch:0,crabs:false,stage:'Returning crane'};
  const liftAt=y=>[bowLift.x,y+.62/SCALE_HEIGHT(design),bowLift.z];
@@ -110,7 +153,10 @@ export function deckWorkPose(job,boat=null,deckDesign=null){if(!job||!['deploy',
   },rotary?Math.max(4.95,(stored?.top||0)+1.55):4.95);
   const hold=[holdX,night?3.46:3.9,night||isSplitBow(design)?holdZ:-.45],highHold=[holdX,night?bowTravel:workingHeight,hold[2]],stowHold=[holdX,travelHeight,hold[2]];
   const hoistHeight=night?bowTravel:workingHeight;
-  position=q<.25?between(edge(-3.2),edge(hoistHeight),q/.25):
+  const reeling=long&&job.longwakeHaul&&!grapple;
+  if(reeling&&q<.14)return {progress:p,sequence:q,position:between([-20.75,-1.7,0],edge(-1.3),smooth(q/.14)),
+   tip:0,visible:true,craneActive:false,feeder:true,suppressSway:true,hatch:0,crabs:false,stage:'Reeling in the connected line'};
+  position=q<.25?between(edge(reeling?-1.3:-3.2),edge(hoistHeight),reeling?(q-.14)/.11:q/.25):
    q<.35?swing(edge(hoistHeight),highHold,(q-.25)/.1):
    q<.45?between(highHold,hold,(q-.35)/.1):
    q<.8?hold:q<.88?between(hold,stowHold,(q-.8)/.08):

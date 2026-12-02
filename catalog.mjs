@@ -1,4 +1,4 @@
-import {upgradeBenefit} from './upgrade-benefits.mjs?v=0.18.123';
+import {upgradeBenefit} from './upgrade-benefits.mjs?v=0.18.124';
 // Most disciplines/systems have five ranks; intelligent automation is a separate single purchase.
 export const SKILL_SYSTEMS=[
  ['autoDeploy','Automatic pot setting','Automation',4500],
@@ -91,7 +91,7 @@ const NIGHTGLASS={id:'boat-25-1',name:'Nightglass',type:'Enclosed bow-work crabb
 const LONGWAKE={id:'boat-26-1',name:'Longwake',type:'Stern-roller string crabber',group:'Crab',hullStyle:'longwake',hauler:'stern',
  rank:10,salmon:false,offshore:true,length:73.6,beam:13.8,crew:9,price:12500000,deckSign:1,top:8.5,protection:1.87,
  pots:112,capacity:19600,powertrain:'diesel',tank:16600,color:26,
- description:'Set 2–12 pots through a stern roller on a common line. Pick up either end buoy and work the line in order.'};
+ description:'Set 2–12 pots through the stern roller. Pick up either end buoy and winch the whole line in without sailing along it.'};
 const SPLIT_BOW={id:'boat-27-1',name:'Forkwake',type:'Split-bow crabber',group:'Crab',hullStyle:'splitbow',hauler:'bow',
  rank:10,salmon:false,offshore:true,length:76.8,beam:30.8,crew:9,price:14800000,deckSign:1,top:7.9,protection:1.92,
  pots:138,capacity:22400,powertrain:'diesel',tank:19200,color:27,

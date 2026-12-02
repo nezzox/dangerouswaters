@@ -1,12 +1,12 @@
-import {cargoHatchAperture,cargoHatchLocal,HATCH_HALF,HATCH_DECK_Y,HATCH_LEAF_SIZE,HATCH_TRAVEL} from './cargo-hatch.mjs?v=0.18.123';
-import {deckSign,hullPaint,vesselExterior,workX,HIGHWATER_SEARCHLIGHT,fishingHullProfile,CATAMARAN_HULL_STATIONS,offshoreFittings,waterOpening,FULL_CIRCLE_CABIN_OUTLINE,isNightglass,NIGHTGLASS_LIFT,NIGHTGLASS_WORK,isSkybridge,isLongwake,LONGWAKE_GEAR,SKYBRIDGE_TOWERS,SKYBRIDGE_FEED,LANDING_RAMP_HALF_WIDTH,LANDING_RAMP_HINGE,isSplitBow,SPLIT_BOW} from './vessel-profile.mjs?v=0.18.123';
-import {bridgeHeights,exhaustOutlets,workLights} from './deck-effects.mjs?v=0.18.123';
-import {craneColor,craneControlLocal,cranePivotLocal,isDeepwell} from './crane-style.mjs?v=0.18.123';
-import {crewStations} from './crew-stations.mjs?v=0.18.123';
-import {canStand} from './deck-layout.mjs?v=0.18.123';
-import {lineHaulerMounts} from './line-hauler.mjs?v=0.18.123';
-import {vesselStyle,rackPositions,rackFrames,gantryPlacement} from './vessel-style.mjs?v=0.18.123';
-import {HULL_STATIONS,hullWidthAt,splineStation} from './fenders.mjs?v=0.18.123';
+import {cargoHatchAperture,cargoHatchLocal,HATCH_HALF,HATCH_DECK_Y,HATCH_LEAF_SIZE,HATCH_TRAVEL} from './cargo-hatch.mjs?v=0.18.124';
+import {deckSign,hullPaint,vesselExterior,workX,HIGHWATER_SEARCHLIGHT,fishingHullProfile,CATAMARAN_HULL_STATIONS,offshoreFittings,waterOpening,FULL_CIRCLE_CABIN_OUTLINE,isNightglass,NIGHTGLASS_LIFT,NIGHTGLASS_WORK,isSkybridge,isLongwake,LONGWAKE_GEAR,SKYBRIDGE_TOWERS,SKYBRIDGE_FEED,LANDING_RAMP_HALF_WIDTH,LANDING_RAMP_HINGE,isSplitBow,SPLIT_BOW} from './vessel-profile.mjs?v=0.18.124';
+import {bridgeHeights,exhaustOutlets,workLights} from './deck-effects.mjs?v=0.18.124';
+import {craneColor,craneControlLocal,cranePivotLocal,isDeepwell} from './crane-style.mjs?v=0.18.124';
+import {crewStations} from './crew-stations.mjs?v=0.18.124';
+import {canStand} from './deck-layout.mjs?v=0.18.124';
+import {lineHaulerMounts} from './line-hauler.mjs?v=0.18.124';
+import {vesselStyle,rackPositions,rackFrames,gantryPlacement} from './vessel-style.mjs?v=0.18.124';
+import {HULL_STATIONS,hullWidthAt,splineStation} from './fenders.mjs?v=0.18.124';
 const steel=[.19,.24,.25],paint=[.68,.7,.64],dark=[.045,.08,.1],glass=[.055,.13,.17],brass=[.43,.31,.13],orange=[.72,.29,.065];
 export function geometry(){const data=[];
  function tri(a,b,c,color,rough=.6,emit=0){const u=b.map((x,i)=>x-a[i]),v=c.map((x,i)=>x-a[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],len=Math.hypot(...n);if(len<1e-8)return;for(const p of [a,b,c])data.push(...p,...n.map(x=>x/len),...color,rough,emit);}
@@ -841,7 +841,8 @@ function buildOffshoreDeck(g,design,accent){
   for(const side of [-1,1]){
    box(x,1.86,side*1.12,.84,.30,.34,steel,.74);
    tube([x+.12,1.76,side*1.12],[x+.12,2.50,side*1.12],.11,trim,8);
-   box(x+1.18,1.75,side*.54,2.7,.10,.12,trim,.54);
+   box(-7.20,1.79,side*.54,8.35,.17,.12,trim,.54);
+   for(let q=-11.2;q<-3.30;q+=.63)box(q,1.795,side*.41,.24,.15,.19,steel,.6);
   }
   tube([x,y,z-.99],[x,y,z+.99],.236,steel,20,.43);
   for(const side of [-1,1])tube([x,y,side*.92],[x,y,side*1.14],.10,dark,12);

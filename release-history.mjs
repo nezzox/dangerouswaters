@@ -1,6 +1,21 @@
 // Published history. Add each new release here alongside release-notes.json.
 export const releases=[
  {
+  "version": "0.18.124",
+  "notes": {
+   "en": [
+    "Longwake: Intelligent Auto Set starts the selected 2–12 pot line in dark sonar bands. One crane pull feeds the whole batch to the stern roller, which lays every pot at roughly 45 m intervals.",
+    "Haul Line and Pickup All Pots reel in the entire connected line from either end buoy without sailing down the row.",
+    "New blinking buoys no longer show an earlier logbook as their result. Logbooks now have a 3% chance while no secret ground is active."
+   ],
+   "sv": [
+    "Longwake: Intelligent Auto Set startar linan vid stark ekolodssignal. Kranen drar fram alla valda tinor i ett lyft, sedan sätts de en i taget med cirka 45 meters mellanrum.",
+    "Hala lina och Hämta alla tinor vinschar in hela linan från valfri ändboj utan att båten behöver köra längs raden.",
+    "Nya blinkande bojar visar inte längre föregående loggboksfynd. Chansen för en loggbok är nu 3 % när inget hemligt grund är aktivt."
+   ]
+  }
+ },
+ {
   "version": "0.18.123",
   "notes": {
    "en": [

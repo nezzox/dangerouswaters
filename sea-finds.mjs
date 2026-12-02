@@ -1,9 +1,9 @@
-import {sounderCellCenter,forgetSounderCell} from './fishing-log.mjs?v=0.18.123';
-import {clearWater,inWorld,WORLD_BOUNDS} from './world.mjs?v=0.18.123';
-import {groundsAt} from './fishing-grounds.mjs?v=0.18.123';
-import {RARE_CATCHES,awardRareCatch} from './rare-catch.mjs?v=0.18.123';
-import {buoyFindAt,buoyFindById} from './buoy-loot.mjs?v=0.18.123';
-import {grantVolkovPot} from './volkov-pots.mjs?v=0.18.123';
+import {sounderCellCenter,forgetSounderCell} from './fishing-log.mjs?v=0.18.124';
+import {clearWater,inWorld,WORLD_BOUNDS} from './world.mjs?v=0.18.124';
+import {groundsAt} from './fishing-grounds.mjs?v=0.18.124';
+import {RARE_CATCHES,awardRareCatch} from './rare-catch.mjs?v=0.18.124';
+import {buoyFindAt,buoyFindById} from './buoy-loot.mjs?v=0.18.124';
+import {grantVolkovPot} from './volkov-pots.mjs?v=0.18.124';
 
 export const SECRET_RADIUS=1250,SECRET_RATE=2000,SEA_FIND_RANGE=80;
 const sight=950,plate={id:'nameplate',value:6500,name:{en:'Brass nameplate',sv:'Namnskylt i mässing'},description:{en:'Dutch Harbor can trace the old vessel and pays for its return.',sv:'Dutch Harbor kan spåra den gamla båten och betalar för att få tillbaka skylten.'}};
@@ -15,6 +15,10 @@ const cleanRoll=n=>Number.isFinite(n)?Math.min(.999999999,Math.max(0,n)):0;
 export const seaFindItem=id=>id===plate.id?plate:buoyFindById(id);
 export const seaFindCatchRate=point=>point.secretCrab==='rich'?SECRET_RATE:null;
 export const spottedSeaBuoy=s=>s.seaFinds?.buoy?.spotted?s.seaFinds.buoy:null;
+export function seaFindDisplay(s){
+ const buoy=spottedSeaBuoy(s),find=s.seaFinds;
+ return {buoy,last:buoy?null:find?.last,ground:find?.ground};
+}
 export const seaFindFlashes=time=>time%2.6<.24||time%2.6>.43&&time%2.6<.58;
 // Recovery mass is independent of auction value and the weighted loot odds.
 const heavyLoot=new Set(['blue-enamel-whaling-company-sign','crated-marine-master-clock','pair-of-lighthouse-objective-lenses','maritime-auction-sample-trunk','solid-silver-ships-service','gold-trade-bars-in-a-lead-lined-box','gold-payroll-chest']);
@@ -79,7 +83,7 @@ export function tickSeaFinds(s,random=Math.random,{sheltered=false}={}){
    const x=s.x+Math.cos(a)*d,y=s.y+Math.sin(a)*d;
    if(!validPoint({x,y})||!clearWater((x+s.x)/2,(y+s.y)/2,30))continue;
    const type=roll();
-   b=f.buoy={x,y,kind:type<.16&&!f.ground?'logbook':type>.89?'volkov':'marked',roll:roll(),until:s.hour+30,spotted:false};
+   b=f.buoy={x,y,kind:type<.03&&!f.ground?'logbook':type>=.89?'volkov':'marked',roll:roll(),until:s.hour+30,spotted:false};
    f.nextAt=s.hour+28+48*roll();break;
   }
   if(!b)f.nextAt=s.hour+2;
