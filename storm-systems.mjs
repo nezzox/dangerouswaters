@@ -1,9 +1,9 @@
 // Game balance, not a physical fatigue or repair model.
 export const STORM_SYSTEMS=Object.freeze({
- engine:{name:'Propulsion',repair:55,price:42000,wearSeconds:2080},
- crane:{name:'Deck crane',repair:44,price:30000,wearSeconds:390},
- winch:{name:'Pot winch',repair:33,price:22000,wearSeconds:340},
- tank:{name:'Tank circulation',repair:38,price:26000,wearSeconds:650},
+ engine:{name:'Propulsion',repair:55,price:42000,wearSeconds:1040},
+ crane:{name:'Deck crane',repair:44,price:30000,wearSeconds:195},
+ winch:{name:'Pot winch',repair:33,price:22000,wearSeconds:170},
+ tank:{name:'Tank circulation',repair:38,price:26000,wearSeconds:325},
 });
 export const systemStage=(holder,key)=>holder.systemDamage?.[key]?.stage;
 export const engineLimit=holder=>systemStage(holder,'engine')==='failed'?0:systemStage(holder,'engine')==='patched'?(holder.systemDamage.engine.assisted?8:5)/1.94384:Infinity;

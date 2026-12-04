@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {BOATS,STARTER} from '../catalog.mjs?v=0.18.126';
+import {BOATS,STARTER} from '../catalog.mjs?v=0.18.127';
 import {beginSeaFindRecovery,createGame,handlePot,step,tickAutomation} from '../simulation.mjs';
 import {heavySeaFind,seaFindWaveLimit,resolveSeaFind} from '../sea-finds.mjs';
 import {deckWorkPose} from '../deck-work.mjs';

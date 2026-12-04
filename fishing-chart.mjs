@@ -1,7 +1,7 @@
-import {crabSounderBand,SONAR_BAND_COLORS} from './sonar-bands.mjs?v=0.18.126';
-import {clipChartWater} from './chart-water.mjs?v=0.18.126';
-import {SOUNDER_CELL,sounderCellCenter,saveRecentString,sounderMemoryCapacity,sounderMemoryUsed} from './fishing-log.mjs?v=0.18.126';
-import {getLanguage,translateText} from './i18n.mjs?v=0.18.126';
+import {crabSounderBand,SONAR_BAND_COLORS} from './sonar-bands.mjs?v=0.18.127';
+import {clipChartWater} from './chart-water.mjs?v=0.18.127';
+import {SOUNDER_CELL,sounderCellCenter,saveRecentString,sounderMemoryCapacity,sounderMemoryUsed} from './fishing-log.mjs?v=0.18.127';
+import {getLanguage,translateText} from './i18n.mjs?v=0.18.127';
 
 export function initFishingChart({state,save,focus,redraw,fit}){
  const toggle=document.getElementById('sonar-autolog'),form=document.getElementById('pot-string-form'),

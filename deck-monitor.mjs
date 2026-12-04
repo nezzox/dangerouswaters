@@ -1,6 +1,6 @@
-import {lookAt,multiply,perspective} from './math3d.mjs?v=0.18.126';
-import {bridgeHeights} from './deck-effects.mjs?v=0.18.126';
-import {fishingHullProfile,isSkybridge,isLongwake,isNightglass,vesselExterior,workX,isSplitBow} from './vessel-profile.mjs?v=0.18.126';
+import {lookAt,multiply,perspective} from './math3d.mjs?v=0.18.127';
+import {bridgeHeights} from './deck-effects.mjs?v=0.18.127';
+import {fishingHullProfile,isSkybridge,isLongwake,isNightglass,vesselExterior,workX,isSplitBow} from './vessel-profile.mjs?v=0.18.127';
 
 export const DECK_MONITOR_WIDTH=320,DECK_MONITOR_HEIGHT=180;
 const interval=1000/20;

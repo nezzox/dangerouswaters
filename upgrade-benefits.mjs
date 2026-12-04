@@ -1,6 +1,6 @@
-import {REFRIGERATION_PER_RANK,SOUNDER_MEMORY_CELLS} from './balance.mjs?v=0.18.126';
-import {SONAR_GRADES} from './sonar-bands.mjs?v=0.18.126';
-import {LIGHTING_PROFILES} from './light-upgrades.mjs?v=0.18.126';
+import {REFRIGERATION_PER_RANK,SOUNDER_MEMORY_CELLS} from './balance.mjs?v=0.18.127';
+import {SONAR_GRADES} from './sonar-bands.mjs?v=0.18.127';
+import {LIGHTING_PROFILES} from './light-upgrades.mjs?v=0.18.127';
 
 // Totals at the rank shown, compared with an untrained/unmodified vessel.
 const skillRates={

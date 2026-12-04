@@ -1,10 +1,10 @@
-import {longwakeGroups} from './longwake.mjs?v=0.18.126';
-import {cargoHatchTravel,cargoHatchLocal} from './cargo-hatch.mjs?v=0.18.126';
-import {rackPositions} from './vessel-style.mjs?v=0.18.126';
-import {hasDualCranes,hasRotaryCrane,isDeepwell,potDropLocal,workingCraneSide} from './crane-style.mjs?v=0.18.126';
-import {crewStations} from './crew-stations.mjs?v=0.18.126';
-import {deckSign,isLongwake,isSkybridge,isNightglass,NIGHTGLASS_LIFT,SKYBRIDGE_FEED,workX,isSplitBow} from './vessel-profile.mjs?v=0.18.126';
-import {boatById} from './catalog.mjs?v=0.18.126';
+import {longwakeGroups} from './longwake.mjs?v=0.18.127';
+import {cargoHatchTravel,cargoHatchLocal} from './cargo-hatch.mjs?v=0.18.127';
+import {rackPositions} from './vessel-style.mjs?v=0.18.127';
+import {hasDualCranes,hasRotaryCrane,isDeepwell,potDropLocal,workingCraneSide} from './crane-style.mjs?v=0.18.127';
+import {crewStations} from './crew-stations.mjs?v=0.18.127';
+import {deckSign,isLongwake,isSkybridge,isNightglass,NIGHTGLASS_LIFT,SKYBRIDGE_FEED,workX,isSplitBow} from './vessel-profile.mjs?v=0.18.127';
+import {boatById} from './catalog.mjs?v=0.18.127';
 const lerp=(a,b,t)=>t<=0?a:t>=1?b:a+(b-a)*t;
 const between=(a,b,t)=>a.map((v,i)=>lerp(v,b[i],t));
 // A straight line from the forward racks to the hauler would sweep the

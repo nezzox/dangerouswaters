@@ -15,19 +15,22 @@ test('waves strain loaded parts, warn before failure, never damage a sheltered v
  const s=sea(),messages=[];
  for(let i=0;i<800;i++)tickStormSystems(s,1,storm,{protection:1},true,{engine:1},(...x)=>messages.push(x));
  assert.deepEqual(s.systemDamage,undefined);
- for(let i=0;i<1200;i++)tickStormSystems(s,1,storm,{protection:1},false,{engine:1},(...x)=>messages.push(x));
+ for(let i=0;i<600;i++)tickStormSystems(s,1,storm,{protection:1},false,{engine:1},(...x)=>messages.push(x));
  assert.equal(systemStage(s,'engine'),'failed');
  assert.deepEqual(messages.map(x=>x[1]),['warning','failed']);
  assert.equal(systemStage(s,'crane'),undefined);
 });
-test('propulsion wear needs sustained heavy-sea exposure before service or failure',()=>{
- const s=sea(),events=[];
- const run=seconds=>{for(let i=0;i<seconds;i++)tickStormSystems(s,1,storm,{protection:1},false,{engine:1},(...x)=>events.push(x));};
- run(720);assert.equal(systemStage(s,'engine'),undefined);
- run(120);assert.equal(systemStage(s,'engine'),'warning');
- run(240);assert.equal(systemStage(s,'engine'),'warning');
- run(120);assert.equal(systemStage(s,'engine'),'failed');
- assert.deepEqual(events,[['engine','warning'],['engine','failed']]);
+test('loaded propulsion, crane, winch and circulation reach warning and failure in half the prior storm exposure',()=>{
+ const previousSeconds={engine:2080,crane:390,winch:340,tank:650};
+ for(const [key,seconds] of Object.entries(previousSeconds)){
+  const s=sea(),events=[],half=seconds/2;
+  const run=dt=>tickStormSystems(s,dt,{waves:7.5},{protection:1},false,{[key]:1},(...x)=>events.push(x));
+  run(half*.65-.1);assert.equal(systemStage(s,key),undefined,key);
+  run(.2);assert.equal(systemStage(s,key),'warning',key);
+  run(half*.35-.2);assert.equal(systemStage(s,key),'warning',key);
+  run(.2);assert.equal(systemStage(s,key),'failed',key);
+  assert.deepEqual(events,[[key,'warning'],[key,'failed']]);
+ }
 });
 test('existing storm wear persists without increasing in calm water or alongside',()=>{
  const s=sea();s.career.nextIncident=1e8;

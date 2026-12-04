@@ -1,6 +1,17 @@
 // Published history. Add each new release here alongside release-notes.json.
 export const releases=[
  {
+  "version": "0.18.127",
+  "notes": {
+   "en": [
+    "In heavy seas, loaded propulsion, deck crane, pot winch and tank circulation now reach strain warnings and failure in half the time. Existing wear, repair costs and random incident timing are unchanged."
+   ],
+   "sv": [
+    "I hård sjö når belastad motor, däckskran, tinvinsch och tankcirkulation nu varning och haveri på halva tiden. Befintligt slitage, reparationskostnader och intervallen för slumpmässiga fel är oförändrade."
+   ]
+  }
+ },
+ {
   "version": "0.18.126",
   "notes": {
    "en": [
