@@ -9,10 +9,10 @@
 <output id="summary">Loading WebGL fixture…</output>
 <main id="cards"></main>
 <script type="module">
-import {createScene} from '../scene.mjs?v=0.18.128';
-import {createGame} from '../simulation.mjs?v=0.18.128';
-import {BERTHS,QUAY,quayPoint} from '../harbor.mjs?v=0.18.128';
-import {dutchDockhandPose} from '../port-scenery.mjs?v=0.18.128';
+import {createScene} from '../scene.mjs?v=0.18.129';
+import {createGame} from '../simulation.mjs?v=0.18.129';
+import {BERTHS,QUAY,quayPoint} from '../harbor.mjs?v=0.18.129';
+import {dutchDockhandPose} from '../port-scenery.mjs?v=0.18.129';
 const source=document.createElement('canvas'),scene=createScene(source),gl=source.getContext('webgl2');
 const berth=BERTHS[1],weather={wind:9,waves:.55,rain:.72,front:.5,fog:.16,temperature:4,snow:0};
 for(const [title,at,time,hour] of [['Working waterfront by night','outer',28,2],['Working waterfront by day','outer',24,12],['Final approach','approach',44,2],['Line on the bollard','moored',48,2],['Player unloading','unload',52,12]]){

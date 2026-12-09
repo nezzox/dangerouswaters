@@ -1,6 +1,17 @@
 // Published history. Add each new release here alongside release-notes.json.
 export const releases=[
  {
+  "version": "0.18.129",
+  "notes": {
+   "en": [
+    "Viktor Volkov’s boat now has a collision hull that matches its visible size. A hard impact damages your hull without altering his shared route."
+   ],
+   "sv": [
+    "Viktor Volkovs båt har nu en kollisionsyta som matchar storleken du ser. En hård krock skadar ditt skrov utan att ändra hans gemensamma rutt."
+   ]
+  }
+ },
+ {
   "version": "0.18.128",
   "notes": {
    "en": [

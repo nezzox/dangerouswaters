@@ -8,3 +8,27 @@ test('the player can reverse away from contact',()=>{const s=createGame();Object
 test('overlapping vessels separate and a reverse-away command survives contact',()=>{const s=createGame();Object.assign(s,{x:999,y:500,heading:0,speed:-1,desiredKnots:-2});const b={...fleet(1015,500),hull:100};s.career.fleet=[b];resolveFleetContact(s,{x:1000,y:500,heading:0},new Map([['b',{...b}]]),1);assert.equal(s.desiredKnots,-2);assert(s.speed<0);assert.equal(hullContact(s,vesselStats(s),b,vesselStats({...b,career:{boat:b.boat}})),null);});
 test('a hard impact damages both hulls but resting contact does not repeatedly inflict damage',()=>{const s=createGame();Object.assign(s,{x:1030,y:500,heading:0,speed:8,desiredKnots:15,hour:20});const b={...fleet(1025,500,Math.PI),hull:100};s.career.fleet=[b];resolveFleetContact(s,{x:1000,y:500,heading:0},new Map([['b',{...b}]]),1);assert(s.hull<100&&b.hull<100);const hull=s.hull;resolveFleetContact(s,{x:s.x,y:s.y,heading:s.heading},new Map([['b',{...b}]]),1);assert.equal(s.hull,hull);});
 test('remote player hulls block the local vessel without moving the remote snapshot',async()=>{const {createGame,step}=await import('../simulation.mjs');const s=createGame();Object.assign(s,{x:1000,y:500,heading:0,speed:4,desiredKnots:8,paused:false,weatherOverride:'calm'});s.career.nextIncident=1e9;const other={id:'remote-test',boat:'nordvind',name:'Friend',x:1030,y:500,heading:Math.PI,parts:{},pots:[]};s.remotePlayers=[other];for(let i=0;i<10;i++)step(s,.5);assert.equal(other.x,1030);assert(s.x<1020);assert.equal(s.autopilot,null);});
+test('the visible Volkov hull stops a fast vessel and damages the player without changing the scripted rival',async()=>{
+ const {step}=await import('../simulation.mjs');
+ const {rivalPose,RIVAL_DESIGN}=await import('../rival.mjs');
+ const s=createGame();
+ const rival={...rivalPose(5),x:4300,y:-5500,heading:Math.PI};
+ const before={...rival};
+ s.rivalVessel=rival;
+ Object.assign(s,{x:rival.x-RIVAL_DESIGN.length*.55-vesselStats(s).length*.55-1,y:rival.y,heading:0,
+  speed:6,desiredKnots:14,paused:false,weatherOverride:'calm'});
+ s.career.nextIncident=1e9;
+ step(s,.5,()=>1);
+ assert.equal(s.speed,0);
+ assert.ok(s.hull<100);
+ assert.match(s.message,/Viktor Volkov/);
+ assert.equal(hullContact(s,vesselStats(s),rival,RIVAL_DESIGN),null);
+ assert.deepEqual(rival,before);
+ const clear=createGame();
+ Object.assign(clear,{x:rival.x,y:rival.y+RIVAL_DESIGN.beam/2+vesselStats(clear).beam/2+1,heading:0,
+  speed:6,desiredKnots:14,paused:false,weatherOverride:'calm',rivalVessel:rival});
+ clear.career.nextIncident=1e9;
+ step(clear,.5,()=>1);
+ assert.ok(clear.speed>0);
+ assert.equal(clear.hull,100);
+});

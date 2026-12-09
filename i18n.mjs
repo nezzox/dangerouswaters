@@ -1,5 +1,5 @@
-import {MORE_SPECIAL_CATCHES} from './special-catch-variants.mjs?v=0.18.128';
-import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.128';
+import {MORE_SPECIAL_CATCHES} from './special-catch-variants.mjs?v=0.18.129';
+import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.129';
 // Saved money/prices remain in legacy SEK units. Fixed game conversion: 10 SEK = 1 USD.
 // Translation is applied at the presentation boundary; save data and simulation never change language.
 let language='en';

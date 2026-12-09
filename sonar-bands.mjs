@@ -1,4 +1,4 @@
-import {crabGroundAt,groundPotential} from './fishing-grounds.mjs?v=0.18.128';
+import {crabGroundAt,groundPotential} from './fishing-grounds.mjs?v=0.18.129';
 
 // Gameplay interpretation of a sounder, not a physical model of species identification.
 export const SONAR_GRADES=[

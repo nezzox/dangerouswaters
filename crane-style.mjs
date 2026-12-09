@@ -1,4 +1,4 @@
-import {deckSign,isSkybridge,isNightglass,NIGHTGLASS_CRANE,isLongwake,LONGWAKE_GEAR,workX,waterOpening,isSplitBow,SPLIT_BOW} from './vessel-profile.mjs?v=0.18.128';
+import {deckSign,isSkybridge,isNightglass,NIGHTGLASS_CRANE,isLongwake,LONGWAKE_GEAR,workX,waterOpening,isSplitBow,SPLIT_BOW} from './vessel-profile.mjs?v=0.18.129';
 const colors=[[.72,.29,.065],[.74,.57,.18],[.26,.31,.29],[.48,.19,.14],[.32,.38,.41],[.64,.65,.57]];
 export const craneColor=design=>hasRotaryCrane(design)||isIronline(design)?[.76,.49,.075]:colors[design?.id==='nordvind'||!design?.id?0:(Number(/^boat-(\d+)/.exec(design.id)?.[1]||1)%colors.length)];
 export const hasDualCranes=design=>design?.hauler==='both';

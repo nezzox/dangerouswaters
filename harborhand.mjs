@@ -1,4 +1,4 @@
-import {STORM_SYSTEMS,patchSystem,systemStage} from './storm-systems.mjs?v=0.18.128';
+import {STORM_SYSTEMS,patchSystem,systemStage} from './storm-systems.mjs?v=0.18.129';
 
 export const isHarborhand=design=>design?.hullStyle==='harborhand'||/^21-\d+$/.test(design?.id||'');
 export const HARBORHAND_REPAIR_RANGE=120;
