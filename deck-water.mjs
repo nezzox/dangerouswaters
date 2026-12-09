@@ -1,5 +1,5 @@
-import {HULL_STATIONS,hullWidthAt,splineStation} from './fenders.mjs?v=0.18.127';
-import {fishingHullProfile,FISHING_HULL_STYLES,OFFSHORE_HULL_STYLES,waterOpening,CATAMARAN_HULL_STATIONS} from './vessel-profile.mjs?v=0.18.127';
+import {HULL_STATIONS,hullWidthAt,splineStation} from './fenders.mjs?v=0.18.128';
+import {fishingHullProfile,FISHING_HULL_STYLES,OFFSHORE_HULL_STYLES,waterOpening,CATAMARAN_HULL_STATIONS} from './vessel-profile.mjs?v=0.18.128';
 
 const hullStyles=[...FISHING_HULL_STYLES,...OFFSHORE_HULL_STYLES];
 const submergedFraction=y=>Math.max(0,Math.min(1,(y+1.3)/1.65));

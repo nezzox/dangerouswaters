@@ -1,5 +1,5 @@
-import {seaLane} from './navigation.mjs?v=0.18.127';
-import {travelBoost} from './speed-curve.mjs?v=0.18.127';
+import {seaLane} from './navigation.mjs?v=0.18.128';
+import {travelBoost} from './speed-curve.mjs?v=0.18.128';
 
 export const TOW_SPEED=13/1.94384;
 

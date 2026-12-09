@@ -6,9 +6,9 @@
 <pre id="status">Preparing renderer…</pre>
 <main><figure><canvas id="scene"></canvas><figcaption>Main camera</figcaption></figure><figure><canvas id="deck" width="320" height="180"></canvas><figcaption>Live wheelhouse view</figcaption></figure></main>
 <script type="module">
-import {createScene} from '../scene.mjs?v=0.18.127';
-import {createGame} from '../simulation.mjs?v=0.18.127';
-import {boatById} from '../catalog.mjs?v=0.18.127';
+import {createScene} from '../scene.mjs?v=0.18.128';
+import {createGame} from '../simulation.mjs?v=0.18.128';
+import {boatById} from '../catalog.mjs?v=0.18.128';
 
 const canvas=document.querySelector('#scene'),deck=document.querySelector('#deck'),status=document.querySelector('#status');
 const scene=createScene(canvas,{preview:true}),gl=canvas.getContext('webgl2');

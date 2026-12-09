@@ -44,7 +44,7 @@ test('full tank still offers repairs; declining does not charge, and an unafford
  assert.ok(s.systemDamage.tank);
  assert.equal(s.money,options[0].cost-1);
  s.money=options[0].cost;
- assert.equal(buyDockServices(s,['tank'],options[0].cost+1),false);
+ assert.equal(buyDockServices(s,['tank'],options[0].cost-1),false);
  assert.equal(buyDockServices(s,['tank','tank'],2*options[0].cost),false);
  assert.ok(s.systemDamage.tank);
  assert.ok(buyDockServices(s,['tank'],options[0].cost));
@@ -61,4 +61,20 @@ test('electric vessels get shore charging instead of diesel, and undocked boats 
  s.moored=null;s.fuel=100;
  assert.deepEqual(dockServiceOptions(s),[]);
  assert.equal(buyDockServices(s,['fuel'],charge.cost),false);
+});
+test('solar charging while the dialog is open does not invalidate a cheaper batch with repairs',()=>{
+ const s=arrival({hull:80,systemDamage:{engine:{wear:1},crane:{wear:.8}}});
+ Object.assign(s,{fuel:100,worldHour:12});
+ s.career.boat='boat-6-8';
+ const ids=['fuel','hull','engine','crane'];
+ const price=()=>dockServiceOptions(s).filter(({id})=>ids.includes(id)).reduce((total,option)=>total+option.cost,0);
+ const quoted=price();
+ step(s,1,()=>1);
+ const actual=price(),balance=s.money;
+ assert.ok(actual<quoted);
+ assert.ok(buyDockServices(s,ids,quoted));
+ assert.equal(s.money,balance-actual);
+ assert.equal(s.fuel,vesselStats(s).tank);
+ assert.equal(s.hull,100);
+ assert.deepEqual(s.systemDamage,{});
 });

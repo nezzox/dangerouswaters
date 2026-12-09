@@ -1,6 +1,17 @@
 // Published history. Add each new release here alongside release-notes.json.
 export const releases=[
  {
+  "version": "0.18.128",
+  "notes": {
+   "en": [
+    "Dock services now accept a lower updated total, such as when solar charging reduces the cost. If the quote needs review, available selections stay checked."
+   ],
+   "sv": [
+    "Kajservice godkänner nu ett lägre totalpris, till exempel när solcellerna hunnit ladda batteriet. Om offerten behöver granskas behåller du dina val som fortfarande är tillgängliga."
+   ]
+  }
+ },
+ {
   "version": "0.18.127",
   "notes": {
    "en": [

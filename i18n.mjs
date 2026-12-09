@@ -1,5 +1,5 @@
-import {MORE_SPECIAL_CATCHES} from './special-catch-variants.mjs?v=0.18.127';
-import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.127';
+import {MORE_SPECIAL_CATCHES} from './special-catch-variants.mjs?v=0.18.128';
+import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.128';
 // Saved money/prices remain in legacy SEK units. Fixed game conversion: 10 SEK = 1 USD.
 // Translation is applied at the presentation boundary; save data and simulation never change language.
 let language='en';
@@ -43,6 +43,7 @@ const sv={
  "Restore hull":"Reparera skrovet",
  "Workshop repair":"Permanent reparation",
  "Selected total":"Totalt för valda åtgärder",
+ "Service options or balance changed. Review your selection and confirm again.":"Kajservicen eller saldot har ändrats. Granska dina val och godkänn igen.",
  "Approve selected services":"Godkänn valda åtgärder",
  "Replace lost pots":"Ersätt förlorade tinor",
  "Lost pots replaced.":"De förlorade tinorna har ersatts.",

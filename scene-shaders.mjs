@@ -1,5 +1,5 @@
-import {hullWaterGLSL} from './deck-water.mjs?v=0.18.127';
-import {seaHeightGLSL} from './sea-spectrum.mjs?v=0.18.127';
+import {hullWaterGLSL} from './deck-water.mjs?v=0.18.128';
+import {seaHeightGLSL} from './sea-spectrum.mjs?v=0.18.128';
 // Shared atmosphere and ocean functions keep lighting and reflections consistent.
 export const common=`
 precision highp float;precision highp int;
