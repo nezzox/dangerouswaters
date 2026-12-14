@@ -1,5 +1,6 @@
-import {hullWaterGLSL} from './deck-water.mjs?v=0.18.129';
-import {seaHeightGLSL} from './sea-spectrum.mjs?v=0.18.129';
+import {hullWaterGLSL} from './deck-water.mjs?v=0.18.130';
+import {seaHeightGLSL} from './sea-spectrum.mjs?v=0.18.130';
+import {DUTCH_QUAY} from './world.mjs?v=0.18.130';
 // Shared atmosphere and ocean functions keep lighting and reflections consistent.
 export const common=`
 precision highp float;precision highp int;
@@ -159,6 +160,30 @@ void main(){vWaterLocal=aPosition.xz;vec3 p=aPosition;p.xz+=uCenter;p.y=oceanHei
 export const oceanFragment=`#version 300 es
 ${common}
 in vec3 vWorld;in vec4 vShadow;in vec2 vWaterLocal;uniform vec3 uHullOffset;uniform vec4 uDieselSlick;uniform vec2 uCenter;uniform sampler2D uShadow;uniform sampler2D uReflection;uniform mat4 uReflectionVP;out vec4 outColor;
+// Only soften the optical normals in the lee of the working waterfront.
+float harborShelter(vec2 p){
+ vec2 drift=p-vec2(${DUTCH_QUAY.x},${DUTCH_QUAY.y});
+ vec2 along=vec2(${DUTCH_QUAY.tx},${DUTCH_QUAY.ty});
+ float cross=dot(drift,vec2(along.y,-along.x));
+ return (1.-smoothstep(27.,155.,max(0.,cross)))*smoothstep(-22.,0.,cross)
+   *(1.-smoothstep(200.,420.,abs(dot(drift,along))));
+}
+vec3 reflectedPortLights(vec3 p,vec3 n,vec3 view,float shelter,float pattern){
+ float dusk=1.-smoothstep(.23,.72,uDaylight);
+ if(dusk<.01||shelter<.01||uQuayLights[0].z<=0.)return vec3(0.);
+ float outputLight=0.;
+ for(int i=0;i<6;i++){
+  vec4 lamp=uQuayLights[i];if(lamp.z==0.)break;
+  vec3 delta=vec3(lamp.x,lamp.z,lamp.y)-p;
+  float range2=dot(delta,delta);
+  if(range2>4900.||delta.y<0.)continue;
+  vec3 ray=delta*inversesqrt(max(.01,range2));
+  float facing=max(0.,dot(n,normalize(ray+view)));
+  float band=pow(facing,62.)*.85+pow(facing,21.)*.12;
+  outputLight+=band/(1.+range2*.08);
+ }
+ return vec3(1.,.53,.21)*outputLight*dusk*shelter*pattern*.65;
+}
 void main(){if(insideHullLocal(hullLocalPoint(vec3(vWaterLocal.x,vWorld.y,vWaterLocal.y)-uHullOffset)))discard;vec2 p=vWorld.xz;vec4 field=seaField(vWaterLocal),wake=wakeAt(p);float h=field.x;vec2 baseSlope=field.yz+wake.yz,slope=baseSlope;vec2 detail=vWaterLocal+mod(uCenter,25600.);
 {vec2 k=vec2(1.9727300,1.1825128);float rippleFilter=1.-smoothstep(.55,2.5,length(fwidth(vWaterLocal))*2.3);slope+=normalize(k)*cos(dot(vWaterLocal,k)+mod(dot(mod(uCenter,25600.),k),6.2831853)-uDetailTime*4.7500526+0.000+2.3*noise(detail*.67+vec2(0.000,uDetailTime*.03)))*0.0350000*rippleFilter*(.35+uWeather.x*.14)*(.35+.9*noise(detail*.19+k*7.));}
 {vec2 k=vec2(3.0404593,2.4424593);float rippleFilter=1.-smoothstep(.55,2.5,length(fwidth(vWaterLocal))*3.9);slope+=normalize(k)*cos(dot(vWaterLocal,k)+mod(dot(mod(uCenter,25600.),k),6.2831853)-uDetailTime*6.1853860+2.170+2.3*noise(detail*.67+vec2(2.170,uDetailTime*.03)))*0.0250000*rippleFilter*(.35+uWeather.x*.14)*(.35+.9*noise(detail*.19+k*7.));}
@@ -181,13 +206,22 @@ void main(){if(insideHullLocal(hullLocalPoint(vec3(vWaterLocal.x,vWorld.y,vWater
  }
 
  slope=mix(slope,baseSlope,uSea.w*.66);
- vec3 n=normalize(vec3(-slope.x,1.,-slope.y)),v=normalize(uEye-vWorld),l=sunDir(),halfway=normalize(v+l);float nv=max(.001,dot(n,v)),nl=max(0.,dot(n,l)),fresnel=.0204+.9796*pow(1.-nv,5.);
- vec3 reflected=sky(reflect(-v,n));vec4 clip=uReflectionVP*vec4(vWaterLocal.x,0.,vWaterLocal.y,1.);vec2 uv=clip.xy/clip.w*.5+.5+slope*.007;vec4 objects=textureLod(uReflection,clamp(uv,vec2(.002),vec2(.998)),.7+uWeather.x*.2);float edge=smoothstep(0.,.04,min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y)));reflected=mix(reflected,objects.rgb/max(vec3(.035),1.-objects.rgb),objects.a*edge);
+ float shelter=harborShelter(p);
+ vec2 opticalSlope=mix(slope,field.yz*.48+wake.yz+(slope-baseSlope)*.69,shelter*.76);
+ vec3 n=normalize(vec3(-opticalSlope.x,1.,-opticalSlope.y)),v=normalize(uEye-vWorld),l=sunDir(),halfway=normalize(v+l);float nv=max(.001,dot(n,v)),nl=max(0.,dot(n,l)),fresnel=.0204+.9796*pow(1.-nv,5.);
+ vec3 reflected=sky(reflect(-v,n));vec4 clip=uReflectionVP*vec4(vWaterLocal.x,0.,vWaterLocal.y,1.);
+ vec2 uv=clip.xy/clip.w*.5+.5+opticalSlope*mix(vec2(.006,.009),vec2(.004,.008),shelter);
+ float reflectionRoughness=mix(.72+uWeather.x*.21,.48+uWeather.x*.17,shelter)+min(.65,length(fwidth(opticalSlope))*.72);
+ vec4 objects=textureLod(uReflection,clamp(uv,vec2(.002),vec2(.998)),reflectionRoughness);
+ float edge=smoothstep(0.,.04,min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y)));
+ vec3 reflectedObjects=objects.rgb/max(vec3(.06),1.-objects.rgb);
+ reflected=mix(reflected,reflectedObjects,objects.a*edge*mix(.86,.95,shelter));
  float trough=smoothstep(-1.15-uSea.w*uWeather.x*.20,.65+uSea.w*uWeather.x*.23,h);
  vec3 deep=mix(vec3(.002,.008,.013),vec3(.006,.022,.031),trough);
  vec3 scatter=vec3(.021,.061,.067)*max(0.,h)*(.04+.13*pow(max(0.,dot(v,-l)),3.));vec3 water=deep*(.5+nl*.5)*(.12+.88*uDaylight)+scatter*uDaylight;
  float rough=mix(.13,.067,agitation)+uWeather.x*.004+uSea.w*.045,a=rough*rough,nh=max(0.,dot(n,halfway)),den=nh*nh*(a*a-1.)+1.,ggx=a*a/(3.14159*den*den+.00001),spec=ggx*.022*mix(.32,1.,pow(1.-uWeather.w,2.));
- vec3 color=mix(water,reflected,clamp(fresnel,.0204,.95))+daylightTint()*.34*spec*nl*uDaylight;
+ vec3 color=mix(water,reflected,clamp(fresnel+.055*shelter,.0204,.95))+daylightTint()*.34*spec*nl*uDaylight;
+ color+=reflectedPortLights(vWorld,n,v,shelter,mix(.45,1.12,microBase));
  float moonStrength=moonlight();
  if(moonStrength>.001){
   float moonPath=pow(max(0.,dot(n,normalize(v+moonDir))),mix(95.,24.,agitation));
@@ -205,7 +239,7 @@ layout(location=4) in vec3 aInstance;uniform float uInstanced;uniform vec3 uRack
 void main(){vec4 local=vec4(aPosition*mix(vec3(1.),uRackScale,uInstanced)+aInstance*uInstanced,1.);vec4 p=uModel*local;vWorld=p.xyz;vNormal=transpose(inverse(mat3(uModel)))*(aNormal/mix(vec3(1.),uRackScale,uInstanced));vColor=aColor;vSurface=aSurface;vLocal=aPosition;vRelative=mat3(uModel)*local.xyz;vShadow=uShadowMVP*local;gl_Position=uMVP*local;}`;
 export const meshFragment=`#version 300 es
 ${common}
-in vec3 vWorld;in vec3 vNormal;in vec3 vColor;in vec2 vSurface;in vec3 vLocal;in vec3 vRelative;in vec4 vShadow;uniform sampler2D uShadow;uniform float uVesselIce;out vec4 outColor;
+in vec3 vWorld;in vec3 vNormal;in vec3 vColor;in vec2 vSurface;in vec3 vLocal;in vec3 vRelative;in vec4 vShadow;uniform sampler2D uShadow;uniform float uVesselIce;uniform vec2 uSurfaceWinter;out vec4 outColor;
 const float PI=3.14159265;
 vec3 brdf(vec3 base,vec3 f0,float rough,vec3 n,vec3 v,vec3 l){vec3 h=normalize(l+v);float nv=max(.02,dot(n,v)),nl=max(0.,dot(n,l)),nh=max(0.,dot(n,h)),vh=max(0.,dot(v,h)),a=rough*rough,a2=a*a,d=a2/(PI*pow(nh*nh*(a2-1.)+1.,2.)+.00001),k=pow(rough+1.,2.)/8.,g=nv/(nv*(1.-k)+k)*nl/(nl*(1.-k)+k);vec3 F=f0+(1.-f0)*pow(1.-vh,5.);return ((1.-F)*base/PI+F*d*g/max(.08,4.*nv*nl))*nl;}
 float filteredGrain(vec2 p){float footprint=max(length(dFdx(p)),length(dFdy(p)));return mix(noise(p),.5,smoothstep(.35,1.2,footprint));}
@@ -218,33 +252,93 @@ void main(){if(uReflectionPass>.5&&vWorld.y<.04)discard;
   float damp=(1.-smoothstep(.3,2.8,vWorld.y))*vertical;
   base*=.90+.19*macro+.07*grain-.14*damp;
   rough=.97;height=(grain-.5)*.001;
+ }else if(vSurface.y< -2.25){
+  // Wetness stays low on the breakwater; salt and mineral streaks continue across faces.
+  vec2 stone=vec2(dot(vWorld.xz,vec2(.82,.57)),vWorld.y);
+  float large=fbm(stone*1.6),pores=filteredGrain(uv*16.);
+  float strata=abs(sin(stone.y*14.+stone.x*2.7+large*5.));
+  float vein=(1.-smoothstep(.06,.24+length(fwidth(stone))*.3,strata))*smoothstep(.39,.66,large);
+  float tide=1.-smoothstep(.15,2.4,vWorld.y+(large-.45)*.7);
+  float salt=smoothstep(.22,.62,tide)*smoothstep(.52,.67,large)*.16;
+  base*=.69+.56*large+.18*pores-.22*tide;
+  base+=vec3(.11,.095,.064)*vein*.22+vec3(.047,.056,.031)*salt;
+  rough=mix(.93,.52,tide);height=(pores-.5)*.009+large*.014+vein*.004;
  }else if(vSurface.y< -1.5){base=pow(vColor,vec3(2.2))*(.82+.28*noise(vWorld.xz*8.));rough=.98;height=(grain-.5)*.001;
  }else if(uKind>.5&&uKind<1.5){
   float drip=noise(vec2(uv.x*5.8,uv.y*.42))*noise(vec2(uv.x*18.,uv.y*.15)),salt=smoothstep(.53,.8,fbm(uv*vec2(1.8,5.)));
-  rust=smoothstep(.41,.67,drip+macro*.25)*painted*vertical*.58;
+  float plating=fbm(uv*vec2(.73,1.3)),bareMetal=(1.-glass)*vertical;
+  float bootBand=exp(-pow((vLocal.y-.44)/.28,2.))*vertical;
+  float marineOxide=smoothstep(.45,.72,plating*.72+drip*.44+grain*.16);
+  float lowerStain=marineOxide*(.08+bootBand*.20);
+  float paintedRun=smoothstep(.44,.67,drip+macro*.25)*painted*vertical*.52;
+  rust=(paintedRun*(.68+plating*.40)+lowerStain*bareMetal*step(vLocal.y,2.1))*(1.-glass);
   float panelX=abs(fract(vLocal.x/1.9+.2)-.5),panelY=abs(fract(vLocal.y/.85)-.5);
-  seam=(1.-smoothstep(.003,.003+max(fwidth(panelX),.002),panelX))*vertical*step(vLocal.y,3.8);
-  seam=max(seam,(1.-smoothstep(.003,.003+max(fwidth(panelY),.002),panelY))*.45*vertical*step(vLocal.y,2.1));
-  base*=1.-salt*.12-vertical*noise(uv*vec2(16.,.35))*.1;
-  if(localN.y>.8&&vLocal.y>1.65&&vLocal.y<1.8){float tread=abs(sin((uv.x+uv.y)*35.)*sin((uv.x-uv.y)*35.));seam=max(seam,tread*.12*(1.-smoothstep(.35,1.2,length(fwidth(uv*35.)))));base*=.8+macro*.25;}
-  height=(grain-.5)*.003+rust*.005-seam*.004;
+  seam=(1.-smoothstep(.003,.003+max(fwidth(panelX),.002),panelX))*vertical*step(vLocal.y,2.12)*.48;
+  seam=max(seam,(1.-smoothstep(.003,.003+max(fwidth(panelY),.002),panelY))*.34*vertical*step(vLocal.y,2.1));
+  float chipped=filteredGrain(uv*vec2(43.,23.))*plating*.12;
+  base*=.88+plating*.18-chipped*bareMetal-salt*.10-vertical*noise(uv*vec2(16.,.35))*.075;
+  base=mix(base,base*vec3(.69,.78,.70),bootBand*marineOxide*.43);
+  if(localN.y>.8&&vLocal.y>1.65&&vLocal.y<1.8){float tread=abs(sin((uv.x+uv.y)*35.)*sin((uv.x-uv.y)*35.));seam=max(seam,tread*.12*(1.-smoothstep(.35,1.2,length(fwidth(uv*35.)))));base*=.78+macro*.27;}
+  if(localN.y>.72&&vLocal.y>5.7&&vLocal.y<6.12)base*=.74+smoothstep(.27,.71,plating)*.26;
+  height=(grain-.5)*.003+rust*.005-seam*.004+chipped*.014;
  }else if(uKind>1.5&&uKind<2.5){
   float plank=hash(floor(uv*vec2(.45,3.)));base*=.7+macro*.3+grain*.12;
   if(n.y>.8&&vLocal.x> -220.&&vLocal.y<2.5){base*=.8+plank*.28;float fibers=noise(uv*vec2(3.,75.));base*=.86+fibers*.18;height=fibers*.008;}
   else{float corrugation=sin(uv.x*9.);height=corrugation*.008+grain*.004;base*=.88+.12*corrugation;}
   rust=smoothstep(.65,.84,macro)*vertical*.23;
  }else if(uKind>3.5&&vSurface.y<-.5){
-  vec2 land=vWorld.xz;
-  float drainage=fbm(land*vec2(.047,.026)+vec2(fbm(land*.013)*1.5,0.));
-  float tufts=fbm(land*.29),grit=noise(land*2.4);
-  float rock=smoothstep(.12,.48,1.-n.y+(drainage-.5)*.42);
-  vec3 grass=mix(vec3(.071,.055,.027),vec3(.080,.122,.044),smoothstep(.32,.68,drainage));
-  grass=mix(grass,vec3(.145,.114,.058),smoothstep(.52,.81,tufts)*.6);
-  vec3 stone=mix(vec3(.057,.063,.071),vec3(.20,.185,.16),fbm(land*.15));
-  base=mix(grass,stone,max(rock,1.-smoothstep(5.,14.,vWorld.y)));
-  base*=.81+.25*grit+.14*tufts;
-  height=(grit-.5)*.023+(tufts-.5)*.024;rough=.96;
- }else if(uKind>3.1){height=grain*.001;rough=max(.58,rough);base*=.91+grain*.1;}
+  // Broad wet tundra, broken rock and shallow grit live on the original DEM.
+  // Stable world-space patches do not slide as the terrain worker regenerates tiles.
+  vec2 ground=vWorld.xz;
+  float north=1.-smoothstep(-735000.,-145000.,ground.y);
+  float exposedHeight=smoothstep(170.,465.,vWorld.y);
+  float slope=1.-max(0.,n.y);
+  // Regional flat data has a constant 6 m height even inland: wet the
+  // exposed shore face, not the whole island plateau.
+  float terrainWaterline=(1.-smoothstep(4.,15.,vWorld.y))*max(smoothstep(.04,.31,slope),(1.-smoothstep(.06,.27,north))*.40);
+  vec2 valleyFrame=mat2(.92,.39,-.39,.92)*ground;
+  float groundShape=fbm(valleyFrame*vec2(.020,.010));
+  float seepage=fbm(valleyFrame*vec2(.046,.021)+vec2(groundShape*2.7,0.));
+  float regionalLichen=smoothstep(.31,.67,groundShape+seepage*.26);
+  float gullies=smoothstep(.52,.75,seepage+.20*groundShape+exposedHeight*.04);
+  float terrainRockBeds=smoothstep(.13,.41,slope+exposedHeight*.14+gullies*.29+(seepage-.46)*.38);
+  float sparseRock=smoothstep(.55,.79,groundShape+seepage*.16)*( .26+north*.24);
+  float exposedRock=max(terrainRockBeds,max(sparseRock,terrainWaterline*.95));
+  float veryNear=1.-smoothstep(85.,580.,length(uEye-vWorld));
+  vec2 geology=vec2(dot(ground,vec2(.65,.76)),vWorld.y+dot(ground,vec2(.08,-.09)));
+  float bands=noise(geology*vec2(.017,.105));
+  float joint=noise(geology*vec2(.08,.063)+vec2(4.,12.));
+  float fracture=abs(sin(geology.y*.34+bands*7.2+joint*4.6));
+  float detailRock=filteredGrain(uv*1.7);
+  float ledge=(1.-smoothstep(.055,.30+length(fwidth(geology))*.027,fracture))*terrainRockBeds*smoothstep(.35,.68,joint);
+  vec3 moss=mix(vec3(.090,.127,.039),vec3(.132,.126,.055),north);
+  vec3 grass=mix(vec3(.046,.070,.022),moss,regionalLichen);
+  grass=mix(grass,vec3(.155,.124,.063),smoothstep(.45,.68,seepage)*(.56+north*.39));
+  grass*=.67+.55*seepage+(.20*detailRock)*veryNear;
+  vec3 stone=mix(vec3(.043,.047,.050),vec3(.173,.179,.168),bands);
+  stone=mix(stone,vec3(.105,.092,.063),north*.30*regionalLichen);
+  stone*=.70+.29*groundShape+.18*joint+detailRock*.16-ledge*.22;
+  stone*=1.-terrainWaterline*.44*(.73+.27*uWeather.z);
+  base=mix(grass,stone,clamp(exposedRock,0.,1.));
+  height=(detailRock-.5)*.045*veryNear+seepage*.72+bands*.15-ledge*.046;
+  rough=mix(.96,.80,terrainWaterline*.58); }else if(uKind>3.1){height=grain*.001;rough=max(.58,rough);base*=.91+grain*.1;}
+ bool crewMaterial=uKind>2.95&&uKind<3.05;
+ bool crewCloth=crewMaterial&&vSurface.y<-.15&&vSurface.y>-.36;
+ bool crewSkin=crewMaterial&&vSurface.y<-.36&&vSurface.y>-.62;
+ if(crewCloth){
+  vec2 threads=uv*vec2(220.,270.);
+  float resolved=1.-smoothstep(.20,.75,length(fwidth(threads)));
+  float weave=sin(threads.x)*sin(threads.y)*resolved;
+  float wear=fbm(uv*vec2(22.,44.));
+  float salt=filteredGrain(uv*vec2(87.,110.));
+  base*=.78+.38*wear+.055*weave+.10*salt;
+  height=(wear-.5)*.0007+weave*.00016;
+  rough=max(.91,rough);
+ }else if(crewSkin){
+  float pores=filteredGrain(uv*142.);
+  base*=.91+pores*.13;
+  height=(pores-.5)*.00022;
+ }
  base=mix(base,vec3(.23,.085,.032),rust);base*=1.-seam*.22;
  bool ship=uKind>.5&&uKind<1.5;
  bool deckPlate=ship&&localN.y>.72&&n.y>.25&&vLocal.y>=1.64&&vLocal.y<2.10;
@@ -268,18 +362,46 @@ void main(){if(uReflectionPass>.5&&vWorld.y<.04)discard;
   wet=max(wet,wetPavement*.92);
   rough=mix(rough,.24,wetPavement*.88);
  }
+ if(crewMaterial)wet*=crewCloth?.10:.20;
  rough=max(.13,rough*(1.-wet*.59));base*=1.-wet*.21;
+ // Windward spray freezes into patchy blue glaze; granular rime holds on upward surfaces.
+ float glaze=0.;
  if(uVesselIce>.001&&glass<.5&&lowerHull<.5){
-  // Irregular pale rime over translucent blue-gray glaze, thicker on top.
-  float crust=fbm(uv*vec2(1.5,2.8)),drips=noise(uv*vec2(12.,.7));
-  float exposed=uKind<.5||uKind>4.5?1.:mix(.55,1.,smoothstep(1.65,2.35,vLocal.y));
-  float ice=smoothstep(.60,.77,crust*.77+drips*.23+uVesselIce*exposed*(.64+.25*max(0.,n.y)));
-  base=mix(base,mix(vec3(.35,.53,.61),vec3(.83,.88,.91),smoothstep(.28,.72,crust+grain*.16)),ice*.96);
-  rough=mix(rough,mix(.22,.68,crust),ice);height+=ice*(grain-.5)*.013;
+  float top=max(0.,n.y),crust=fbm(uv*vec2(1.6,2.4));
+  float streaks=noise(uv*vec2(9.,.9)),splash=smoothstep(1.55,2.7,vLocal.y);
+  // Spray is patchy on vertical paint and the working deck; piles and
+  // caprail ice are separate geometry, not a ship-wide coat of white.
+  float exposed=deckPlate?.31:mix(.43,.64,top)*mix(.87,1.,splash);
+  glaze=smoothstep(.59,.83,crust*.71+streaks*.17+uVesselIce*exposed*.73);
+  float rime=glaze*smoothstep(.43,.75,crust+top*.26+grain*.14);
+  base=mix(base,vec3(.31,.44,.55),glaze*.80);
+  base=mix(base,vec3(.69,.78,.85)*(.86+.14*grain),rime*.96);
+  rough=mix(rough,.20,glaze*.84);
+  rough=mix(rough,.78,rime);
+  height+=glaze*(grain-.5)*.004+rime*(crust-.5)*.012;
  }
- if(detail>.5&&uKind<3.5){vec3 dx=dFdx(vRelative),dy=dFdy(vRelative),r1=cross(dy,n),r2=cross(n,dx);float det=dot(dx,r1);n=normalize(n-sign(det)*(dFdx(height)*r1+dFdy(height)*r2)/max(abs(det),.0001));}
+ // Only current snowfall drives this visual dusting; no new accumulation or physics state.
+ bool terrain=uKind>3.5&&uKind<4.5;
+ bool shore=uKind>1.5&&uKind<2.5;
+ if(uSurfaceWinter.x>.015&&(terrain||shore)&&n.y>.30&&vWorld.y>.42&&glass<.5){
+  vec2 ground=vWorld.xz;
+  float cold=1.-smoothstep(-2.,2.,uSurfaceWinter.y-max(0.,vWorld.y)*.005);
+  float drift=terrain?fbm(ground*.052):fbm(ground*vec2(.17,.33));
+  float rocks=terrain?noise(ground*.41):grain;
+  float settle=smoothstep(.38,.75,n.y)*smoothstep(.42,1.9,vWorld.y);
+  float snow=cold*settle*smoothstep(.48,.75,drift*.68+rocks*.18+uSurfaceWinter.x*.47);
+  snow*=terrain?.97:(vSurface.y< -1.5?.66:.83);
+  base=mix(base,vec3(.71,.79,.84)*(.82+.18*rocks),snow);
+  rough=mix(rough,.92,snow);
+  wetPavement*=1.-snow;
+  wet*=1.-snow;
+  height+=snow*(rocks-.5)*.005;
+ }
+ if(detail>.5&&(uKind<3.5||(uKind>3.5&&uKind<4.5&&vSurface.y<-.5)||(vSurface.y< -2.25&&vSurface.y> -2.5))){vec3 dx=dFdx(vRelative),dy=dFdy(vRelative),r1=cross(dy,n),r2=cross(n,dx);float det=dot(dx,r1);n=normalize(n-sign(det)*(dFdx(height)*r1+dFdy(height)*r2)/max(abs(det),.0001));}
  vec3 l=sunDir(),f0=mix(vec3(.045),base*.5,(1.-painted)*.3);
+ if(crewMaterial)f0=vec3(crewCloth?.022:crewSkin?.032:.041);
  if(deckPlate||steelHardware)f0=mix(f0,vec3(.069,.076,.086),.53*(1.-rust));
+ f0=mix(f0,vec3(.024,.031,.041),glaze*.65);
  if(wetPavement>.001)f0=mix(f0,vec3(.056),wetPavement*.8);float shade=shadowAt(vShadow,uShadow),skyVisibility=.75+.25*n.y,contact=1.;
  if(uKind>.5&&uKind<1.5&&n.y>.5&&vLocal.y<2.){float cabin=length(max(abs(vLocal.xz-vec2(3.4,0.))-vec2(3.3,2.65),0.));contact=.5+.5*smoothstep(0.,1.6,cabin);}
  vec3 coolFill=mix(vec3(.009,.015,.028),vec3(.036,.054,.084),clamp(n.y*.5+.5,0.,1.));
@@ -287,7 +409,9 @@ void main(){if(uReflectionPass>.5&&vWorld.y<.04)discard;
  ambient+=vec3(.023,.037,.061)*moonlight()*max(0.,dot(n,moonDir));
  vec3 c=base*ambient*contact*skyVisibility+brdf(base,f0,rough,n,v,l)*daylightTint()*shade*(1.-uWeather.w*.65)*uDaylight;
  vec3 reflected=sky(reflect(-v,n));vec3 F=f0+(1.-f0)*pow(1.-max(.01,dot(n,v)),5.);float surfaceSheen=1.+(deckPlate?.28+wet*.38:steelHardware?.22:0.)+wetPavement*.85;
- c+=reflected*F*(1.-rough*.65)*contact*mix(1.,.08,lowerHull)*surfaceSheen;
+ // Generic hillside structures should stay matte against the terrain rather than reflect as bright slabs.
+ float cityFacade=step(3.5,uKind)*step(uKind,4.5)*(1.-step(.03,abs(vSurface.y+.25)));
+ c+=reflected*F*(1.-rough*.65)*contact*mix(1.,.08,lowerHull)*surfaceSheen*mix(1.,.20,cityFacade)*(crewMaterial?(crewCloth?.10:crewSkin?.19:.25):1.);
  // Patchy clear coat: keep the paint and non-skid underneath, reflect light on top.
  float film=smoothstep(.18,.76,wet)*mix(.44,1.,sheenPatch);
  float coat=deckPlate?film:steelHardware?(.10+film*.56)*(1.-rust)*(1.-smoothstep(.38,.75,vSurface.x)):0.;
@@ -303,6 +427,28 @@ void main(){if(uReflectionPass>.5&&vWorld.y<.04)discard;
   if(uDaylight<.72)c+=waterLamps(vWorld,n,v)*coat*2.7;
  }
  if(glass>.5){float interior=.25+.25*noise(vLocal.xz*5.);c=base*ambient*interior*.2+reflected*(.07+.72*pow(1.-max(0.,dot(n,v)),4.));}
+ // Smooth marine glazing reflects the existing environment with a distinct
+ // sky/sea boundary. Only tagged bridge panes use this, not seals or light lenses.
+ if(ship&&abs(vSurface.y+.12)<.002){
+  vec3 ray=reflect(-v,n);
+  float nearHorizon=1.-smoothstep(.0,.48,abs(ray.y));
+  float skyMix=smoothstep(-.105,.075,ray.y);
+  float lightLevel=smoothstep(.04,.44,uDaylight);
+  float distanceToSea=min(44.,vWorld.y/max(.10,-ray.y));
+  vec2 seaUV=(vRelative.xz+ray.xz*distanceToSea)*vec2(.45,1.3);
+  float ripples=fbm(seaUV+vec2(.012,-.018)*uDetailTime);
+  vec3 seaColor=mix(vec3(.016,.029,.039),vec3(.11,.18,.22),lightLevel);
+  seaColor=mix(seaColor,reflected*(.36+.32*nearHorizon),(.27+.5*nearHorizon)*(.76+.28*ripples));
+  // Thin, soft reflection of the bright layer of sky just above the horizon.
+  // Because it follows the ray, the band stays coherent across separate panes.
+  float skyRibbon=exp(-pow((ray.y-.105)/.105,2.))*(.36+.64*fbm(ray.xz*4.4));
+  vec3 environment=mix(seaColor,reflected,skyMix)+vec3(.20,.24,.25)*skyRibbon*lightLevel;
+  float facing=max(0.,dot(n,v)),fresnel=.18+.72*pow(1.-facing,2.30);
+  vec3 tint=vec3(.83,.94,1.);
+  c=base*(ambient*.45+.035)+environment*tint*fresnel;
+  c+=vec3(.31,.38,.42)*pow(max(0.,dot(ray,uAtmosphere.xyz)),180.)*(1.-cloudCover())*.54*lightLevel;
+ }
+
  // Negative surface emission marks matte earth/shore banks; buildings keep their own materials.
  if(vSurface.y< -1.5)c*=mix(.48,1.,smoothstep(.0,2.3,vWorld.y));
  else if(uKind>3.5&&vSurface.y<-.5)c=base*(ambient+vec3(1.1)*max(0.,dot(n,l))*uDaylight*(1.-uWeather.w*.65));
@@ -365,7 +511,21 @@ void main(){
 export const foamFragment=`#version 300 es
 ${common}
 in vec3 vWorld;in vec3 vNormal;in vec3 vColor;in vec2 vSurface;in vec3 vLocal;in vec4 vShadow;out vec4 outColor;
-void main(){if(insideHullWater(vWorld))discard;float pores=noise(vWorld.xz*21.+vec2(uTime*.14,0.)),density=fbm(vWorld.xz*3.1+vec2(uTime*.05,0.)),edge=1.-smoothstep(.25,1.,abs(vSurface.x));pores=mix(pores,.55,smoothstep(.35,1.2,length(fwidth(vWorld.xz*21.))));float alpha=vSurface.y*edge*smoothstep(.25,.65,density)*mix(.5,1.,pores);if(alpha<.04)discard;vec3 n=normalize(vNormal),v=normalize(uEye-vWorld);float light=.7+.3*max(0.,dot(n,sunDir()));vec3 color=vColor*light*(.12+.88*uDaylight)+directLamps(vWorld,n,v)*.1;outColor=vec4(finishColor(color,vWorld),alpha);}`;
+void main(){
+ if(insideHullWater(vWorld))discard;
+ vec2 p=vWorld.xz;
+ float density=fbm(p*2.7+vec2(uTime*.04,0.)),edge=1.-smoothstep(.22,1.,abs(vSurface.x));
+ vec2 cell=p*8.+vec2(uTime*.11,0.);
+ float pores=noise(cell);
+ float detail=1.-smoothstep(.31,1.35,length(fwidth(cell)));
+ float laceCoverage=mix(.72,mix(.21,1.,smoothstep(.29,.64,pores+density*.12)),detail);
+ float alpha=vSurface.y*edge*smoothstep(.19,.62,density)*laceCoverage;
+ if(alpha<.015)discard;
+ vec3 n=normalize(vNormal),v=normalize(uEye-vWorld);
+ float light=.68+.32*max(0.,dot(n,sunDir()));
+ vec3 color=vColor*light*(.13+.87*uDaylight)+directLamps(vWorld,n,v)*.1;
+ outColor=vec4(finishColor(color,vWorld),alpha);
+}`;
 
 export const deckWashFragment=`#version 300 es
 ${common}

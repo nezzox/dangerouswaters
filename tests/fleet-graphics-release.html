@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Fleet graphics release QA</title>
+<style>
+:root{color-scheme:dark;background:#101b22;font:14px system-ui}body{margin:8px}main{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}figure{margin:0;background:#22323b}canvas{display:block;width:100%;height:auto}figcaption{padding:3px 4px}output{color:#e9c38b}
+</style>
+<output id="result">Starting actual WebGL2 renderer…</output><main id="cards"></main>
+<script type="module">
+import {createScene} from '../scene.mjs?v=0.18.130';
+import {createGame} from '../simulation.mjs?v=0.18.130';
+import {BOATS,STARTER} from '../catalog.mjs?v=0.18.130';
+import {QUAY,PORT_QUAYS,quayPoint} from '../harbor.mjs?v=0.18.130';
+import {workingCraneSide} from '../crane-style.mjs?v=0.18.130';
+const p=new URLSearchParams(location.search),ids=p.get('ids')?.split(',')??[];
+const all=[STARTER,...BOATS],start=Math.max(0,Number(p.get('start'))||0),limit=Math.max(1,Math.min(all.length,Number(p.get('count'))||24));
+const entries=ids.length?ids.map(id=>{const b=all.find(b=>b.id===id);if(!b)throw Error('Unknown hull '+id);return b;}):all.slice(start,start+limit);
+const cards=document.querySelector('#cards'),summary=document.querySelector('#result'),canvas=document.createElement('canvas'),result=[];
+const harbor=p.get('port'),quay=harbor==='matthew'?PORT_QUAYS[1]:QUAY;
+const scene=createScene(canvas,{preview:!harbor}),gl=canvas.getContext('webgl2');
+const cold=p.has('cold'),dark=p.has('night');
+const weather={wind:cold?19:8,waves:cold?.8:.34,rain:0,snow:cold?.72:0,fog:.10,front:.23,temperature:cold?-8:7};
+const draw=p.has('wide')?[640,360]:[262,150],sizes={};
+let clock=0;
+if(!scene)throw Error('No WebGL2 renderer');
+function snapshot(id,name,kind){
+ const figure=document.createElement('figure'),preview=document.createElement('canvas'),title=document.createElement('figcaption');
+ preview.width=draw[0];preview.height=draw[1];
+ preview.getContext('2d').drawImage(canvas,0,0);
+ figure.dataset.boat=id;title.textContent=name+' · '+kind;figure.append(preview,title);cards.append(figure);
+}
+try {
+ for(const b of entries){
+  const s=createGame();s.career.boat=b.id;s.career.nextIncident=1e8;
+  const point=harbor?quayPoint(8,-48,quay):{x:-32000,y:-44000};
+  const turn=p.get('angle')==='reverse'?Math.PI:0;
+  Object.assign(s,point,{heading:(harbor?quay.heading:0)+turn,speed:.7,hour:dark?2:14,lightHour:dark?2:14,
+   deck:Math.min(b.pots,90),lights:true,ice:cold?.68:0,paused:false});
+  scene.setZoom((p.has('wide')?.51:.40)*(b.length/24)**.82);
+  scene.setTilt(p.has('wide')?.64:.79);
+  const started=performance.now();
+  function frame(dt=1){clock+=dt;scene.draw(s,weather,clock,draw[0],draw[1],1);}
+  frame();
+  if(p.has('both'))snapshot(b.id,b.name,'parked');
+  if(b.pots){
+   const sides=['rotary','both'].includes(b.hauler)?[-1,1]:[workingCraneSide(b.hauler)];
+   for(const side of sides){
+    s.deckJob={kind:'deploy',layout:b.hauler,side,elapsed:0,duration:12};
+    for(const phase of [.14,.43,.70]){s.deckJob.elapsed=phase*12;frame(.33);}
+    s.deckJob={kind:'haul',layout:b.hauler,side,elapsed:0,duration:12,catchKg:56};
+    for(const phase of [.18,.28,.45,.56]){s.deckJob.elapsed=phase*12;frame(.33);}
+   }
+  }
+  if(harbor){
+   for(let j=0;j<20&&scene.revision<1;j++){await new Promise(r=>setTimeout(r,36));frame(.045);}
+   if(scene.revision<1)throw Error('Terrain did not load at '+harbor);
+  }
+  gl.finish();
+  const elapsed=performance.now()-started;
+  const error=gl.getError();if(error!==0||gl.isContextLost())throw Error(b.id+': WebGL '+error);
+  if(p.has('bench')){
+   const draws=[];
+   for(let i=0;i<34;i++){const at=performance.now();frame(.04);gl.finish();draws.push(performance.now()-at);}
+   sizes[b.id]=draws.slice(4).sort((a,b)=>a-b);
+  }
+  result.push({id:b.id,elapsed,sides:['rotary','both'].includes(b.hauler)?2:b.pots?1:0});
+  snapshot(b.id,b.name,b.pots?'haul':'support');
+  summary.textContent=result.length+'/'+entries.length+' real rendered hull variants';
+  await new Promise(r=>requestAnimationFrame(r));
+ }
+ window.fleetQA={result,sizes,terrain:scene.revision};
+ summary.dataset.done='ok';
+}catch(error){summary.textContent=String(error);summary.dataset.done='error';throw error;}
+</script>

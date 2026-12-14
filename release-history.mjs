@@ -1,6 +1,19 @@
 // Published history. Add each new release here alongside release-notes.json.
 export const releases=[
  {
+  "version": "0.18.130",
+  "notes": {
+   "en": [
+    "Blender-authored detail across the fleet, with improved lighting fixtures, working decks, fishing gear and crew.",
+    "Refreshed Dutch Harbor and St Matthew Harbor, plus improved coastal terrain, water and winter effects. Existing seasons and gameplay are preserved."
+   ],
+   "sv": [
+    "Blenderdetaljer över hela flottan, med nya armaturer, bättre arbetsdäck, fiskeredskap och besättningar.",
+    "Uppdaterade Dutch Harbor och St Matthew Harbor, med förbättrad kustterräng, vatten, snö och is. Sparade säsonger och spelregler är oförändrade."
+   ]
+  }
+ },
+ {
   "version": "0.18.129",
   "notes": {
    "en": [
