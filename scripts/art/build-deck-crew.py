@@ -42,6 +42,7 @@ def Loft(part,name,rings,material,steps=12,fold=0,drape=0):
     for poly in mesh.polygons:poly.use_smooth=True
     o=bpy.data.objects.new(part+" / "+name,mesh);bpy.context.collection.objects.link(o)
     o.data.materials.append(materials[material]);parts[part].append((mesh,material))
+    return o
 
 def oval(part,name,pos,scale,mat,steps=10):
     x,y,z=pos;rx,ry,rz=scale
@@ -56,7 +57,7 @@ def strip(part,name,x,y,z,half_w,half_h,material,steps=8):
     Loft(part,name,[(y-half_h,x,z,.012,half_w),(y+half_h,x,z,.013,half_w)],material,steps)
 
 # Fitted weatherproof parka over split waterproof bib, with shaped shoulder caps.
-Loft("torso","Oilskin parka with waist and shoulder taper",[(.77,.013,0,.142,.248),(.84,.018,0,.175,.260),(.94,.016,0,.153,.232),(1.004,.020,0,.160,.232),(1.039,.021,0,.175,.237),(1.076,.016,0,.162,.235),(1.117,.012,0,.176,.241),(1.17,.013,0,.170,.250),(1.27,-.002,0,.178,.277),(1.34,-.009,0,.153,.287),(1.42,-.017,0,.103,.188),(1.469,.005,0,.091,.102)],0,14,.074,.010)
+parka=Loft("torso","Oilskin parka with waist and shoulder taper",[(.77,.013,0,.142,.248),(.84,.018,0,.175,.260),(.94,.016,0,.153,.232),(1.004,.020,0,.160,.232),(1.039,.021,0,.175,.237),(1.076,.016,0,.162,.235),(1.117,.012,0,.176,.241),(1.17,.013,0,.170,.250),(1.27,-.002,0,.178,.277),(1.34,-.009,0,.153,.287),(1.42,-.017,0,.103,.188),(1.469,.005,0,.091,.102)],0,14,.074,.010)
 Loft("torso","High bib waistband",[(.735,-.017,0,.141,.227),(.82,-.008,0,.163,.248),(.873,-.01,0,.158,.230)],2,14,.034)
 Loft("torso","Raised storm collar",[(1.36,-.007,0,.104,.116),(1.457,-.012,0,.106,.114),(1.484,.025,0,.088,.101)],1,14)
 Loft("torso","Weatherproof zipper flap",[(.852,.177,0,.009,.018),(.950,.169,0,.009,.018),(1.054,.182,0,.009,.018),(1.174,.187,0,.009,.018),(1.277,.174,0,.009,.018),(1.366,.143,0,.009,.020)],10,8)
@@ -64,17 +65,30 @@ strip("torso","Zipper pull",.148,1.351,0,.006,.019,9)
 # Crushed storm hood, a continuous panel rather than two shoulder spheres.
 Loft("torso","Folded storm hood",[(1.263,-.128,0,.031,.087),(1.296,-.145,0,.040,.144),
  (1.349,-.160,0,.038,.151),(1.391,-.139,0,.032,.124),(1.428,-.110,0,.029,.079)],1,14,.095,.006)
-# Work-vest webbing follows the shoulder and runs down both sides. Slots
-# keep the small plastic adjusters visually separate from woven nylon.
+# Project the webbing to the jacket itself rather than guessing its depth.
+# Tracing Blender's true surface keeps the straps flush across the drape.
+def jacket_x(y,z,face):
+    hit,point,_,_=parka.ray_cast((face*.3,-z,y),(-face,0,0))
+    return point.x if hit else face*.115
 for sign in [-1,1]:
     for face in [-1,1]:
-        Loft("torso","Flat shoulder webbing",[(.887,face*.134,sign*.096,.009,.019),
-          (1.021,face*.154,sign*.094,.008,.020),(1.167,face*.164,sign*.125,.009,.020),
-          (1.298,face*.153,sign*.153,.009,.019),(1.374,face*.108,sign*.164,.009,.019),
-          (1.429,face*.047,sign*.151,.008,.018)],11,4)
-        strip("torso","Stitched tightening buckle",face*.165,1.15,sign*.12,.028,.019,12,4)
-        strip("torso","Buckle webbing through slot",face*.178,1.15,sign*.12,.021,.009,11,4)
-
+        verts=[]
+        for i in range(13):
+            y=.91+i*.039
+            z=sign*(.103+.042*(i/12)**1.25)
+            for edge in [-.015,.015]:
+                dz=z+edge
+                verts.append((jacket_x(y,dz,face)+face*.007,-dz,y))
+        faces=[(2*i,2*i+1,2*i+2) for i in range(12)]+[(2*i+1,2*i+3,2*i+2) for i in range(12)]
+        mesh=bpy.data.meshes.new("Flush shoulder webbing")
+        mesh.from_pydata(verts,[],faces if face<0 else [t[::-1] for t in faces])
+        mesh.update()
+        for polygon in mesh.polygons:polygon.use_smooth=True
+        parts["torso"].append((mesh,11))
+        y,z=1.15,sign*.122
+        x=jacket_x(y,z,face)
+        strip("torso","Stitched tightening buckle",x+face*.003,y,z,.022,.013,12,4)
+        strip("torso","Buckle webbing through slot",x+face*.008,y,z,.016,.005,11,4)
 for side in [-1,1]:
     strip("torso","Stitched fabric chest patch",.150,1.235,side*.114,.049,.015,4)
     strip("torso","Welded slanted pocket flap",.149,1.006,side*.128,.058,.013,1)
@@ -94,7 +108,7 @@ for role in range(3):
         (1.515,.025+face,0,.082,.070*jaw),(1.536,.020+face,0,.084,.076*scale),(1.553,.021+face,0,.087,.081*scale),
         (1.569,.015+face,0,.087,.086*scale),(1.590,.010+face,0,.080,.084*scale),(1.601,.010+face,0,.081,.084*scale),
         (1.623,.001+face,0,.092,.084*scale),(1.651,-.005,0,.087,.082*scale),
-        (1.681,-.009,0,.081,.078*scale),(1.714,-.013,0,.047,.040)],5,22)
+        (1.681,-.009,0,.081,.078*scale),(1.714,-.013,0,.047,.040)],5,20)
     # The nose is angular and attached to the forehead, not a dot on the face.
     Loft(key,"Nasal bridge and tip",[(1.556,.096+face,0,.014,.021*scale),(1.565,.109+face,0,.017,.021*scale),
         (1.585,.100+face,0,.018,.014*scale),(1.61,.086+face,0,.013,.012)],5,10)
