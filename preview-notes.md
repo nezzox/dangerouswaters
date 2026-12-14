@@ -1,4 +1,4 @@
-# Dangerous Waters: Dutch Harbor, grafikprov 04
+# Dangerous Waters: Dutch Harbor, grafikprov 05
 
 Det här är en separat sidoversion. Den använder en egen sparfil i webbläsaren och ansluter inte till spelets multiplayer. Inget har distribuerats till den ordinarie speladressen.
 
@@ -13,3 +13,5 @@ Blender-källorna finns i GitHub-grenens `scripts/art` och `art/dutch-harbor`. G
 Grafikprov 04 lämnar kajkranarnas och båtskrovens modeller orörda. Besättningen får mattare arbetskläder, veck och tydligare ansiktsformer. Vinterdetaljer visar uppbyggda snödrivor och istappar på spelarbåten: snön följer kyla och snöfall, isen följer båtens befintliga isvärde. Det är en visuell ändring; den ändrar varken isens spelregler eller båtens rörelse.
 
 Tinor & fångst visar den nya diamantmaskan, betet och flottörerna och hur krabborna ser ut när tinan lyfts och töms. Reglaget stoppar och spelar samma befintliga lyftsekvens; fångstregler och utrustningens spelvärden är oförändrade.
+
+Grafikprov 05 ändrar endast fyra visuella delar från lyftbilden: tinornas ställningar, lampornas armaturer, besättningens utseende och styrhyttens mer speglande glas. Kajkranar, bakgrund, båtens rörelse och hanteringen av fångsten är inte ändrade. I **Tinor & fångst** visar reglaget vid 55 % samma kameravinkel som referensbilden.

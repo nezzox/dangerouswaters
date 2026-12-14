@@ -13,8 +13,8 @@ import bmesh
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
 parts={k:[] for k in ("torso","head0","head1","head2","arm","forearm","thigh","shin")}
-material_names=["Oilskin shell","Weathered oilskin","Bib trousers","Rubber","Reflective tape","Skin","Warm skin","Facial darks","Headwear","Reflective light","Seams"]
-palette=[(.71,.34,.085),(.53,.235,.06),(.29,.25,.135),(.111,.139,.118),(.73,.76,.53),(.67,.46,.34),(.57,.35,.27),(.123,.09,.062),(.74,.59,.22),(.64,.64,.59),(.26,.205,.135)]
+material_names=["Oilskin shell","Weathered oilskin","Bib trousers","Rubber","Reflective tape","Skin","Warm skin","Facial darks","Headwear","Reflective light","Seams","Woven nylon webbing","Buckle and fastening hardware"]
+palette=[(.71,.34,.085),(.53,.235,.06),(.29,.25,.135),(.111,.139,.118),(.73,.76,.53),(.67,.46,.34),(.57,.35,.27),(.123,.09,.062),(.74,.59,.22),(.64,.64,.59),(.26,.205,.135),(.15,.16,.13),(.33,.31,.26)]
 materials=[]
 for k,rgb in zip(material_names,palette):
     m=bpy.data.materials.new(k);m.diffuse_color=(*rgb,1);materials.append(m)
@@ -52,19 +52,32 @@ def oval(part,name,pos,scale,mat,steps=10):
         rings.append((y-ry*math.cos(a),x,z,rx*math.sin(a),rz*math.sin(a)))
     Loft(part,name,rings,mat,steps)
 
-def strip(part,name,x,y,z,half_w,half_h,material):
-    Loft(part,name,[(y-half_h,x,z,.012,half_w),(y+half_h,x,z,.013,half_w)],material,8)
+def strip(part,name,x,y,z,half_w,half_h,material,steps=8):
+    Loft(part,name,[(y-half_h,x,z,.012,half_w),(y+half_h,x,z,.013,half_w)],material,steps)
 
 # Fitted weatherproof parka over split waterproof bib, with shaped shoulder caps.
-Loft("torso","Oilskin parka with waist and shoulder taper",[(.77,.013,0,.142,.248),(.84,.018,0,.175,.260),(.94,.016,0,.153,.232),(1.004,.020,0,.160,.232),(1.039,.021,0,.175,.237),(1.076,.016,0,.162,.235),(1.117,.012,0,.176,.241),(1.17,.013,0,.170,.250),(1.27,-.002,0,.178,.277),(1.34,-.009,0,.153,.287),(1.42,-.017,0,.103,.188),(1.469,.005,0,.091,.102)],0,16,.074,.010)
+Loft("torso","Oilskin parka with waist and shoulder taper",[(.77,.013,0,.142,.248),(.84,.018,0,.175,.260),(.94,.016,0,.153,.232),(1.004,.020,0,.160,.232),(1.039,.021,0,.175,.237),(1.076,.016,0,.162,.235),(1.117,.012,0,.176,.241),(1.17,.013,0,.170,.250),(1.27,-.002,0,.178,.277),(1.34,-.009,0,.153,.287),(1.42,-.017,0,.103,.188),(1.469,.005,0,.091,.102)],0,14,.074,.010)
 Loft("torso","High bib waistband",[(.735,-.017,0,.141,.227),(.82,-.008,0,.163,.248),(.873,-.01,0,.158,.230)],2,14,.034)
 Loft("torso","Raised storm collar",[(1.36,-.007,0,.104,.116),(1.457,-.012,0,.106,.114),(1.484,.025,0,.088,.101)],1,14)
 Loft("torso","Weatherproof zipper flap",[(.852,.177,0,.009,.018),(.950,.169,0,.009,.018),(1.054,.182,0,.009,.018),(1.174,.187,0,.009,.018),(1.277,.174,0,.009,.018),(1.366,.143,0,.009,.020)],10,8)
 strip("torso","Zipper pull",.148,1.351,0,.006,.019,9)
+# Crushed storm hood, a continuous panel rather than two shoulder spheres.
+Loft("torso","Folded storm hood",[(1.263,-.128,0,.031,.087),(1.296,-.145,0,.040,.144),
+ (1.349,-.160,0,.038,.151),(1.391,-.139,0,.032,.124),(1.428,-.110,0,.029,.079)],1,14,.095,.006)
+# Work-vest webbing follows the shoulder and runs down both sides. Slots
+# keep the small plastic adjusters visually separate from woven nylon.
+for sign in [-1,1]:
+    for face in [-1,1]:
+        Loft("torso","Flat shoulder webbing",[(.887,face*.134,sign*.096,.009,.019),
+          (1.021,face*.154,sign*.094,.008,.020),(1.167,face*.164,sign*.125,.009,.020),
+          (1.298,face*.153,sign*.153,.009,.019),(1.374,face*.108,sign*.164,.009,.019),
+          (1.429,face*.047,sign*.151,.008,.018)],11,4)
+        strip("torso","Stitched tightening buckle",face*.165,1.15,sign*.12,.028,.019,12,4)
+        strip("torso","Buckle webbing through slot",face*.178,1.15,sign*.12,.021,.009,11,4)
+
 for side in [-1,1]:
     strip("torso","Stitched fabric chest patch",.150,1.235,side*.114,.049,.015,4)
     strip("torso","Welded slanted pocket flap",.149,1.006,side*.128,.058,.013,1)
-    oval("torso","Storm hood folded across the shoulder blades",(-.133,1.358,side*.099),(.058,.078,.115),1)
     strip("torso","Reflecting rear shoulder marker",-.169,1.235,side*.14,.060,.019,4)
 
 # Face parts are tiny at play distance, but the distinct physical silhouettes
@@ -81,14 +94,14 @@ for role in range(3):
         (1.515,.025+face,0,.082,.070*jaw),(1.536,.020+face,0,.084,.076*scale),(1.553,.021+face,0,.087,.081*scale),
         (1.569,.015+face,0,.087,.086*scale),(1.590,.010+face,0,.080,.084*scale),(1.601,.010+face,0,.081,.084*scale),
         (1.623,.001+face,0,.092,.084*scale),(1.651,-.005,0,.087,.082*scale),
-        (1.681,-.009,0,.081,.078*scale),(1.714,-.013,0,.047,.040)],5,26)
+        (1.681,-.009,0,.081,.078*scale),(1.714,-.013,0,.047,.040)],5,22)
     # The nose is angular and attached to the forehead, not a dot on the face.
-    Loft(key,"Nasal bridge and tip",[(1.556,.096+face,0,.014,.021*scale),(1.565,.111+face,0,.021,.022*scale),
+    Loft(key,"Nasal bridge and tip",[(1.556,.096+face,0,.014,.021*scale),(1.565,.109+face,0,.017,.021*scale),
         (1.585,.100+face,0,.018,.014*scale),(1.61,.086+face,0,.013,.012)],5,10)
-    oval(key,"Lips",(.106+face,1.527,0),(.004,.0035,.022*scale),6,8)
+    oval(key,"Lips",(.103+face,1.525,0),(.004,.003,.020*scale),6,8)
     for side in [-1,1]:
         oval(key,"Ear",(-.001,1.568,side*.081*scale),(.019,.024,.010),6,8)
-        oval(key,"Shadow in recessed eye socket",(.087+face,1.602,side*.034*scale),(.010,.0037,.013),7,8)
+        oval(key,"Shadow in recessed eye socket",(.085+face,1.601,side*.033*scale),(.007,.0030,.012),7,8)
         oval(key,"Subtle orbital ridge",(.086+face,1.617,side*.034*scale),(.011,.005,.021),5,8)
     if role==1:
         Loft(key,"Trimmed beard across chin and jaw",[(1.478,.036,0,.054,.050),(1.500,.030,0,.080,.067),(1.526,.039,0,.073,.070)],7,14,.04)
@@ -107,7 +120,7 @@ for role in range(3):
         oval(key,"Molded front rim",(.099,1.65,0),(.083,.012,.096),8,12)
 
 # Every limb overlaps the articulated joint a few centimeters.
-Loft("arm","Creased upper sleeve",[(.092,-.008,0,.048,.052),(.064,-.008,0,.085,.088),(.01,.001,0,.092,.093),(-.049,.008,0,.083,.086),(-.096,.004,0,.084,.085),(-.135,-.004,0,.078,.080),(-.185,-.009,0,.078,.078),(-.230,.004,0,.068,.071),(-.252,.008,0,.074,.074),(-.280,.009,0,.069,.069),(-.318,.013,0,.063,.065),(-.346,.017,0,.062,.060)],0,16,.075,.009)
+Loft("arm","Creased upper sleeve",[(.092,-.008,0,.048,.052),(.064,-.008,0,.085,.088),(.01,.001,0,.085,.090),(-.049,.008,0,.079,.084),(-.096,.004,0,.084,.085),(-.135,-.004,0,.078,.080),(-.185,-.009,0,.078,.078),(-.230,.004,0,.068,.071),(-.252,.008,0,.074,.074),(-.280,.009,0,.069,.069),(-.318,.013,0,.063,.065),(-.346,.017,0,.062,.060)],0,16,.075,.009)
 Loft("arm","Upper sleeve stitched fabric band",[(-.139,-.004,0,.081,.083),(-.158,-.006,0,.081,.083)],4,14,.047,.005)
 Loft("forearm","Tapered lower sleeve",[(.042,.011,0,.064,.067),(-.005,.003,0,.075,.075),(-.066,.002,0,.072,.074),(-.098,.004,0,.077,.077),(-.139,.008,0,.061,.064),(-.163,.012,0,.067,.067),(-.197,.008,0,.063,.064),(-.223,.008,0,.053,.056),(-.238,.008,0,.052,.054)],0,14,.086,.010)
 Loft("forearm","Sealed workwear cuff",[(-.208,.007,0,.058,.060),(-.263,.007,0,.050,.053)],1,12)

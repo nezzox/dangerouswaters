@@ -34,6 +34,7 @@ import {geometry,buildRackPot,buildDeckWash,buildVisualVessel as buildVessel,bui
 import {deckCraneRig} from './deck-crane-rig.mjs?v=0.18.129';
 import {craneParkPose,deckWorkPose,returningCranePose,skybridgeTransfer,nightglassLiftY,longwakeFeedPose} from './deck-work.mjs?v=0.18.129';
 import {createCrew,commandCrew,stepCrew,crewPose} from './crew.mjs?v=0.18.129';
+import {haulingStance} from './crew-haul-stance.mjs';
 import * as shaders from './scene-shaders.mjs?v=0.18.129';
 import {surfaceWinter} from './cold-visuals.mjs';
 import {buildVesselWinterMesh,winterDepositLevels} from './vessel-winter-mesh.mjs?v=0.18.129';
@@ -393,18 +394,28 @@ export function createScene(canvas,{preview=false,reviewCamera=null}={}){
  function drawCrew(p,boat,w,crewModel=crew,vesselState=lastCrewState,workPose=deckVisual,pitch=crewPitch,roll=crewRoll){for(const m of crewModel.members){
  const event=vesselState?.overboard,victim=!!event&&!(event.phase==='flight'&&event.elapsed>=event.flightSeconds+REPLACEMENT_HOVER)&&m===crewModel.members[0];
  if(victim&&event.phase!=='fall'||!victim&&m.hidden)continue;
-const parts=crewMeshes[m.role],pose=crewPose(m,crewModel.elapsed,w.waves,vesselState?.deckJob||(crewModel.job?{kind:crewModel.job.kind,elapsed:crewModel.workTime,duration:crewModel.job.duration}:null)),root=victim?multiply(boat,transform(-4,1.77+Math.sin(Math.PI*Math.min(1,event.elapsed/2.4))*.9-Math.max(0,event.elapsed-1.8)**2*.9,event.side*(2.6+event.elapsed*.85),event.side*Math.PI/2,event.elapsed*.65)):multiply(boat,transform(m.x,1.77+pose.bob,m.z,m.heading,pose.lean-pitch*.55,roll*.35));
+ const operation=vesselState?.deckJob||(crewModel.job?{kind:crewModel.job.kind,elapsed:crewModel.workTime,duration:crewModel.job.duration}:null);
+ const parts=crewMeshes[m.role],pose=crewPose(m,crewModel.elapsed,w.waves,operation);
+ const planted=victim?null:haulingStance(m,pose,workPose,operation?.kind==='haul');
+ const root=victim?multiply(boat,transform(-4,1.77+Math.sin(Math.PI*Math.min(1,event.elapsed/2.4))*.9-Math.max(0,event.elapsed-1.8)**2*.9,event.side*(2.6+event.elapsed*.85),event.side*Math.PI/2,event.elapsed*.65)):multiply(boat,transform(m.x,1.77+pose.bob-(planted?.sink||0),m.z,m.heading,pose.lean-pitch*.55-(planted?.lean||0),roll*.35));
   for(const offset of [0,4,8]){const len=Math.hypot(root[offset],root[offset+1],root[offset+2]);for(let k=0;k<3;k++)root[offset+k]/=len;}
   if(m.sick==='retching'&&m.sickTime%2.2<.65)for(let i=0;i<7;i++){const age=(m.sickTime%2.2+i*.055)% .65,drop=transform(.35+age*.9,1.55-age*age*4.5,Math.sin(i*2)*.05);drawMesh(p,equipment.retch,multiply(root,drop));}
   if(m.task==='lash'&&m.working&&m.face)cable(p,boat,[m.x,2.8,m.z],[m.face[0],2.65,m.face[1]],equipment.softRope);
   const atEase=!victim&&!m.moving&&!m.working&&!m.sick;
   const glance=atEase?Math.sin(crewModel.elapsed*.62+m.role*2.15)*.29:0;
-  const head=atEase?multiply(root,multiply(transform(0,1.50,0,glance,Math.sin(crewModel.elapsed*.45+m.role)*.037),transform(0,-1.50,0))):root;
+  const glanceAtPot=planted&&workPose?.position?Math.atan2(workPose.position[2]-m.z,workPose.position[0]-m.x)-m.heading:0;
+  const look=planted?Math.max(-.35,Math.min(.35,Math.atan2(Math.sin(glanceAtPot),Math.cos(glanceAtPot)))):glance;
+  const head=atEase||planted?multiply(root,multiply(transform(0,1.50,0,look,planted?.headPitch??Math.sin(crewModel.elapsed*.45+m.role)*.037),transform(0,-1.50,0))):root;
   drawMesh(p,parts.torso,root);drawMesh(p,parts.head,head);
-  for(const side of [-1,1]){const legAngle=pose.leg*side,leg=multiply(root,transform(0,.78,side*(.15+w.waves*.012),0,legAngle,0));drawMesh(p,parts.thigh,leg);const lower=multiply(leg,transform(0,-.36,0,0,Math.max(0,-legAngle)*1.1,0));drawMesh(p,parts.shin,lower);
+  for(const side of [-1,1]){
+   const forward=planted?.side===side;
+   const legAngle=pose.leg*side+(planted?(forward?planted.lead:-planted.lead*.32):0);
+   const knee=planted?-(forward?planted.knee:planted.knee*.50):Math.max(0,-legAngle)*1.1;
+   const leg=multiply(root,transform(0,.78,side*(.15+w.waves*.012+(planted?.stance||0)),0,legAngle,0));
+   drawMesh(p,parts.thigh,leg);drawMesh(p,parts.shin,multiply(leg,transform(0,-.36,0,0,knee,0)));
    const active=m.working&&pose.action!=='watch',guiding=active&&vesselState?.deckJob?.kind==='haul'&&m.role===1&&workPose?.sequence>.25&&workPose.sequence<.48;
    const reach=guiding?Math.sin((workPose.sequence-.25)/.23*Math.PI):0;
-   const rest=atEase?(.07+.14*Math.sin(m.role*2.6+side*.82)):0,angle=active?pose.arm+(side<0?.18:0)+reach*.43:pose.arm*side+pose.brace+rest;const upper=multiply(root,transform(0,1.34,side*.32,0,angle,side*(pose.brace*.4+(atEase?.045:0))));drawMesh(p,parts.arm,upper);const forearm=multiply(upper,transform(0,-.32,0,0,active?.65-reach*.36:.18,0));drawMesh(p,parts.forearm,forearm);
+   const rest=atEase?(.07+.14*Math.sin(m.role*2.6+side*.82)):0,angle=active?pose.arm+(side<0?.18:0)+reach*.43:pose.arm*side+pose.brace+rest;const upper=multiply(root,transform(0,1.34,side*.32,0,angle+(planted&&forward?planted.arm:0),side*(pose.brace*.4+(atEase?.045:0))));drawMesh(p,parts.arm,upper);const forearm=multiply(upper,transform(0,-.32,0,0,active?.65-reach*.36:planted&&forward?.36:.18,0));drawMesh(p,parts.forearm,forearm);
    if(active&&pose.action==='ice'&&side===1)drawMesh(p,mallet,multiply(forearm,transform(0,-.29,0,0,-.65,0)));}
  }}
  function drawArticulatedCrane(p,boat,base,tip,heavy=false,compact=false){

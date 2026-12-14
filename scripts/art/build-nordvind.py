@@ -35,6 +35,13 @@ materials = [
  ("Wet seam oxide", (.296,.183,.134), .84, 0),
  ("Weathered sealant", (.146,.164,.16), .75, 0),
  ("Tarnished brass", (.51,.40,.25), .63, 0),
+ ("Marine charcoal powdercoat", (.215,.235,.232), .54, 0),
+ ("Machined stainless bevel", (.44,.466,.448), .43, 0),
+ ("Worklight lens", (.91,.54,.245), .22, 1.67),
+ ("Searchlight lens", (.57,.45,.26), .23, 1.7),
+ ("Etched safety glass", (.34,.37,.354), .11, 0),
+ ("Ceramic reflector", (.67,.63,.53), .26, 0),
+ ("Tatters of old paint", (.55,.518,.40), .72, 0),
 ]
 mats=[]
 for name, rgb, rough, emit in materials:
@@ -224,8 +231,12 @@ for s in [-1,1]:
     for x in [.75,1.15,5.7]:
         tube("Hand rail foot",(x,6.04,s*2.50),(x,6.37,s*2.50),.029,6)
     tube("Cabin rooftop rail",(.75,6.37,s*2.5),(5.7,6.37,s*2.5),.032,6)
-    box("Nav light bracket",(3.15,5.83,s*2.89),(.18,.22,.17),5,.027)
-    box("Navigation lens",(3.15,5.86,s*2.99),(.10,.12,.08),12 if s>0 else 13,.015)
+    box("Bolted navigation light foot",(3.15,5.80,s*2.859),(.225,.071,.20),20,.016)
+    box("Dark cast housing for navigation light",(3.15,5.855,s*2.908),(.176,.161,.132),19,.033)
+    box("Sealed rounded navigation lens",(3.15,5.86,s*2.99),(.10,.12,.08),12 if s>0 else 13,.019)
+    box("Shaded navigation hood",(3.15,5.922,s*2.974),(.149,.027,.132),19,.011)
+    for x in [3.108,3.151,3.19]:
+        box("Glass cover lens rib",(x,5.86,s*3.019),(.007,.090,.010),23,.003)
 # Emergency life ring secured against aft bulkhead, away from crew doorway.
 loc=(-.1,3.2,-1.15)
 points=[(loc[0],loc[1]+.35*math.cos(i*math.tau/16),loc[2]+.35*math.sin(i*math.tau/16)) for i in range(17)]
@@ -404,9 +415,13 @@ for z in [-1.56,1.56]:
     tube("Heated catwalk safety rail",q(2.28,.51,z+math.copysign(.74,z)),
          q(4.90,.51,z+math.copysign(.74,z)),.041,8)
     path("De-icing glycol pipe", [q(3.66,.25,z),q(3.43,.25,z),q(3.37,.1,z),q(2.18,.1,z)],.048,18)
-    tube("Forward searchlight support",q(5.15,.03,z*.63),q(5.15,.43,z*.63),.089,6)
-    tube("Forward light shell",q(4.96,.50,z*.63),q(5.34,.50,z*.63),.142,8,12)
-    tube("Glass cover",q(5.32,.50,z*.63),q(5.35,.50,z*.63),.117,4,12)
+    box("Auxiliary light mounting plate",q(5.15,.036,z*.63),(.25,.072,.235),20,.018)
+    box("Auxiliary light stalk",q(5.15,.24,z*.63),(.118,.406,.095),19,.022)
+    box("Auxiliary lamp body",q(5.16,.5,z*.63),(.31,.211,.292),19,.044)
+    box("Auxiliary lamp rubber seal",q(5.308,.50,z*.63),(.052,.185,.266),5,.029)
+    box("Auxiliary lamp toughened glass",q(5.333,.50,z*.63),(.034,.151,.22),23,.023)
+    for x in [5.06,5.136,5.21]:
+        box("Auxiliary lamp cooling fin",q(x,.5,z*.63),(.019,.213,.308),20,.008)
 # Low, rounded radome and a guarded, contrasting maintenance hatch at the bow.
 tube("Navigation pedestal",q(5.1,.02,0),q(5.1,.73,0),.115,6,12)
 tube("Radome mount",q(5.10,.64,0),q(5.10,.78,0),.244,17,14)
@@ -419,3 +434,77 @@ box("Non-skid access to mast",q(3.74,.03,0),(1.80,.051,1.59),14,.032)
 for x in [3.05+i*.17 for i in range(9)]:
     box("Catwalk tread",q(x,.062,0),(.026,.015,1.38),6)
 export_mesh(Path("icebound-blender-data.mjs"))
+
+
+def clear_art():
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.delete(use_global=False)
+
+def lathe(name, rings, segments, mat):
+    verts=[(x,r*math.sin(i*math.tau/segments),r*math.cos(i*math.tau/segments))
+           for x,r in rings for i in range(segments)]
+    faces=[]
+    for j in range(len(rings)-1):
+        for i in range(segments):
+            n=(i+1)%segments
+            faces.append((j*segments+i,(j+1)*segments+i,(j+1)*segments+n,j*segments+n))
+    return obj(name,verts,faces,mat)
+
+def disc(name, x, r, segments, mat):
+    verts=[(x,0,0)]+[(x,r*math.sin(i*math.tau/segments),r*math.cos(i*math.tau/segments)) for i in range(segments)]
+    return obj(name,verts,[(0,1+(i+1)%segments,1+i) for i in range(segments)],mat)
+
+clear_art()
+# Full-size adjustable marine spotlight. Local x is outward; original
+# photometric centre remains (0.026,0,0) in fixture space.
+lathe("Tapered cast searchlight shell",[(-.449,.015),(-.421,.159),(-.370,.231),(-.304,.263),(-.196,.278),(-.134,.292),(-.068,.292)],20,19)
+lathe("Machined ring and rubber seal",[(-.090,.295),(-.066,.312),(-.026,.317),(.011,.313),(.040,.290),(.040,.258),(.010,.245)],24,20)
+lathe("Radial reflector",[(.012,.246),(-.064,.185),(.022,.137)],24,24)
+lathe("Black glass seating gasket",[(.017,.148),(.026,.141),(.026,.118)],24,5)
+disc("Positioned focussing lens",.026,.118,20,22)
+# Circumferential bolt heads, backing heat-dissipation fins and axle caps.
+for i in range(8):
+    a=math.tau*i/8;y=.278*math.sin(a);z=.278*math.cos(a)
+    tube("Retaining screw",(.030,y,z),(.050,y,z),.018,20,6)
+for i in range(3):
+    x=-.349+i*.057;r=.257+i*.012
+    lathe("Casting cooling ribs",[(x,r-.027),(x+.012,r+.011),(x+.035,r+.011),(x+.045,r-.026)],20,19)
+for z in [-1,1]:
+    box("Yoke upright",(-.233,-.195,z*.342),(.116,.397,.072),19,.027)
+    box("Welded yoke gusset",(-.212,-.391,z*.265),(.15,.077,.21),20,.023)
+    tube("Tilt axle hardware",(-.227,-.02,z*.267),(-.227,-.02,z*.397),.074,20,12)
+    tube("Locking axle nut",(-.227,-.02,z*.389),(-.227,-.02,z*.422),.045,19,6)
+box("Searchlight foot",(-.212,-.43,0),(.368,.089,.415),19,.026)
+for x in [-.335,-.10]:
+    for z in [-.152,.152]:
+        tube("Foot mounting bolt",(x,-.398,z),(x,-.372,z),.023,20,6)
+path("Sealed power cable",[(-.417,-.095,-.08),(-.456,-.143,-.09),(-.441,-.282,-.106),(-.364,-.396,-.135)],.019,5)
+export_mesh(Path("vessel-searchlight-data.mjs"))
+
+clear_art()
+# Rectangular weatherproof LED work lamp. The fixture sits over the original
+# attachment brace; the lens faces the old light direction and centres at .116.
+box("Deep finned marine light housing",(-.075,0,0),(.26,.382,.540),19,.063)
+box("Angled mounting saddle",(-.142,-.164,0),(.145,.118,.433),20,.030)
+for y in [-.123,-.061,0,.061,.123]:
+    box("Cast heat-sink ribs",(-.205,y,0),(.038,.027,.478),19,.013)
+box("Optical gasket frame",(.060,0,0),(.098,.373,.558),5,.048)
+# Open bevel/frame, leaving the radiator and real lamp strips visible.
+for z in [-.246,.246]:
+    box("Stainless front frame",(.121,0,z),(.065,.334,.057),20,.019)
+for y in [-.148,.148]:
+    box("Stainless front frame",(.124,y,0),(.064,.061,.503),20,.019)
+for y in [-.103,.103]:
+    for z in [-.217,.217]:
+        tube("Recess bolt",(.143,y,z),(.164,y,z),.018,20,6)
+box("Moulded reflector tray",(.103,0,0),(.020,.255,.442),24,.032)
+for z in [-.150,0,.150]:
+    box("Ribbed LED strip ceramic",(.114,0,z),(.016,.229,.102),23,.019)
+    strip=[(.116,0,z),(.116,-.074,z-.041),(.116,-.074,z+.041),(.116,.074,z+.041),(.116,.074,z-.041)]
+    obj("Emitting lens strip",strip,[(0,2,1),(0,3,2),(0,4,3),(0,1,4)],21)
+    for y in [-.056,-.004,.048]:
+        box("Prismatic lens bevel",(.127,y,z),(.009,.011,.094),24,.004)
+for z in [-.238,.238]:
+    tube("Adjustment pin",(-.09,-.10,z),(-.09,-.10,z*1.22),.043,20,9)
+path("Waterproof gland cable",[(-.235,.006,-.119),(-.258,-.020,-.134),(-.255,-.071,-.147),(-.183,-.192,-.168)],.014,5)
+export_mesh(Path("vessel-worklight-data.mjs"))

@@ -1,4 +1,6 @@
 import {buildDeckCrewModels} from './deck-crew-models.mjs';
+import {positions as searchlightPositions,skin as searchlightSkin} from './vessel-searchlight-data.mjs';
+import {positions as worklightPositions,skin as worklightSkin} from './vessel-worklight-data.mjs';
 import {positions as iceboundPositions,skin as iceboundSkin} from './icebound-blender-data.mjs';
 import {positions as nordvindPositions,skin as nordvindSkin} from './nordvind-blender-data.mjs';
 import {cargoHatchAperture,cargoHatchLocal,HATCH_HALF,HATCH_DECK_Y,HATCH_LEAF_SIZE,HATCH_TRAVEL} from './cargo-hatch.mjs?v=0.18.129';
@@ -11,6 +13,7 @@ import {lineHaulerMounts} from './line-hauler.mjs?v=0.18.129';
 import {vesselStyle,rackPositions,rackFrames,gantryPlacement} from './vessel-style.mjs?v=0.18.129';
 import {HULL_STATIONS,hullWidthAt,splineStation} from './fenders.mjs?v=0.18.129';
 import {appendKingCrab} from './crab-render-mesh.mjs';
+import {appendPotSupportRack} from './pot-support-rack.mjs';
 const steel=[.19,.24,.25],paint=[.68,.7,.64],dark=[.045,.08,.1],glass=[.055,.13,.17],brass=[.43,.31,.13],orange=[.72,.29,.065];
 export function geometry(){const data=[];
  function tri(a,b,c,color,rough=.6,emit=0){const u=b.map((x,i)=>x-a[i]),v=c.map((x,i)=>x-a[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],len=Math.hypot(...n);if(len<1e-8)return;for(const p of [a,b,c])data.push(...p,...n.map(x=>x/len),...color,rough,emit);}
@@ -22,7 +25,12 @@ export function geometry(){const data=[];
  function ellipsoid(x,y,z,rx,ry,rz,col=paint,rough=.6){const start=data.length,point=(a,b)=>[x+rx*Math.sin(a)*Math.cos(b),y+ry*Math.cos(a),z+rz*Math.sin(a)*Math.sin(b)];for(let i=0;i<10;i++)for(let j=0;j<16;j++){const a=i*Math.PI/10,b=j*Math.PI/8,c=(i+1)*Math.PI/10,d=(j+1)*Math.PI/8;if(i>0)tri(point(a,b),point(a,d),point(c,b),col,rough);if(i<9)tri(point(a,d),point(c,d),point(c,b),col,rough);}for(let k=start;k<data.length;k+=11){const n=[(data[k]-x)/(rx*rx),(data[k+1]-y)/(ry*ry),(data[k+2]-z)/(rz*rz)],l=Math.hypot(...n);for(let q=0;q<3;q++)data[k+3+q]=n[q]/l;}}
  return {data,tri,quad,box,tube,ellipsoid,roundedBox,array:()=>new Float32Array(data)};
 }
-function addMarineSearchlight(g,center,side=0,forward=1){
+function addMarineSearchlight(g,center,side=0,forward=1,authored=false){
+ if(authored){
+  const axis=side?[0,0,side]:[forward,0,0],right=[-axis[2],0,axis[0]];
+  return addBlenderBoat(g,searchlightPositions,searchlightSkin,
+   ([a,b,c])=>[center[0]+a*axis[0]+c*right[0],center[1]+b,center[2]+a*axis[2]+c*right[2]]);
+ }
  const {box,tube}=g,body=[.46,.48,.45],rim=[.22,.25,.25],lens=[.57,.45,.26];
  const point=(a,b,c)=>side?[center[0]+c,center[1]+b,center[2]+side*a]:[center[0]+a*forward,center[1]+b,center[2]+c];
  tube(point(-.42,0,0),point(-.09,0,0),.30,body,16,.56);
@@ -40,7 +48,7 @@ function addMarineSearchlight(g,center,side=0,forward=1){
   tube(point(-.38,.25,z),point(-.16,.25,z),.027,rim,6);
  }
 }
-function addDeckFlood(g,lamp){
+function addDeckFlood(g,lamp,authored=false){
  const {center,origin,direction,attachment}=lamp,{box,tube,quad}=g;
  const axis=direction,sideLen=Math.hypot(axis[2],axis[0]),right=[-axis[2]/sideLen,0,axis[0]/sideLen],up=[right[1]*axis[2]-right[2]*axis[1],right[2]*axis[0]-right[0]*axis[2],right[0]*axis[1]-right[1]*axis[0]];
  const corner=(a,b,c)=>center.map((v,k)=>v+axis[k]*a+up[k]*b+right[k]*c);
@@ -48,6 +56,7 @@ function addDeckFlood(g,lamp){
  const shell=[.22,.25,.24],rim=[.09,.12,.12],lens=[.91,.54,.245],back=face(-.14,.18,.27),front=face(.107,.20,.30);
  box(...attachment,.23,.43,.48,steel,.62);
  for(const offset of [-.21,.21])tube([attachment[0],attachment[1]-.12,attachment[2]+offset],corner(-.12,-.22,offset),.065,steel,9);
+ if(authored)return addBlenderBoat(g,worklightPositions,worklightSkin,([a,b,c])=>corner(a,b,c));
  for(let i=0;i<4;i++){const j=(i+1)%4;quad(back[i],back[j],front[j],front[i],shell,.57);tube(front[i],front[j],.029,rim,7);}
  quad(...back,shell,.63);quad(...front,rim,.4);
  const glass=face(.116,.155,.252);for(let i=0;i<4;i++)g.tri(origin,glass[(i+1)%4],glass[i],lens,.22,1.67);
@@ -420,16 +429,20 @@ function meshCodes(bytes,signed){
  return Array.from({length:view.byteLength/2},(_,i)=>signed?view.getInt16(i*2,true):view.getUint16(i*2,true));
 }
 const blenderBoats=new Map();
-function addBlenderBoat(g,positions,skin){
+function addBlenderBoat(g,positions,skin,place){
  if(!blenderBoats.has(positions)){
   const packed=meshCodes(positions,true);
   const vertices=Array.from({length:packed.length/3},(_,i)=>packed.slice(i*3,i*3+3).map(v=>v*.001));
-  const surfaces=skin.map(([color,rough,emit,packed])=>[color,rough,emit,meshCodes(packed,false)]);
+  // The Blender export omits unused palette slots, so identify the
+  // shared 'Dark warm bridge window' material by its exported values.
+  const surfaces=skin.map(([color,rough,emit,packed])=>[color,rough,
+   color[0]===.14&&color[1]===.22&&color[2]===.24&&rough===.12?-.12:emit,meshCodes(packed,false)]);
   blenderBoats.set(positions,{vertices,surfaces});
  }
  const {vertices,surfaces}=blenderBoats.get(positions);
+ const points=place?vertices.map(place):vertices;
  for(const [color,rough,emit,indices] of surfaces){
-  for(let i=0;i<indices.length;i+=3)g.tri(vertices[indices[i]],vertices[indices[i+1]],vertices[indices[i+2]],color,rough,emit);
+  for(let i=0;i<indices.length;i+=3)g.tri(points[indices[i]],points[indices[i+1]],points[indices[i+2]],color,rough,emit);
  }
 }
 export function buildVisualVessel(potCount=8,design={}){
@@ -614,7 +627,7 @@ export function buildVessel(potCount=8,design={},blenderNordvind=false,blenderIc
  }
  if(design.salmon){for(const x of [-8.8,-6.7]){tube([x,1.8,-1.8],[x,3,-1.8],.09,steel);tube([x,1.8,0],[x,3,0],.09,steel);}tube([-7.75,2.8,-1.9],[-7.75,2.8,.1],.7,[.15,.28,.25],16);for(let z=-1.8;z<.1;z+=.12)tube([-7.75,2.8,z],[-7.75,2.8,z+.035],.76,[.3,.39,.31],16);}
  // Raised transport racks provide real headroom below the central row.
- for(const p of rackFrames(design)){const [sx,sy,sz]=p.scale,top=p.y-.64*sy;for(const x of [-.82,.82])for(const z of [-.8,.8])tube([p.x+x*sx,1.74,p.z+z*sz],[p.x+x*sx,top,p.z+z*sz],.045,steel,8);for(const z of [-.8,.8])tube([p.x-.86*sx,top,p.z+z*sz],[p.x+.86*sx,top,p.z+z*sz],.055,steel,8);for(const x of [-.82,.82])tube([p.x+x*sx,top,p.z-.86*sz],[p.x+x*sx,top,p.z+.86*sz],.055,steel,8);}
+ for(const p of rackFrames(design)){if(blenderNordvind){appendPotSupportRack(g,p);continue;}const [sx,sy,sz]=p.scale,top=p.y-.64*sy;for(const x of [-.82,.82])for(const z of [-.8,.8])tube([p.x+x*sx,1.74,p.z+z*sz],[p.x+x*sx,top,p.z+z*sz],.045,steel,8);for(const z of [-.8,.8])tube([p.x-.86*sx,top,p.z+z*sz],[p.x+.86*sx,top,p.z+z*sz],.055,steel,8);for(const x of [-.82,.82])tube([p.x+x*sx,top,p.z-.86*sz],[p.x+x*sx,top,p.z+.86*sz],.055,steel,8);}
  if(exterior){
   // Paint the passages that remain clear even with the transport racks fully loaded.
   const fittedPots=(design.pots||0)+32;
@@ -643,10 +656,11 @@ export function buildVessel(potCount=8,design={},blenderNordvind=false,blenderIc
     box(0,4.96,side*2.61,.51,.14,.5,steel);
    }
   }
-  addMarineSearchlight(g,[7.24,5.3,0]);
-  for(const side of [-1,1])addMarineSearchlight(g,[0,5.4,side*2.82],side);
+  const authored=blenderNordvind||blenderIcebound;
+  addMarineSearchlight(g,[7.24,5.3,0],0,1,authored);
+  for(const side of [-1,1])addMarineSearchlight(g,[0,5.4,side*2.82],side,1,authored);
  }
- for(const lamp of workLights(design))if(lamp.deck)addDeckFlood(g,lamp);
+ for(const lamp of workLights(design))if(lamp.deck)addDeckFlood(g,lamp,blenderNordvind||blenderIcebound);
  if(!exterior&&exhaustOutlets(design).length){const [x,y,z]=exhaustOutlets(design)[0];tube([x,y-.17,z],[x,y,z],.22,dark,12);}
  // Rubber fenders, window seals and wipers, mooring cleats, hoses and fittings.
  for(const side of [-1,1]){

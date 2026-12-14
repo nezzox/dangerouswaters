@@ -13,7 +13,8 @@ test('Blender crew respects animated joint origins and browser vertex budget',()
   assert.ok(mesh.every(Number.isFinite));
   count+=mesh.length/11;
  }
- assert.ok(count<13000);
+ assert.ok(count<14000);
+ for(const role of [1,2])assert.ok(Object.values(buildCrewParts(role)).reduce((sum,mesh)=>sum+mesh.length/11,0)<14000);
  const [left,right]=bounds(asset.torso,2);assert.ok(left<-.265&&right>.265);
  const [neck,hat]=bounds(asset.head,1);assert.ok(neck<1.48&&hat>1.74&&hat<1.84);
  for(const key of ['arm','forearm','thigh','shin']){
@@ -50,4 +51,28 @@ test('workwear is predominantly matte and retains pigment variation across the s
   const orange=samples.filter(([r,rough])=>r>.40&&rough>=.83).map(([r])=>r);
   if(key!=='thigh')assert.ok(new Set(orange.map(value=>value.toFixed(3))).size>25);
  }
+});
+
+test('straps and buckles are visible in high and low light without changing rig pivots',()=>{
+ const mesh=buildCrewParts(0).torso;
+ const points=[];
+ for(let i=0;i<mesh.length;i+=11)if(Math.abs(mesh[i+10]+.12)<.001)points.push(mesh.slice(i,i+3));
+ assert.ok(points.length>=80);
+ const marks=points.map(v=>v[2]);
+ assert.ok(Math.max(...marks)>.085&&Math.min(...marks)<-.085);
+ assert.ok(points.some(v=>v[1]>1.31)&&points.some(v=>v[1]<.93));
+});
+
+test('crew plant and bend subtly only while a visible pot pours on an active haul',async()=>{
+ const {haulingStance}=await import('../crew-haul-stance.mjs');
+ const member={role:1,moving:false},pose={action:'watch'},view={visible:true,sequence:.55};
+ assert.equal(haulingStance(member,pose,view,false),null);
+ assert.equal(haulingStance({...member,moving:true},pose,view,true),null);
+ assert.equal(haulingStance({...member,sick:'retching'},pose,view,true),null);
+ assert.equal(haulingStance(member,pose,{...view,sequence:.23},true),null);
+ assert.equal(haulingStance(member,pose,{...view,sequence:.91},true),null);
+ const brace=haulingStance(member,pose,view,true),controls=haulingStance({...member,role:0},{action:'controls'},view,true);
+ assert.ok(brace.sink>controls.sink&&brace.knee>controls.knee&&brace.stance<.05);
+ assert.equal(brace.side,-1);
+ assert.equal(controls.side,1);
 });

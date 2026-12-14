@@ -403,6 +403,28 @@ void main(){if(uReflectionPass>.5&&vWorld.y<.04)discard;
   if(uDaylight<.72)c+=waterLamps(vWorld,n,v)*coat*2.7;
  }
  if(glass>.5){float interior=.25+.25*noise(vLocal.xz*5.);c=base*ambient*interior*.2+reflected*(.07+.72*pow(1.-max(0.,dot(n,v)),4.));}
+ // Smooth marine glazing reflects the existing environment with a distinct
+ // sky/sea boundary. Only tagged bridge panes use this, not seals or light lenses.
+ if(ship&&abs(vSurface.y+.12)<.002){
+  vec3 ray=reflect(-v,n);
+  float nearHorizon=1.-smoothstep(.0,.48,abs(ray.y));
+  float skyMix=smoothstep(-.105,.075,ray.y);
+  float lightLevel=smoothstep(.04,.44,uDaylight);
+  float distanceToSea=min(44.,vWorld.y/max(.10,-ray.y));
+  vec2 seaUV=(vRelative.xz+ray.xz*distanceToSea)*vec2(.45,1.3);
+  float ripples=fbm(seaUV+vec2(.012,-.018)*uDetailTime);
+  vec3 seaColor=mix(vec3(.016,.029,.039),vec3(.11,.18,.22),lightLevel);
+  seaColor=mix(seaColor,reflected*(.36+.32*nearHorizon),(.27+.5*nearHorizon)*(.76+.28*ripples));
+  // Thin, soft reflection of the bright layer of sky just above the horizon.
+  // Because it follows the ray, the band stays coherent across separate panes.
+  float skyRibbon=exp(-pow((ray.y-.105)/.105,2.))*(.36+.64*fbm(ray.xz*4.4));
+  vec3 environment=mix(seaColor,reflected,skyMix)+vec3(.20,.24,.25)*skyRibbon*lightLevel;
+  float facing=max(0.,dot(n,v)),fresnel=.18+.72*pow(1.-facing,2.30);
+  vec3 tint=vec3(.83,.94,1.);
+  c=base*(ambient*.45+.035)+environment*tint*fresnel;
+  c+=vec3(.31,.38,.42)*pow(max(0.,dot(ray,uAtmosphere.xyz)),180.)*(1.-cloudCover())*.54*lightLevel;
+ }
+
  // Negative surface emission marks matte earth/shore banks; buildings keep their own materials.
  if(vSurface.y< -1.5)c*=mix(.48,1.,smoothstep(.0,2.3,vWorld.y));
  else if(uKind>3.5&&vSurface.y<-.5)c=base*(ambient+vec3(1.1)*max(0.,dot(n,l))*uDaylight*(1.-uWeather.w*.65));
