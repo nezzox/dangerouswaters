@@ -67,104 +67,186 @@ function buildMatthewDetails(g,quay){
 }
 const craneSteel=[.26,.30,.29],craneHousing=[.54,.41,.26],craneYellow=[.76,.49,.20],
  craneWalk=[.19,.23,.22],craneTrim=[.47,.45,.37],craneGlass=[.22,.31,.33],craneLamp=[1.,.72,.38];
+const portalPaint=[.65,.27,.15],portalMid=[.53,.22,.13],portalShade=[.40,.19,.139];
 function buildPortalCrane(g,at,base){
- // Local square pyramid tapers to the unchanged slew ring below the pivot at 24 m.
- const towerBottom=base+.51,towerTop=22.05,rise=towerTop-towerBottom;
- const footing=(h,u,v)=>at(u,v,h);
+ // Rail-mounted portal with two bifurcated steel trunks, a tubular slewing
+ // column and a rotating upperworks. Mooring and unloading still use the
+ // same mast position; this entirely replaces the earlier scaffold tower.
  function block(u,v,h,w,d,thickness,color,rough=.7,emit=0){
   const ring=y=>[at(u-w/2,v-d/2,y),at(u-w/2,v+d/2,y),at(u+w/2,v+d/2,y),at(u+w/2,v-d/2,y)];
   const low=ring(h),high=ring(h+thickness);
   g.quad(...high,color,rough,emit);g.quad(low[3],low[2],low[1],low[0],color,rough,emit);
   for(let i=0;i<4;i++){const j=(i+1)%4;g.quad(low[i],low[j],high[j],high[i],color,rough,emit);}
  }
- block(0,0,base,6.18,6.18,.54,concrete,.95);
- block(0,0,base+.5,5.6,5.6,.17,craneTrim);
- const width=h=>2.58-1.11*(h-towerBottom)/rise,taper=h=>width(h);
- const leg=(x,z,h)=>footing(h,x*taper(h),z*taper(h));
- for(const side of [-1,1])for(const end of [-1,1]){
-  g.tube(leg(side,end,towerBottom),leg(side,end,towerTop),.212,craneSteel,4);
-  block(side*2.52,end*2.52,towerBottom,.76,.76,.27,craneHousing);
-  for(const off of [-.24,.24])g.tube(at(side*2.52+off,end*2.52,towerBottom+.25),at(side*2.52+off,end*2.52,towerBottom+.39),.057,steel,6);
- }
- for(let h=towerBottom+.28;h<towerTop;h+=3.72){
-  const hi=Math.min(towerTop,h+3.72),z=width(h);
-  for(const side of [-1,1]){
-   g.tube(leg(side,-1,h),leg(side,1,h),.109,craneSteel,5);
-   g.tube(leg(-1,side,h),leg(1,side,h),.109,craneSteel,5);
-   g.tube(leg(side,-1,h),leg(side,1,hi),.087,craneSteel,5);
-   g.tube(leg(-1,side,hi),leg(1,side,h),.087,craneSteel,5);
-   g.tube(leg(side,1,h),leg(side,-1,hi),.066,craneTrim,4);
-   g.tube(leg(-1,side,h),leg(1,side,hi),.066,craneTrim,4);
-   block(side*z,side*z,h,.33,.31,.27,craneTrim);
+ function shell(h0,h1,r0,r1,steelwork){
+  const n=20;
+  const point=(i,r,z)=>{const a=i*Math.PI*2/n;return at(Math.cos(a)*r,Math.sin(a)*r,z);};
+  for(let i=0;i<n;i++){
+   const k=i+1,c=steelwork[i%steelwork.length];
+   g.quad(point(i,r0,h0),point(i,r1,h1),point(k,r1,h1),point(k,r0,h0),c,.81);
   }
  }
- // Maintenance stairs, platforms, safety rails, gearbox and lamps are physically attached.
- for(const h of [base+5.25,base+10.67,21.76]){
-  const w=Math.min(2.44,width(h)+.46);
-  block(0,0,h,w*2,w*2,.18,craneWalk);
-  for(const side of [-1,1]){
-   g.tube(at(-w,h===21.76?side*(w+.07):side*w,h+.95),at(w,side*w,h+.95),.047,craneYellow,6);
-   for(const u of [-w,0,w])g.tube(at(u,side*w,h+.12),at(u,side*w,h+.95),.048,craneSteel,6);
+ for(const v of [-2.42,2.42]){
+  block(0,v,base,7.89,1.08,.14,concrete,.95);
+  for(const z of [-.40,.40])block(0,v+z,base+.14,7.9,.096,.06,craneTrim,.77);
+  for(const u of [-2.64,2.64]){
+   block(u,v,base+.28,2.04,1.18,.66,portalShade);
+   for(const du of [-.68,.67])for(const side of [-1,1]){
+    g.tube(at(u+du,v+side*.37,base+.43),at(u+du,v+side*.63,base+.43),.263,craneWalk,10);
+    g.tube(at(u+du,v+side*.59,base+.43),at(u+du,v+side*.69,base+.43),.127,craneTrim,10);
+   }
+   // Fabricated tapered box arms. Four fork feet support one cylindrical column.
+   const wide=[[u-.60,v-.46],[u-.60,v+.46],[u+.60,v+.46],[u+.60,v-.46]];
+   const top=[[u*.23-.47,v*.29-.40],[u*.23-.47,v*.29+.40],[u*.23+.47,v*.29+.40],[u*.23+.47,v*.29-.40]];
+   for(let i=0;i<4;i++){
+    const j=(i+1)%4,left=wide[i],right=wide[j],l=top[i],r=top[j];
+    g.quad(at(...left,base+.82),at(...right,base+.82),at(...r,base+5.88),at(...l,base+5.88),i%2?portalPaint:portalMid,.78);
+    g.tube(at(...right,base+.87),at(...r,base+5.82),.064,portalShade,6);
+   }
+   block(u,v-.62,base+.76,.67,.34,.33,craneWalk);
+   for(let i=0;i<4;i++)block(u-.267+i*.164,v-.802,base+.808,.083,.026,.188,i%2?craneWalk:craneYellow);
   }
+  block(0,v*.59,base+2.55,4.4,.51,.51,portalMid);
  }
- for(const u of [-.48,.48])g.tube(at(u,2.38,towerBottom),at(u,1.98,21.95),.043,craneTrim,6);
- for(let h=towerBottom+.13;h<21.95;h+=.40){
-  const v=2.38-.40*(h-towerBottom)/(21.95-towerBottom);
-  g.tube(at(-.48,v,h),at(.48,v,h),.048,craneTrim,6);
+ shell(base+4.93,base+6.20,1.84,1.88,[portalPaint,portalPaint,portalMid,portalPaint]);
+ shell(base+6.18,base+11.57,1.88,1.24,[portalPaint,portalMid,portalPaint,portalPaint]);
+ shell(base+11.57,22.58,1.24,1.27,[portalPaint,portalPaint,portalMid,portalPaint,portalMid]);
+ for(const [h,r] of [[base+5.41,1.92],[base+6.18,1.93],[base+9.28,1.53],[base+11.55,1.32],[21.60,1.31]]){
+  shell(h,h+.083,r,r,[portalShade]);
  }
- block(0,0,22.03,5.20,4.7,.35,craneWalk);
- block(0,0,22.40,3.8,3.17,1.24,craneHousing);
- block(0,0,23.59,2.82,2.82,.38,craneSteel);
- const center=at(0,0,23.62);g.tube(center,at(0,0,24),1.19,craneTrim,16);
+ // External access ladder, safety cage, maintenance platform and bolted slew ring.
+ for(const u of [-.35,.35])g.tube(at(u,1.85,base+5.25),at(u,1.81,22.41),.055,craneSteel,6);
+ for(let h=base+5.35;h<22.25;h+=.40)g.tube(at(-.35,1.92,h),at(.35,1.92,h),.043,craneTrim,6);
+ const cagePt=(i,h)=>{const a=i*Math.PI/6;return at(Math.cos(a)*.487,1.9+Math.sin(a)*.42,h);};
+ for(let h=base+7.13;h<22.01;h+=2.06)for(let i=0;i<6;i++)g.tube(cagePt(i,h),cagePt(i+1,h),.030,craneTrim,5);
+ for(const i of [1,3,5])g.tube(cagePt(i,base+7.13),cagePt(i,22.51),.031,craneSteel,5);
+ block(0,0,22.28,3.98,3.70,.22,craneWalk);
  for(const side of [-1,1]){
-  block(side*2.20,-2.16,22.02,.58,.35,.27,craneWalk);
-  block(side*2.20,-2.35,22.06,.49,.046,.16,craneLamp,.42,1.03);
-  for(let u=-1.35;u<1.38;u+=.25)block(u,-1.62,22.68,.089,.056,.61,craneWalk);
+  g.tube(at(-1.92,side*1.79,23.43),at(1.92,side*1.79,23.43),.049,craneYellow,7);
+  for(const u of [-1.89,-.62,.62,1.89])g.tube(at(u,side*1.79,22.5),at(u,side*1.79,23.43),.041,craneSteel,6);
+  block(side*1.51,-1.62,22.27,.53,.31,.31,craneWalk);
+  block(side*1.51,-1.80,22.31,.45,.048,.17,craneLamp,.42,.76);
  }
+ g.tube(at(0,0,22.51),at(0,0,23.31),1.43,portalPaint,24);
+ g.tube(at(0,0,23.30),at(0,0,23.99),1.55,craneSteel,24);
+ for(let i=0;i<18;i++){
+  const a=i*Math.PI/9,u=Math.cos(a)*1.47,v=Math.sin(a)*1.47;
+  g.tube(at(u,v,23.94),at(u,v,24.045),.065,craneTrim,6);
+ }
+}
+const hoistWire=[.115,.124,.108],oxide=[.43,.22,.14],fadedOrange=[.73,.29,.16],
+ headDark=[.23,.29,.28],galvanized=[.50,.50,.44],safetyYellow=[.76,.59,.22];
+export const PORT_CRANE_STAY={height:10.28,halfWidth:.68};
+export const PORT_CRANE_SHEAVE_HEIGHT=12.30;
+export const PORT_CRANE_AUX_SHEAVE=[2.19,9.43,-.60];
+export function buildPortCraneHead(){
+ const g=geometry(),{height,halfWidth}=PORT_CRANE_STAY;
+ // The pivoting deck, cab, winch and counterweight are built at real metre scale.
+ g.box(-.61,.14,0,4.52,.40,3.8,headDark,.75);
+ g.box(-2.87,.81,0,.81,.97,2.24,oxide,.79);
+ g.box(-3.43,.88,0,.27,1.10,2.43,fadedOrange,.82);
+ g.box(-3.63,.93,0,.21,1.19,2.54,craneHousing,.88);
+ for(const side of [-1,1]){
+  g.box(-2.27,1.17,side*.79,1.90,1.65,1.16,fadedOrange,.78);
+  for(let i=0;i<8;i++)g.box(-2.89+i*.20,1.47,side*1.384,.084,.53,.064,oxide,.77);
+  g.tube([-2.36,.34,side*1.71],[.96,.34,side*1.71],.056,craneTrim,6);
+  g.tube([-2.34,1.29,side*1.84],[1.44,1.29,side*1.84],.048,safetyYellow,6);
+  g.tube([-2.34,.83,side*1.84],[1.44,.83,side*1.84],.038,craneTrim,6);
+  for(const x of [-2.32,-1.47,-.5,.51,1.45]){
+   g.tube([x,.32,side*1.84],[x,1.29,side*1.84],.046,headDark,6);
+  }
+  g.tube([-1.96,.47,side*1.31],[0,height,side*halfWidth],.173,fadedOrange,6);
+  g.tube([.49,.62,side*.71],[0,height,side*halfWidth],.138,craneSteel,6);
+  g.tube([-1.07,5.92,side*.98],[.19,5.92,side*.70],.111,galvanized,6);
+  g.tube([-1.45,3.41,side*1.10],[.28,3.41,side*.71],.108,fadedOrange,6);
+  g.tube([.12,.52,side*.97],[.12,.52,side*.45],.160,galvanized,10);
+  g.tube([.12,1.18,side*.98],[.12,1.18,side*.45],.122,oxide,8);
+  g.tube([0,height,side*(halfWidth-.05)],[0,height,side*(halfWidth+.05)],.127,galvanized,8);
+  for(const z of [.53,.85])g.tube([-.57,.40,side*z],[-.57,.50,side*z],.077,galvanized,7);
+ }
+ g.tube([0,height,-.76],[0,height,.76],.136,headDark,10);
+ g.tube([-.6,2.29,-1.08],[-.6,2.29,1.08],.105,craneSteel,8);
+ g.tube([-.79,6.36,-.87],[-.79,6.36,.87],.104,craneSteel,6);
+ g.tube([-.41,8.52,-.72],[-.41,8.52,.72],.104,craneSteel,6);
+ g.tube([-.80,1.12,-.78],[-.80,1.12,.78],.429,headDark,16);
+ for(const side of [-1,1]){
+  g.tube([-.80,1.12,side*.68],[-.80,1.12,side*.78],.49,oxide,16);
+  g.tube([-.80,1.12,side*.13],[-.80,1.12,side*.68],.405,hoistWire,16);
+  for(let i=0;i<6;i++)g.tube([-.8,1.12,side*(.21+.068*i)],[-.8,1.12,side*(.235+.068*i)],.412,galvanized,14);
+ }
+ // Offset glazed cab, housings below dark watertight reveal, roof lamp and sill.
+ g.box(.46,.79,1.179,1.49,.91,1.18,fadedOrange,.74);
+ g.box(.47,1.56,1.18,1.48,.67,1.15,headDark,.62);
+ g.box(1.217,1.55,1.18,.034,.60,1.05,craneGlass,.117);
+ g.box(.46,1.54,1.774,1.39,.60,.033,craneGlass,.117);
+ g.box(-.278,1.53,1.18,.033,.58,1.03,craneGlass,.125);
+ for(const z of [.681,1.18,1.674])g.box(1.245,1.55,z,.039,.65,.044,craneTrim,.69);
+ for(const x of [-.21,.34,.92,1.18])g.box(x,1.55,1.799,.041,.65,.052,craneTrim,.69);
+ g.box(.465,1.943,1.179,1.71,.19,1.39,fadedOrange,.69);
+ g.box(.48,1.159,1.17,1.54,.085,1.20,craneTrim,.72);
+ g.box(1.29,1.999,1.50,.21,.20,.35,headDark,.64);
+ g.box(1.402,1.999,1.50,.022,.13,.28,craneLamp,.4,1.1);
+ g.box(.55,.35,-1.37,.63,.24,.68,craneHousing,.72);
+ g.box(.55,.44,-1.67,.29,.23,.23,craneLamp,.48,.72);
+ // Wear strips at lower ledges and an alternating caution strip under the side service cover.
+ for(let i=0;i<10;i++){
+  const x=-2.77+i*.18;
+  g.box(x,.45,1.334,.087,.078,.025,i%2?safetyYellow:hoistWire,.82);
+ }
+ return g.array();
 }
 export function buildPortBoom(){
  const g=geometry();
- // Existing transformed +X boom axis ends at (3,1.10,0). Keep the hoist
- // target and animated rope geometry unchanged as the crane slews.
- const chords=x=>{const t=x/3;return {height:1.04+t*.06,half:1.17*(1-t)+.115,z:.69*(1-t)+.19};};
+ // The new open lattice rises to a higher visual sheave. The hook remains
+ // at exactly the old X/Z and follows the old hoist motion below it.
+ const chords=x=>{const t=x/3;return {height:.37+t*(PORT_CRANE_SHEAVE_HEIGHT-.37),half:(1-t)**.68*1.10+.12,z:.64*(1-t)+.21};};
  const p=(x,top,side)=>{const a=chords(x);return [x,a.height+top*a.half,side*a.z];};
- for(const direction of [-1,1])for(const side of [-1,1])
-  g.tube(p(-.05,direction,side),p(3,direction,side),.093,craneYellow,6);
- for(let i=0;i<10;i++){
-  const a=i*.30,b=a+.30;
+ for(const direction of [-1,1])for(const side of [-1,1]){
+  g.tube(p(0,direction,side),p(3,direction,side),.116,fadedOrange,6);
+  g.tube(p(1.79,direction,side),p(2.07,direction,side),.121,oxide,6);
+  g.tube(p(2.66,direction,side),p(2.88,direction,side),.123,safetyYellow,6);
+ }
+ for(let i=0;i<9;i++){
+  const a=i/3,b=(i+1)/3;
   for(const side of [-1,1]){
-   g.tube(p(a,-1,side),p(a,1,side),.055,craneSteel,4);
-   g.tube(p(a,i%2?1:-1,side),p(b,i%2?-1:1,side),.059,craneYellow,5);
-   for(const up of [-1,1]){
-    g.tube(p(a,up,-1),p(a,up,1),.053,craneSteel,5);
-    if(i%2===0)g.tube(p(a,up,side),p(b,up,-side),.037,craneYellow,5);
-   }
+   g.tube(p(a,-1,side),p(a,1,side),.047,craneSteel,5);
+   g.tube(p(a,i%2?1:-1,side),p(b,i%2?-1:1,side),.073,craneHousing,6);
+   // Lantern-like connector plates at the actual ends of the compression crossmembers.
+   const [x,y,z]=p(a,i%2?1:-1,side);
+   g.box(x,y,z,.041,.15,.12,oxide,.85);
+   if(i%2===0)g.tube(p(a,1,side),p(b,1,-side),.035,craneSteel,5);
   }
+  for(const up of [-1,1])g.tube(p(a,up,-1),p(a,up,1),.072,fadedOrange,6);
  }
- // Base casemate, counterweight, oily drums, glazed operator cab and boom light.
- g.box(-.154,.27,0,.30,.79,1.60,craneHousing,.68);
- g.box(-.27,.20,0,.18,.84,1.81,craneSteel,.61);
- g.box(-.45,.32,0,.18,.72,1.12,craneHousing,.66);
- g.tube([.19,.95,-.75],[.19,.95,.75],.32,craneSteel,14);
+ const {height,halfWidth}=PORT_CRANE_STAY;
  for(const side of [-1,1]){
-  g.tube([.19,.95,side*.56],[.19,.95,side*.65],.368,craneTrim,16);
-  g.tube([.19,.95,side*.62],[.19,.95,side*.69],.248,craneHousing,14);
+  const anchor=[0,height,side*halfWidth],bind=p(2.80,1,side);
+  g.tube(anchor,bind,.048,hoistWire,6);
+  g.tube(anchor,p(2.43,1,side),.027,hoistWire,5);
+  g.tube(bind,[bind[0]+.03,bind[1]-.14,bind[2]],.090,oxide,7);
+  g.tube([.015,1.80,side*.30],[2.958,PORT_CRANE_SHEAVE_HEIGHT+.246,side*.10],.024,hoistWire,5);
  }
- g.box(.15,-.065,.89,.34,.15,1.06,craneWalk,.75);
- g.box(.11,.44,.94,.29,.89,.87,craneHousing,.62);
- g.box(.243,.59,.94,.044,.46,.74,craneGlass,.13);
- g.box(.12,.59,1.379,.24,.46,.039,craneGlass,.13);
- g.box(.13,.945,.94,.36,.15,.97,craneYellow,.61);
- g.box(.28,.92,.59,.07,.17,.24,craneWalk,.65);
- g.box(.321,.91,.59,.029,.10,.17,craneLamp,.44,1.09);
- for(const x of [.01,.11,.21]){
-  g.tube([x,.11,1.39],[x,.60,1.39],.035,craneSteel,6);
- }
- g.tube([.004,.26,1.41],[.26,.26,1.41],.035,craneYellow,6);
- g.tube([.004,.59,1.41],[.26,.59,1.41],.035,craneYellow,6);
- // A dimensioned sheave straddles the original tip line.
- g.tube([3,1.1,-.28],[3,1.1,.28],.177,craneSteel,14);
- g.tube([3,1.1,-.205],[3,1.1,.205],.117,craneTrim,14);
+ g.tube([3,PORT_CRANE_SHEAVE_HEIGHT,-.28],[3,PORT_CRANE_SHEAVE_HEIGHT,.28],.182,headDark,16);
+ g.tube([3,PORT_CRANE_SHEAVE_HEIGHT,-.205],[3,PORT_CRANE_SHEAVE_HEIGHT,.205],.112,galvanized,14);
+ g.box(2.902,PORT_CRANE_SHEAVE_HEIGHT+.188,0,.13,.095,.46,oxide,.73);
+ // Small parking hook on its own outboard pulley. Decorative only.
+ const [x,y,z]=PORT_CRANE_AUX_SHEAVE;
+ g.tube([x,y,.04],[x,y,z],.085,craneSteel,7);
+ g.tube([x,y,z+.065],[x,y,z-.07],.133,oxide,12);
+ g.tube([x-.05,y-.14,z+.08],[x,y,z-.05],.039,craneSteel,6);
+ return g.array();
+}
+export function buildPortCraneHook(){
+ const g=geometry();
+ // Headache block is fitted below the existing tip cable and above the load.
+ const joint=[0,1.10,0];
+ g.tube([0,.98,0],joint,.057,galvanized,10);
+ for(const x of [-.109,.109])g.box(x,.85,0,.087,.27,.25,fadedOrange,.78);
+ g.tube([-.144,.84,0],[.144,.84,0],.112,hoistWire,12);
+ g.tube([0,.72,0],[0,.58,0],.048,galvanized,10);
+ const hook=[[0,.60,0],[0,.48,0],[.05,.403,0],[.152,.376,0],[.233,.431,0],[.251,.507,0]];
+ for(let i=1;i<hook.length;i++)g.tube(hook[i-1],hook[i],.040,oxide,9);
+ g.tube([.016,.53,0],[.220,.485,0],.021,galvanized,8);
  return g.array();
 }
 // A small break spot and a striped windsock give the Dutch Harbor waterfront some character.

@@ -1,4 +1,4 @@
-# Dangerous Waters: Dutch Harbor, grafikprov 02
+# Dangerous Waters: Dutch Harbor, grafikprov 03
 
 Det här är en separat sidoversion. Den använder en egen sparfil i webbläsaren och ansluter inte till spelets multiplayer. Inget har distribuerats till den ordinarie speladressen.
 
@@ -6,6 +6,6 @@ Det här är en separat sidoversion. Den använder en egen sparfil i webbläsare
 - Packa upp ZIP-filen.
 - Windows: dubbelklicka på `start-preview.cmd` (Python 3 behövs).
 - Linux/macOS: kör `python3 -m http.server 8795 --bind 127.0.0.1` i den uppackade mappen.
-- Öppna http://127.0.0.1:8795/graphics-review.html i Chrome. Välj Hamn, Kajkant, På däck, Snö & is eller Regn & storm. Växla mellan Nordvind och Icebound via båtlänken. Det är spelets WebGL-renderare med förinställda väder för granskning, inte liveväder. Via länken Spela sidoversionen går det att spela på vanligt sätt i ett eget lokalt testspel.
+- Öppna http://127.0.0.1:8795/graphics-review.html i Chrome. Välj Hamn, Kajkranar, Kajkant, På däck, Båtkran i arbete, Snö & is eller Regn & storm. I Båtkran i arbete kan du pausa och dra reglaget för att granska olika faser av samma lyft. Växla mellan Nordvind och Icebound via båtlänken. Det är spelets WebGL-renderare med förinställda väder för granskning, inte liveväder. Via länken Spela sidoversionen går det att spela på vanligt sätt i ett eget lokalt testspel.
 
-Blender-källorna finns i GitHub-grenens `scripts/art` och `art/dutch-harbor`. Grafikprov 02 förfinar arbetskajen i Dutch Harbor, Nordvind, Icebounds överbyggnad och den gemensamma animerade besättningen. Resten av flottan och de övriga hamnarna är inte ombyggda. Vattnets utseende, nederbörd och ytis är visuella ändringar. Vågornas höjd och påverkan, geografi och kollisionsregler är oförändrade.
+Blender-källorna finns i GitHub-grenens `scripts/art` och `art/dutch-harbor`. Grafikprov 03 bygger vidare på Nordvind, ger Icebound en ny styrhytt, förfinar den gemensamma animerade besättningen och modellerar om de stora kranarna i Dutch Harbor efter bildreferensen. Båtarnas gemensamma kranmodell har en stel huvudbom, vridbara leder, teleskopsektioner och synliga kolvar. Ingen ändring i lyftets tider, krabbtinans bana, vågornas höjd eller kollisionsregler. Alla båtskrov och övriga hamnar är inte ommodellerade.

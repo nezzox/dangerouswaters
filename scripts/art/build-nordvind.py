@@ -246,6 +246,43 @@ box("Diesel uptake",(.3,6.42,-1.5),(.65,1.51,.64),6,.09)
 tube("Soot-blackened exhaust cap",(.3,7.15,-1.5),(.3,7.32,-1.5),.22,5,12)
 for side in [-1,1]:
     tube("Transom cleat",(-11.45,2.1,1.8*side),(-10.91,2.1,1.8*side),.08,6)
+# Foredeck is separate from the crab-working area. Seat each item in a
+# welded foundation and link the existing winch area to the bow hawse.
+for side in [-1,1]:
+    def hawse(x,y,d=0):
+        return (x,y,side*(width(x)+d))
+    tube("Hawse ring outer collar",hawse(9.26,1.44,.004),hawse(9.26,1.44,.058),.245,6,16)
+    tube("Dark hawse throat",hawse(9.26,1.44,.054),hawse(9.26,1.44,.071),.151,5,16)
+    # Anchor shaft, crown and visible triangular flukes follow the hull, rather
+    # than hanging below an unseen mount.
+    a=hawse(9.15,1.50,.071); b=hawse(8.86,.89,.075)
+    tube("Bower anchor shank",a,b,.069,6,9)
+    tube("Anchor crown",hawse(9.18,.88,.087),hawse(8.54,.87,.084),.078,6,10)
+    for k in [-1,1]:
+        low=hawse(8.87+k*.31,.88,.086)
+        end=hawse(8.87+k*.44,1.13,.105)
+        tube("Anchor fluke",low,end,.069,6,8)
+        pts=[hawse(8.87+k*.14,1.02,.089),end,hawse(8.87+k*.43,.874,.090)]
+        panel("Anchor fluke blade",pts,15)
+    for x in [7.6,8.35,9.1]:
+        box("Welded forepeak deck reinforcement",(x,1.726,side*1.6),(.07,.032,.58),8)
+    box("Watertight chain pipe foundation",(9.39,1.764,side*.73),(.73,.126,.61),6,.046)
+    tube("Chain pipe", (9.40,1.81,side*.72),(9.44,2.01,side*.72),.16,6,12)
+    tube("Chain pipe mouth", (9.44,2.00,side*.72),(9.44,2.025,side*.72),.12,5,12)
+    for i in range(5):
+        h=2.025+.021*i
+        tube("Anchor chain visible above pipe", (9.43+i*.09,h,side*.71),
+             (9.51+i*.09,h,side*.67),.038,17,7)
+# Antenna rail bases are fastened to a wide roof flange; a secondary horn and
+# reference placard break up the solid cabin face without blocking windows.
+box("Horn pair mounting shoe",(5.88,6.11,.78),(.34,.12,.43),8,.026)
+for z in [.66,.90]:
+    tube("Sound signal horn",(5.80,6.23,z),(6.13,6.27,z),.087,6,12)
+    tube("Dark horn throat",(6.12,6.27,z),(6.14,6.27,z),.066,5,12)
+for side in [-1,1]:
+    tube("Wheelhouse storm grip",(4.98,3.54,side*2.675),(5.5,3.54,side*2.675),.028,6)
+    for x in [5.0,5.48]:
+        tube("Storm grip mounting foot",(x,3.54,side*2.628),(x,3.54,side*2.683),.036,6)
 # Name painted across the true transom: Blender's bundled Bfont is baked to triangles.
 def lettering(name,location,scale,matrix,mat):
     text=bpy.data.curves.new(name+" metal lettering","FONT")
@@ -299,8 +336,54 @@ export_mesh(Path("nordvind-blender-data.mjs"))
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
 
-# Icebound's bridge roof is 4.3 + 1.12*1.11 + .23 = 5.7732 model metres.
+# Icebound's bridge keeps the existing shared footprint and all mount
+# coordinates used by the game. Unlike the low Nordvind cabin, its tall
+# bridge has a deep visor, a charcoal window belt and winter catwalk.
 roof=5.7732
+floor=ring(.23,6.65,2.62,.43,1.78)
+sill=ring(.38,6.47,2.62,.46,4.30)
+head=ring(.64,6.205,2.68,.55,roof-.23)
+edge=ring(.37,6.505,2.91,.64,roof)
+for i in range(8):
+    j=(i+1)%8
+    if i!=7:
+        panel("Welded wheelhouse lower steel",[floor[i],sill[i],sill[j],floor[j]],3)
+    panel("Charcoal glazing belt",[sill[i],head[i],head[j],sill[j]],17)
+    panel("Heavy weather-shedding visor",[head[i],edge[i],edge[j],head[j]],8)
+panel("Icebound roof slab",list(reversed(edge)),14)
+# Aft bulkhead is divided by the existing door opening at z=1.65.
+for low,high in [(-2.31,1.095),(2.21,2.31)]:
+    box("Aft bulkhead with open door recess",(.245,3.035,(low+high)*.5),(.05,2.52,high-low),3,.012)
+box("Aft header",(.291,4.14,1.65),(.14,.41,1.11),3,.020)
+for i,count in [(1,4),(3,5),(5,4),(7,4),(0,1),(2,1),(4,1),(6,1)]:
+    j=(i+1)%8
+    direction=Vector(sill[j])-Vector(sill[i])
+    normal=Vector((direction.z,0,-direction.x)).normalized()
+    def pp(u,v,depth):
+        lo=Vector(sill[i]).lerp(Vector(sill[j]),u)
+        hi=Vector(head[i]).lerp(Vector(head[j]),u)
+        return tuple(lo.lerp(hi,v)+normal*depth)
+    for k in range(count):
+        u=(k+.055)/count; w=(k+.945)/count
+        pts=[pp(u,.11,.027),pp(u,.85,.027),pp(w,.85,.027),pp(w,.11,.027)]
+        panel("Heated marine bridge glass",pts,4)
+        path("Glazing weather gasket",pts+[pts[0]],.043,5,7)
+        tube("Glazing spray brow",pp(u-.006,.90,.09),pp(w+.006,.90,.09),.033,8)
+        tube("Glass heater lead",pp(u+.015,.14,.037),pp(w-.014,.14,.037),.011,18,5)
+        if i==3:
+            tube("Heavy front windshield wiper",pp((u+w)*.5,.20,.062),pp(w-.017,.60,.061),.018,5)
+for side in [-1,1]:
+    # Separate lower structure from the glass belt visibly at a distance.
+    tube("Wheelhouse stiffening ledge",(.72,4.19,side*2.64),(5.97,4.19,side*2.64),.052,8)
+    for x in [1.32,2.11,4.8,5.62]:
+        tube("Aperture drip guard",(x-.27,2.79,side*2.657),(x+.27,2.79,side*2.657),.021,8)
+        box("Painted steel access inspection plate",(x,2.57,side*2.626),(.48,.38,.034),8,.030)
+        for dx in [-.16,.16]:
+            tube("Inspection fastener",(x+dx,2.51,side*2.63),(x+dx,2.51,side*2.653),.024,6,6)
+    lettering("ICEBOUND",(3.42,3.27,side*2.654),.52,((side,0,0),(0,0,-side),(0,1,0)),17)
+    tube("Protected grounding cable",(.75,2.17,side*2.654),(5.5,2.17,side*2.654),.035,17)
+    for x in [1.0,2.8,5.3]:
+        box("Cable guide bracket",(x,2.17,side*2.666),(.073,.128,.057),6,.01)
 def q(x,y,z): return (x,roof+y,z)
 # Heated orange utility lockers are low and outboard, clear of the original
 # antenna stays (centre roof) and twin exhaust outlets (aft).

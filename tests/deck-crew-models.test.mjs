@@ -28,3 +28,15 @@ test('roles have different workwear and do not mutate a shared mesh',()=>{
  const old=original.torso[0];original.torso[0]=42;
  assert.equal(buildCrewParts(0).torso[0],old);
 });
+
+test('head profiles distinguish three people even with material color removed',()=>{
+ const heads=[0,1,2].map(role=>buildCrewParts(role).head);
+ const coordinates=head=>[...head].filter((_,i)=>i%11<3);
+ for(let i=0;i<3;i++){
+  const [neck,hat]=bounds(heads[i],1);
+  assert.ok(neck<1.46&&hat>1.74&&hat<1.84);
+  for(let j=0;j<i;j++)assert.notDeepEqual(coordinates(heads[i]),coordinates(heads[j]));
+ }
+ const shoulder=buildCrewParts().arm;
+ assert.ok(bounds(shoulder,1)[1]>.075,'rounded shoulder needs to stay under the torso in motion');
+});

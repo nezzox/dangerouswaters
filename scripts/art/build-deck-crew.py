@@ -12,7 +12,7 @@ import bmesh
 
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
-parts={k:[] for k in ("torso","head","arm","forearm","thigh","shin")}
+parts={k:[] for k in ("torso","head0","head1","head2","arm","forearm","thigh","shin")}
 material_names=["Oilskin shell","Weathered oilskin","Bib trousers","Rubber","Reflective tape","Skin","Warm skin","Facial darks","Headwear","Reflective light","Seams"]
 palette=[(.71,.34,.085),(.53,.235,.06),(.29,.25,.135),(.111,.139,.118),(.73,.76,.53),(.67,.46,.34),(.57,.35,.27),(.123,.09,.062),(.74,.59,.22),(.64,.64,.59),(.26,.205,.135)]
 materials=[]
@@ -54,39 +54,66 @@ def strip(part,name,x,y,z,half_w,half_h,material):
     Loft(part,name,[(y-half_h,x,z,.012,half_w),(y+half_h,x,z,.013,half_w)],material,8)
 
 # Fitted weatherproof parka over split waterproof bib, with shaped shoulder caps.
-Loft("torso","Oilskin parka with waist and shoulder taper",[(.77,.013,0,.142,.248),(.84,.018,0,.175,.260),(.94,.014,0,.171,.245),(1.04,.028,0,.183,.235),(1.17,.012,0,.192,.250),(1.27,-.002,0,.183,.278),(1.34,-.009,0,.143,.274),(1.42,-.017,0,.103,.188),(1.469,.005,0,.091,.102)],0,16,.028)
+Loft("torso","Oilskin parka with waist and shoulder taper",[(.77,.013,0,.142,.248),(.84,.018,0,.175,.260),(.94,.016,0,.153,.232),(1.04,.020,0,.162,.232),(1.17,.013,0,.173,.250),(1.27,-.002,0,.178,.277),(1.34,-.009,0,.153,.287),(1.42,-.017,0,.103,.188),(1.469,.005,0,.091,.102)],0,16,.028)
 Loft("torso","High bib waistband",[(.735,-.017,0,.141,.227),(.82,-.008,0,.163,.248),(.873,-.01,0,.158,.230)],2,14,.034)
 Loft("torso","Raised storm collar",[(1.36,-.007,0,.104,.116),(1.457,-.012,0,.106,.114),(1.484,.025,0,.088,.101)],1,14)
-strip("torso","Center weatherproof zip",.182,1.085,0,.012,.22,10)
+Loft("torso","Weatherproof zipper flap",[(.852,.177,0,.009,.018),(.950,.169,0,.009,.018),(1.054,.182,0,.009,.018),(1.174,.187,0,.009,.018),(1.277,.174,0,.009,.018),(1.366,.143,0,.009,.020)],10,8)
+strip("torso","Zipper pull",.148,1.351,0,.006,.019,9)
 for side in [-1,1]:
-    strip("torso","Reflective chest identification",.174,1.235,side*.125,.059,.022,4)
-    strip("torso","Pocket flap",.161,1.004,side*.13,.066,.028,1)
-    oval("torso","Storm hood folded across the shoulder blades",(-.124,1.338,side*.105),(.081,.095,.102),1)
+    strip("torso","Stitched fabric chest patch",.150,1.235,side*.114,.049,.015,4)
+    strip("torso","Welded slanted pocket flap",.149,1.006,side*.128,.058,.013,1)
+    oval("torso","Storm hood folded across the shoulder blades",(-.133,1.358,side*.099),(.058,.078,.115),1)
     strip("torso","Reflecting rear shoulder marker",-.169,1.235,side*.14,.060,.019,4)
 
-# Sculpted jaw, muzzle and ear landmarks under a low marine hard hat.
-Loft("head","Neck",[(1.395,.018,0,.055,.064),(1.523,.016,0,.056,.064)],5,12)
-Loft("head","Face with jaw, cheek and temples",[(1.48,.040,0,.048,.050),(1.506,.032,0,.076,.064),(1.551,.022,0,.097,.083),(1.591,.008,0,.094,.084),(1.642,-.001,0,.093,.083),(1.68,-.009,0,.084,.079),(1.716,-.009,0,.047,.046)],5,16)
-oval("head","Nose with natural bridge",(.101,1.572,0),(.027,.030,.023),5,8)
-oval("head","Lips",(.108,1.535,0),(.006,.006,.027),6,8)
-for side in [-1,1]:
-    oval("head","Ear",(-.002,1.574,side*.083),(.021,.026,.014),6,8)
-    oval("head","Eye in shadow",(.091,1.613,side*.040),(.012,.006,.018),7,8)
-    oval("head","Brow",(.091,1.626,side*.041),(.012,.005,.022),7,8)
-    oval("head","Headwear strap",(.017,1.556,side*.077),(.013,.054,.007),3,8)
-Loft("head","Low rounded hard hat shell",[(1.643,.014,0,.118,.100),(1.658,.014,0,.125,.105),(1.680,-.010,0,.108,.103),(1.720,-.020,0,.100,.099),(1.753,-.025,0,.077,.081),(1.779,-.028,0,.043,.045),(1.784,-.028,0,.021,.023)],8,16,.015)
-oval("head","Front rim",(.101,1.65,0),(.092,.014,.099),8)
+# Face parts are tiny at play distance, but the distinct physical silhouettes
+# remain visible. Younger skipper with a cap, bearded deckhand in a watch cap,
+# and broad-featured rigger in a proper helmet.
+for role in range(3):
+    key=f"head{role}"
+    scale=(.96,1.04,1.075)[role]
+    jaw=(.94,1.03,1.12)[role]
+    face=(0,.005,-.004)[role]
+    Loft(key,"Neck",[(1.395,.018,0,.056,.063),(1.523,.016,0,.056,.063)],5,12)
+    Loft(key,"Angular jaw, cheeks, brow and temples",[
+        (1.472,.036+face,0,.045,.045*jaw),(1.489,.022+face,0,.073,.060*jaw),
+        (1.515,.025+face,0,.082,.070*jaw),(1.549,.022+face,0,.089,.079*scale),
+        (1.574,.015+face,0,.083,.086*scale),(1.601,.010+face,0,.086,.084*scale),
+        (1.623,.001+face,0,.092,.084*scale),(1.651,-.005,0,.087,.082*scale),
+        (1.681,-.009,0,.081,.078*scale),(1.714,-.013,0,.047,.040)],5,20)
+    # The nose is angular and attached to the forehead, not a dot on the face.
+    Loft(key,"Nasal bridge and tip",[(1.556,.096+face,0,.014,.021*scale),(1.565,.111+face,0,.021,.022*scale),
+        (1.585,.100+face,0,.018,.014*scale),(1.61,.086+face,0,.013,.012)],5,10)
+    oval(key,"Lips",(.106+face,1.527,0),(.004,.0035,.022*scale),6,8)
+    for side in [-1,1]:
+        oval(key,"Ear",(-.001,1.568,side*.083*scale),(.021,.025,.013),6,8)
+        oval(key,"Shadow in recessed eye socket",(.087+face,1.602,side*.034*scale),(.010,.0037,.013),7,8)
+        oval(key,"Subtle orbital ridge",(.086+face,1.617,side*.034*scale),(.011,.005,.021),5,8)
+    if role==1:
+        Loft(key,"Trimmed beard across chin and jaw",[(1.478,.036,0,.054,.050),(1.500,.030,0,.080,.067),(1.526,.039,0,.073,.070)],7,14,.04)
+        Loft(key,"Rib-knit wool beanie",[(1.634,-.006,0,.099,.098),(1.653,-.007,0,.101,.099),
+            (1.668,-.008,0,.102,.101),(1.724,-.017,0,.095,.087),(1.773,-.025,0,.071,.064),
+            (1.801,-.029,0,.036,.035),(1.804,-.029,0,.016,.018)],8,20,.022)
+        Loft(key,"Rolled knit hem",[(1.642,-.007,0,.104,.104),(1.667,-.008,0,.105,.104),(1.675,-.008,0,.097,.100)],1,20,.027)
+    elif role==0:
+        Loft(key,"Weathered six-panel work cap",[(1.645,.002,0,.099,.092),(1.670,-.005,0,.101,.093),
+            (1.713,-.015,0,.085,.081),(1.753,-.022,0,.058,.059),(1.767,-.024,0,.021,.021)],8,18)
+        Loft(key,"Curved peak",[(1.638,.092,0,.082,.079),(1.640,.091,0,.084,.080),(1.645,.080,0,.080,.082)],8,16)
+    else:
+        Loft(key,"Marine impact helmet",[(1.642,.006,0,.113,.108),(1.664,.006,0,.121,.11),
+            (1.681,-.014,0,.109,.107),(1.720,-.018,0,.097,.101),(1.753,-.023,0,.077,.081),
+            (1.779,-.028,0,.043,.045),(1.784,-.028,0,.021,.023)],8,18)
+        oval(key,"Molded front rim",(.099,1.65,0),(.083,.012,.096),8,12)
 
 # Every limb overlaps the articulated joint a few centimeters.
-Loft("arm","Creased upper sleeve",[(.060,-.002,0,.077,.080),(.013,.001,0,.100,.098),(-.082,.008,0,.092,.090),(-.165,-.005,0,.083,.086),(-.24,.006,0,.073,.075),(-.334,.012,0,.067,.067)],0,12,.052)
-Loft("arm","Upper sleeve reflective band",[(-.074,.008,0,.095,.092),(-.111,.007,0,.092,.092)],4,12)
+Loft("arm","Creased upper sleeve",[(.092,-.008,0,.048,.052),(.064,-.008,0,.085,.088),(.01,.001,0,.098,.101),(-.049,.008,0,.086,.085),(-.112,.002,0,.080,.079),(-.171,-.009,0,.078,.078),(-.238,.004,0,.070,.071),(-.318,.013,0,.063,.065),(-.346,.017,0,.062,.060)],0,14,.05)
+Loft("arm","Upper sleeve reflective band",[(-.142,-.003,0,.082,.083),(-.166,-.007,0,.084,.083)],4,12)
 Loft("forearm","Tapered lower sleeve",[(.042,.011,0,.064,.067),(-.005,.003,0,.075,.075),(-.088,.002,0,.075,.072),(-.164,.012,0,.060,.064),(-.238,.008,0,.052,.054)],0,12,.054)
 Loft("forearm","Sealed workwear cuff",[(-.208,.007,0,.058,.060),(-.263,.007,0,.050,.053)],1,12)
 Loft("forearm","Glove palm and grouped fingers",[(-.229,.011,0,.036,.047),(-.265,.019,0,.044,.055),(-.305,.026,0,.047,.049),(-.346,.035,0,.036,.042),(-.360,.039,0,.022,.031)],3,12)
 oval("forearm","Glove thumb",(.063,-.305,0),(.021,.035,.021),3,8)
 Loft("thigh","Shaped bib-overall leg",[(.120,0,0,.116,.115),(.055,-.005,0,.122,.115),(-.078,.005,0,.111,.109),(-.166,.012,0,.097,.099),(-.269,.012,0,.089,.092),(-.375,.007,0,.076,.078)],2,12,.04)
 Loft("shin","Reinforced knee into gaiter",[(.035,.007,0,.087,.081),(-.045,.011,0,.091,.085),(-.127,.010,0,.078,.079),(-.234,.002,0,.073,.074),(-.311,.005,0,.067,.069)],2,12,.059)
-Loft("shin","Knee panel",[(.018,.061,0,.029,.065),(-.043,.071,0,.030,.068),(-.111,.070,0,.022,.055)],1,10)
+Loft("shin","Knee reinforcement of same bib fabric",[(.018,.058,0,.027,.063),(-.043,.067,0,.029,.065),(-.111,.061,0,.023,.052)],10,10)
 Loft("shin","Molded nonslip boot", [(-.236,-.007,0,.069,.074),(-.308,-.002,0,.077,.083),(-.350,.037,0,.128,.081),(-.401,.048,0,.138,.086)],3,14)
 Loft("shin","Thick boot sole", [(-.397,.050,0,.139,.088),(-.418,.049,0,.137,.089),(-.430,.047,0,.130,.085)],10,14)
 

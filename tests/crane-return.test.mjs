@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import {BOATS,STARTER,boatById} from '../catalog.mjs';
 import {createGame,handlePot,step} from '../simulation.mjs';
 import {beginCraneReturn,craneParkPose,CRANE_RETURN_SECONDS,deckWorkPose,returningCranePose} from '../deck-work.mjs?v=0.18.129';
+import {deckCraneRig} from '../deck-crane-rig.mjs';
 import {createCrew,commandCrew,stepCrew,crewPose} from '../crew.mjs';
-import {articulatedCraneElbow,cranePivotLocal,isDeepwell,workingCraneSide} from '../crane-style.mjs';
+import {hasRotaryCrane,cranePivotLocal,isDeepwell,workingCraneSide} from '../crane-style.mjs';
 import {deckSign,fishingHullProfile,FULL_CIRCLE_CABIN_OUTLINE,isNightglass,isSplitBow,waterOpening} from '../vessel-profile.mjs';
 import {hullWidthAt} from '../fenders.mjs';
 import {deckHardware,potBounds,rackPositions} from '../vessel-style.mjs';
@@ -64,7 +65,7 @@ test('all fishing hulls: release-to-park is continuous, unloaded and clear of ra
    // The mounting joint may touch its own support. Otherwise sample the
    // same jib segments the renderer draws, including the space above racks.
    if(n%4===0){
-    const joints=b.id==='nordvind'?[base,pose.craneTip]:[base,articulatedCraneElbow(base,pose.craneTip,isDeepwell(b)||isNightglass(b)||isSplitBow(b)),pose.craneTip];
+    const joints=[base,deckCraneRig(base,pose.craneTip,hasRotaryCrane(b),isDeepwell(b)||isNightglass(b)||isSplitBow(b)).elbow,pose.craneTip];
     for(let i=1;i<joints.length;i++)for(let j=1;j<=6;j++){
      const point=along(joints[i-1],joints[i],j/6);
      for(const box of outsideMount)if(within(point,box))

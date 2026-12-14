@@ -46,12 +46,12 @@ test('Blender service-apron details include corrugated sheds and proper working 
 });
 
 test('working quay keeps its animated crane tip and adds detailed industrial architecture',async()=>{
- const {buildPortBoom}=await import('../port-scenery.mjs');
+ const {buildPortBoom,PORT_CRANE_SHEAVE_HEIGHT}=await import('../port-scenery.mjs');
  const vertices=buildPortBoom();
  assert(vertices.length>40000,'real lattice, winch, lights and access panels');
  const points=Array.from({length:vertices.length/11},(_,i)=>vertices.subarray(i*11,i*11+11));
  assert(points.every(p=>[...p].every(Number.isFinite)));
- assert(points.some(([x,y,z])=>Math.abs(x-3)<.03&&Math.abs(y-1.10)<.12&&Math.abs(z)<.35),'existing animated cable target lies at the sheave');
+ assert(points.some(([x,y,z])=>Math.abs(x-3)<.03&&Math.abs(y-PORT_CRANE_SHEAVE_HEIGHT)<.12&&Math.abs(z)<.35),'rendered cable starts at the taller sheave');
  const {DUTCH_YARD_LAYOUT}=await import('../dutch-yard-visual.mjs');
  const {dutchYardAssets}=await import('../dutch-yard-assets.mjs');
  for(const id of ['repairShop','boxTruck','forklift']){
@@ -59,4 +59,17 @@ test('working quay keeps its animated crane tip and adds detailed industrial arc
   assert(model?.[2].length>1200,id);
   assert(DUTCH_YARD_LAYOUT.some(([name,u,v])=>name===id&&u>=-50&&u<=50&&v<=33),id+' placed in the visible working yard');
  }
+});
+
+test('crane tower has independent rotating machinery and a hook at the existing cable end',async()=>{
+ const {buildPortCraneHead,buildPortCraneHook,PORT_CRANE_STAY}=await import('../port-scenery.mjs');
+ const head=buildPortCraneHead(),hook=buildPortCraneHook();
+ assert(head.length>30000&&hook.length>2500);
+ assert([head,hook].every(mesh=>mesh.length%33===0&&mesh.every(Number.isFinite)));
+ function at(data,x,y,z,tolerance){
+  for(let i=0;i<data.length;i+=11)if(Math.hypot(data[i]-x,data[i+1]-y,data[i+2]-z)<tolerance)return true;
+  return false;
+ }
+ for(const side of [-1,1])assert(at(head,0,PORT_CRANE_STAY.height,side*PORT_CRANE_STAY.halfWidth,.1),'boom pendants meet the head frame');
+ assert(at(hook,0,1.10,0,.03),'separate hook block reaches the existing cable endpoint');
 });

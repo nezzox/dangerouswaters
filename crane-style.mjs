@@ -26,10 +26,6 @@ export const hasRotaryCrane=design=>design?.hauler==='rotary';
 export const hasTwoHaulerSides=design=>hasDualCranes(design)||hasRotaryCrane(design);
 export const cranePivotLocal=(design,side)=>isSplitBow(design)?SPLIT_BOW.pivot:isLongwake(design)?LONGWAKE_GEAR.pivot:isNightglass(design)?NIGHTGLASS_CRANE.pivot:hasRotaryCrane(design)?[0,5.1,0]:isDeepwell(design)?[-4.18,3.55,1.30]:[workX(design,-1.5),5.1,side*2.1];
 export const craneControlLocal=(design,side)=>isSplitBow(design)?SPLIT_BOW.control:isLongwake(design)?LONGWAKE_GEAR.control:isNightglass(design)?NIGHTGLASS_CRANE.control:hasRotaryCrane(design)?[.85,2.85,1.42]:isDeepwell(design)?[-4.08,2.85,1.91]:[workX(design,-1.7),2.85,side*2.1];
-export function articulatedCraneElbow(base,tip,compact=false){
- const dx=tip[0]-base[0],dz=tip[2]-base[2];
- return [base[0]+dx*.43,Math.max(base[1]+(compact?.86:1.9),tip[1]+(compact?.55:1.35))+Math.hypot(dx,dz)*.08,base[2]+dz*.43];
-}
 // The jib can slew continuously, but its running rigging must not cross the
 // hull to reach water. A buoy outside either bulwark has a clear grapple line.
 export const rotaryBuoySide=(design,starboard)=>Math.abs(starboard)>design.beam*.5+.35?Math.sign(starboard):0;

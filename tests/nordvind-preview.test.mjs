@@ -21,13 +21,21 @@ test('Blender Nordvind preview has finite points, unit normals and preserves the
 test('unconverted boat geometry stays byte-for-byte identical',()=>{
  for(const b of [BOATS[0],BOATS[10],BOATS.at(-1)])assert.deepEqual(geometry.buildVisualVessel(3,b),geometry.buildVessel(3,b));
 });
-test('Icebound adds a separate Blender outfit without moving the original hull or its working fittings',()=>{
+test('Icebound replaces the wheelhouse and preserves its hull and crew work mounts',()=>{
  const design=BOATS.find(b=>b.id==='boat-7-1'),original=geometry.buildVessel(8,design),outfit=geometry.buildVisualVessel(8,design);
- assert.deepEqual(outfit.subarray(0,original.length),original);
+ assert.notDeepEqual(outfit,original);
  assert(outfit.length>original.length+10000);
- for(let i=original.length;i<outfit.length;i+=11){
+ const belowDeck=mesh=>{
+  const vertices=[];
+  for(let i=0;i<mesh.length;i+=33)if([1,12,23].every(k=>mesh[i+k]<1.7))vertices.push(...mesh.subarray(i,i+33));
+  return vertices;
+ };
+ assert.deepEqual(belowDeck(outfit),belowDeck(original));
+ let panes=0;
+ for(let i=0;i<outfit.length;i+=11){
   assert(outfit.subarray(i,i+11).every(Number.isFinite));
   assert(Math.abs(Math.hypot(...outfit.subarray(i+3,i+6))-1)<1e-5);
-  assert(outfit[i]>1.8&&outfit[i]<5.5&&outfit[i+1]>=5.77&&outfit[i+1]<7.1&&Math.abs(outfit[i+2])<2.4);
+  if(outfit[i]>0.25&&outfit[i]<6.5&&outfit[i+1]>4.3&&outfit[i+1]<5.78&&Math.abs(outfit[i+9]-.12)<1e-5)panes++;
  }
+ assert(panes>60,'the cabin must have actual heated marine glazing on all sides');
 });
