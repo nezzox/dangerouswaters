@@ -298,6 +298,23 @@ void main(){if(uReflectionPass>.5&&vWorld.y<.04)discard;
   base*=.81+.25*grit+.14*tufts;
   height=(grit-.5)*.023+(tufts-.5)*.024;rough=.96;
  }else if(uKind>3.1){height=grain*.001;rough=max(.58,rough);base*=.91+grain*.1;}
+ bool crewMaterial=uKind>2.95&&uKind<3.05;
+ bool crewCloth=crewMaterial&&vSurface.y<-.15&&vSurface.y>-.36;
+ bool crewSkin=crewMaterial&&vSurface.y<-.36&&vSurface.y>-.62;
+ if(crewCloth){
+  vec2 threads=uv*vec2(220.,270.);
+  float resolved=1.-smoothstep(.20,.75,length(fwidth(threads)));
+  float weave=sin(threads.x)*sin(threads.y)*resolved;
+  float wear=fbm(uv*vec2(22.,44.));
+  float salt=filteredGrain(uv*vec2(87.,110.));
+  base*=.78+.38*wear+.055*weave+.10*salt;
+  height=(wear-.5)*.0007+weave*.00016;
+  rough=max(.91,rough);
+ }else if(crewSkin){
+  float pores=filteredGrain(uv*142.);
+  base*=.91+pores*.13;
+  height=(pores-.5)*.00022;
+ }
  base=mix(base,vec3(.23,.085,.032),rust);base*=1.-seam*.22;
  bool ship=uKind>.5&&uKind<1.5;
  bool deckPlate=ship&&localN.y>.72&&n.y>.25&&vLocal.y>=1.64&&vLocal.y<2.10;
@@ -321,14 +338,17 @@ void main(){if(uReflectionPass>.5&&vWorld.y<.04)discard;
   wet=max(wet,wetPavement*.92);
   rough=mix(rough,.24,wetPavement*.88);
  }
+ if(crewMaterial)wet*=crewCloth?.10:.20;
  rough=max(.13,rough*(1.-wet*.59));base*=1.-wet*.21;
  // Windward spray freezes into patchy blue glaze; granular rime holds on upward surfaces.
  float glaze=0.;
  if(uVesselIce>.001&&glass<.5&&lowerHull<.5){
   float top=max(0.,n.y),crust=fbm(uv*vec2(1.6,2.4));
   float streaks=noise(uv*vec2(9.,.9)),splash=smoothstep(1.55,2.7,vLocal.y);
-  float exposed=clamp(.65+.25*top+.12*splash,0.,1.);
-  glaze=smoothstep(.57,.74,crust*.59+streaks*.18+uVesselIce*exposed*.86);
+  // Spray is patchy on vertical paint and the working deck; piles and
+  // caprail ice are separate geometry, not a ship-wide coat of white.
+  float exposed=deckPlate?.31:mix(.43,.64,top)*mix(.87,1.,splash);
+  glaze=smoothstep(.59,.83,crust*.71+streaks*.17+uVesselIce*exposed*.73);
   float rime=glaze*smoothstep(.43,.75,crust+top*.26+grain*.14);
   base=mix(base,vec3(.31,.44,.55),glaze*.80);
   base=mix(base,vec3(.69,.78,.85)*(.86+.14*grain),rime*.96);
@@ -355,6 +375,7 @@ void main(){if(uReflectionPass>.5&&vWorld.y<.04)discard;
  }
  if(detail>.5&&(uKind<3.5||(vSurface.y< -2.25&&vSurface.y> -2.5))){vec3 dx=dFdx(vRelative),dy=dFdy(vRelative),r1=cross(dy,n),r2=cross(n,dx);float det=dot(dx,r1);n=normalize(n-sign(det)*(dFdx(height)*r1+dFdy(height)*r2)/max(abs(det),.0001));}
  vec3 l=sunDir(),f0=mix(vec3(.045),base*.5,(1.-painted)*.3);
+ if(crewMaterial)f0=vec3(crewCloth?.022:crewSkin?.032:.041);
  if(deckPlate||steelHardware)f0=mix(f0,vec3(.069,.076,.086),.53*(1.-rust));
  f0=mix(f0,vec3(.024,.031,.041),glaze*.65);
  if(wetPavement>.001)f0=mix(f0,vec3(.056),wetPavement*.8);float shade=shadowAt(vShadow,uShadow),skyVisibility=.75+.25*n.y,contact=1.;
@@ -366,7 +387,7 @@ void main(){if(uReflectionPass>.5&&vWorld.y<.04)discard;
  vec3 reflected=sky(reflect(-v,n));vec3 F=f0+(1.-f0)*pow(1.-max(.01,dot(n,v)),5.);float surfaceSheen=1.+(deckPlate?.28+wet*.38:steelHardware?.22:0.)+wetPavement*.85;
  // Generic hillside structures should stay matte against the terrain rather than reflect as bright slabs.
  float cityFacade=step(3.5,uKind)*step(uKind,4.5)*(1.-step(.03,abs(vSurface.y+.25)));
- c+=reflected*F*(1.-rough*.65)*contact*mix(1.,.08,lowerHull)*surfaceSheen*mix(1.,.20,cityFacade);
+ c+=reflected*F*(1.-rough*.65)*contact*mix(1.,.08,lowerHull)*surfaceSheen*mix(1.,.20,cityFacade)*(crewMaterial?(crewCloth?.10:crewSkin?.19:.25):1.);
  // Patchy clear coat: keep the paint and non-skid underneath, reflect light on top.
  float film=smoothstep(.18,.76,wet)*mix(.44,1.,sheenPatch);
  float coat=deckPlate?film:steelHardware?(.10+film*.56)*(1.-rust)*(1.-smoothstep(.38,.75,vSurface.x)):0.;

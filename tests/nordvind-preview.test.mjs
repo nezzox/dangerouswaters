@@ -19,7 +19,7 @@ test('Blender Nordvind preview has finite points, unit normals and preserves the
  assert(deck>100&&bridge>80);
 });
 test('unconverted boat geometry stays byte-for-byte identical',()=>{
- for(const b of [BOATS[0],BOATS[10],BOATS.at(-1)])assert.deepEqual(geometry.buildVisualVessel(3,b),geometry.buildVessel(3,b));
+ for(const b of [BOATS[0],BOATS[10],BOATS.at(-1)])assert.deepEqual(geometry.buildVisualVessel(0,b),geometry.buildVessel(0,b));
 });
 test('Icebound replaces the wheelhouse and preserves its hull and crew work mounts',()=>{
  const design=BOATS.find(b=>b.id==='boat-7-1'),original=geometry.buildVessel(8,design),outfit=geometry.buildVisualVessel(8,design);

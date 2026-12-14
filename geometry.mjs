@@ -10,6 +10,7 @@ import {canStand} from './deck-layout.mjs?v=0.18.129';
 import {lineHaulerMounts} from './line-hauler.mjs?v=0.18.129';
 import {vesselStyle,rackPositions,rackFrames,gantryPlacement} from './vessel-style.mjs?v=0.18.129';
 import {HULL_STATIONS,hullWidthAt,splineStation} from './fenders.mjs?v=0.18.129';
+import {appendKingCrab} from './crab-render-mesh.mjs';
 const steel=[.19,.24,.25],paint=[.68,.7,.64],dark=[.045,.08,.1],glass=[.055,.13,.17],brass=[.43,.31,.13],orange=[.72,.29,.065];
 export function geometry(){const data=[];
  function tri(a,b,c,color,rough=.6,emit=0){const u=b.map((x,i)=>x-a[i]),v=c.map((x,i)=>x-a[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],len=Math.hypot(...n);if(len<1e-8)return;for(const p of [a,b,c])data.push(...p,...n.map(x=>x/len),...color,rough,emit);}
@@ -432,9 +433,9 @@ function addBlenderBoat(g,positions,skin){
  }
 }
 export function buildVisualVessel(potCount=8,design={}){
- return buildVessel(potCount,design,!design.id||design.id==='nordvind',/^boat-7-/.test(design.id||''));
+ return buildVessel(potCount,design,!design.id||design.id==='nordvind',/^boat-7-/.test(design.id||''),true);
 }
-export function buildVessel(potCount=8,design={},blenderNordvind=false,blenderIcebound=false){const orange=craneColor(design),paint=hullPaint(design),g=geometry(),{box,tube,quad,tri,roundedBox,ellipsoid}=g;
+export function buildVessel(potCount=8,design={},blenderNordvind=false,blenderIcebound=false,visualPots=false){const orange=craneColor(design),paint=hullPaint(design),g=geometry(),{box,tube,quad,tri,roundedBox,ellipsoid}=g;
  const fitted=fishingHullProfile(design),exterior=vesselExterior(design),orientation=deckSign(design),slot=cargoHatchAperture(design);
  if(fitted)buildFishingHull(g,design,fitted);
  let sections;
@@ -628,7 +629,7 @@ export function buildVessel(potCount=8,design={},blenderNordvind=false,blenderIc
   }
  }
  // Wire cages remain open so the deck and cage shadows can be seen through them.
- for(const [i,{x,z,y,scale}] of (isNightglass(design)?[]:rackPositions(potCount,design)).entries())addRackPot(g,x,y,z,i,scale);
+ for(const [i,{x,z,y,scale}] of (isNightglass(design)?[]:rackPositions(potCount,design)).entries())(visualPots?addVisualPot:addRackPot)(g,x,y,z,i,scale);
  if(fitted){ /* Searchlight and bracket are part of the profiled wheelhouse. */ }
  else if(design.forwardWork){
   tube([6.56,6.85,0],[6.56,6.99,0],.17,steel,10);
@@ -923,7 +924,95 @@ function addRackPot(g,x,y,z,i,scale=[1,1,1]){const start=g.data.length,{tube}=g;
   for(let j=-.6;j<.8;j+=.32){for(const side of [-1,1]){tube([x+j,yy[0],z+side*.83],[x+j,yy[1],z+side*.83],.012,c,4);tube([x-.85,yy[1],z+j],[x+.85,yy[1],z+j],.012,c,4);}}
  if(scale.some(v=>v!==1))for(let i=start;i<g.data.length;i+=11){for(let k=0;k<3;k++){const offset=[x,y,z][k];g.data[i+k]=offset+(g.data[i+k]-offset)*scale[k];g.data[i+3+k]/=scale[k];}const length=Math.hypot(...g.data.slice(i+3,i+6));for(let k=0;k<3;k++)g.data[i+3+k]/=length;}
 }
-export function buildRackPot(variant=0){const g=geometry();addRackPot(g,0,0,0,variant);return g.array();}
+// Two triangles per strand segment, not a tube at every knot. A welded frame
+// retains its original collision envelope; the taper and sag are visual only.
+function potNets(g,surface,steps,baseColor,gauge=.014,bowed=false){
+ for(const diagonal of [-1,1])for(let n=1;n<steps*2;n++){
+  const c=n/steps,lo=Math.max(0,c-1),hi=Math.min(1,c);
+  if(hi-lo<.08)continue;
+  const point=(t,off)=>surface(t,Math.min(1,Math.max(0,(diagonal===1?t+1-c:c-t)+off)));
+  const base=(n%3===0?baseColor.map(x=>x*1.14):baseColor);
+  const mid=(lo+hi)*.5;
+  for(const [a,b] of bowed?[[lo,mid],[mid,hi]]:[[lo,hi]]){
+   g.quad(point(a,-gauge/2),point(b,-gauge/2),point(b,gauge/2),point(a,gauge/2),base,.93);
+  }
+ }
+}
+function addVisualPot(g,x,y,z,variant,scale=[1,1,1],lifted=false){
+ const start=g.data.length,frame=[[.26,.209,.166],[.34,.235,.174],[.198,.209,.202]][variant%3];
+ const flake=[[.47,.302,.211],[.52,.331,.220],[.365,.29,.221]][variant%3];
+ const net=[[.385,.37,.325],[.335,.342,.305],[.36,.375,.34]][variant%3];
+ const p=(a,b,c)=>[x+a,y+b,z+c],mid=(a,b,t)=>a+(b-a)*t;
+ const feet=[[-.841,-.58,-.823],[.841,-.58,-.823],[.841,-.58,.823],[-.841,-.58,.823]];
+ const crown=[[-.78,.575,-.757],[.78,.575,-.757],[.78,.575,.757],[-.78,.575,.757]];
+ const blend=(a,b,t)=>a.map((v,k)=>mid(v,b[k],t));
+ for(let edge=0;edge<4;edge++){
+  const k=(edge+1)%4,[a,b,c,d]=[feet[edge],feet[k],crown[k],crown[edge]];
+  g.tube(p(...a),p(...b),.039,frame,5,.79);
+  g.tube(p(...c),p(...d),.036,frame,5,.76);
+  g.tube(p(...a),p(...d),.036,frame,5,.78);
+  const at=(u,v)=>blend(blend(a,b,u),blend(d,c,u),v);
+  const outward=[Math.sign(a[0]+b[0]),0,Math.sign(a[2]+b[2])];
+  // Small patches along the length of the frame add the rusted welded joins
+  // without painting every side as a uniformly orange box.
+  for(const [u,v] of [[.13,.014],[.84,.981]]){
+   const stitch=at(u,v); g.box(...p(...stitch),.075,.046,.069,flake,.92);
+  }
+  g.tube(p(...at(.5,0)),p(...at(.5,1)),.021,frame,5,.75);
+  const smallEnd=edge%2===1;
+  if(smallEnd){
+   // Two opposed entry funnels are pulled inward from the rectangular mouth.
+   const mouth=[[.22,.13],[.78,.13],[.78,.68],[.22,.68]].map(([u,v])=>at(u,v));
+   const inner=[[.40,.22],[.60,.22],[.60,.44],[.40,.44]]
+    .map(([u,v])=>at(u,v).map((w,j)=>w-outward[j]*.35));
+   for(let i=0;i<4;i++){
+    const j=(i+1)%4, throat=(u,v)=>p(...blend(blend(mouth[i],mouth[j],u),blend(inner[i],inner[j],u),v));
+    g.quad(throat(0,0),throat(1,0),throat(1,.064),throat(0,.064),frame,.79);
+    g.quad(throat(0,.925),throat(1,.925),throat(1,1),throat(0,1),net,.86);
+    potNets(g,throat,3,net,.025);
+   }
+   for(const [u0,u1,v0,v1] of [[0,.22,0,1],[.78,1,0,1],[.22,.78,0,.13],[.22,.78,.68,1]]){
+    potNets(g,(u,v)=>p(...at(mid(u0,u1,u),mid(v0,v1,v))),4,net,.022);
+   }
+  }else{
+   potNets(g,(u,v)=>{
+    const point=at(u,v),pull=.057*Math.sin(Math.PI*u)*Math.sin(Math.PI*v);
+    return p(...point.map((q,j)=>q-outward[j]*pull));
+   },7,net,.016,true);
+  }
+ }
+ for(const [level,w,d,steps] of [[-.574,.831,.815,4],[.573,.772,.749,7]]){
+  potNets(g,(u,v)=>p(mid(-w,w,u),level-.038*Math.sin(u*Math.PI)*Math.sin(v*Math.PI),mid(-d,d,v)),steps,net,.017);
+ }
+ // Movable trap stays open around the bait basket and the separate vivid pot
+ // markers. The pin and eye are fitted to the live crane's [0,1.1,0] eye.
+ const marker=variant===1?[.82,.31,.141]:[.91,.37,.117];
+ g.tube(p(.29,-.40,-.18),p(.29,-.18,-.18),.103,[.32,.19,.12],7,.92);
+ g.tube(p(.29,-.22,-.18),p(.29,-.18,-.18),.111,net,7,.90);
+ for(const [a,b,c] of [[-.42,-.33,.23],[.48,-.39,.45]]){
+  g.tube(p(a-.095,b,c),p(a+.095,b,c),.075,marker,8,.50);
+  g.tube(p(a-.019,b,c),p(a+.019,b,c),.078,frame,8,.83);
+  g.tube(p(a,b,c),p(a+.20,-.525,c+.13),.011,net,5,.92);
+ }
+ const hatch=[[-.34,.569,-.25],[.38,.569,-.25],[.38,.569,.33],[-.34,.569,.33]];
+ for(let i=0;i<4;i++)g.tube(p(...hatch[i]),p(...hatch[(i+1)%4]),.024,frame,5,.79);
+ for(const a of [-.22,.25])g.tube(p(a,.57,-.28),p(a+.072,.57,-.28),.035,flake,6,.83);
+ g.box(...p(.04,.588,.33),.16,.037,.13,[.64,.52,.33],.79);
+ if(lifted){
+  g.tube(p(0,1.02,-.058),p(0,1.1,-.058),.018,frame,7,.79);
+  g.tube(p(0,1.02,.058),p(0,1.1,.058),.018,frame,7,.79);
+  g.tube(p(0,1.10,-.058),p(0,1.10,.058),.018,frame,7,.76);
+ }
+ if(scale.some(v=>v!==1))for(let i=start;i<g.data.length;i+=11){
+  for(const [k,origin] of [[0,x],[1,y],[2,z]]){
+   g.data[i+k]=origin+(g.data[i+k]-origin)*scale[k];g.data[i+3+k]/=scale[k];
+  }
+  const length=Math.hypot(...g.data.slice(i+3,i+6));
+  for(let k=0;k<3;k++)g.data[i+3+k]/=length;
+ }
+}
+export function buildRackPot(variant=0){const g=geometry();addVisualPot(g,0,0,0,variant);return g.array();}
+export function buildLiftedPot(){const g=geometry();addVisualPot(g,0,0,0,0,[1,1,1],true);return g.array();}
 export function buildBuoy(color=orange){const g=geometry();g.tube([0,-.4,0],[0,.9,0],.48,color,12);g.tube([0,.35,0],[0,.6,0],.5,paint,12);g.tube([0,.9,0],[0,2.1,0],.035,steel);g.box(.35,1.9,0,.7,.35,.025,color);g.tube([0,2.1,0],[0,2.24,0],.076,dark,8);return g.array();}
 export function buildOceanGrid(size=4000,segments=220){const data=new Float32Array(segments*segments*18),half=size/2;let k=0;for(let z=0;z<segments;z++)for(let x=0;x<segments;x++){const coord=v=>Math.sinh((v/segments*2-1)*5.5)/Math.sinh(5.5)*half,a=coord(x),b=coord(z),c=coord(x+1),d=coord(z+1);for(const p of [[a,0,b],[a,0,d],[c,0,b],[c,0,b],[a,0,d],[c,0,d]])for(const v of p)data[k++]=v;}return data;}
 
@@ -966,16 +1055,18 @@ export function buildArticulatedCrane(){
  rod.tube([0,0,0],[1,0,0],.052,chrome,10,.32);
  return Object.fromEntries(Object.entries({primary,sleeve,hinge,sheave,swivel,barrel,rod}).map(([name,part])=>[name,part.array()]));
 }
-export function buildDeckEquipment(){const pot=geometry(),boom=geometry(),rope=geometry(),lid=geometry(),crab=geometry(),hook=geometry(),throwLine=geometry(),door=geometry(),fender=geometry(),retch=geometry(),softRope=geometry(),tote=geometry(),trolley=geometry(),haulerRotor=geometry(),craneControls=geometry(),controlLever=geometry(),skyFeeder=geometry(),skyShutter=geometry(),bowLift=geometry(),fish=geometry(),netLine=geometry();
- for(const x of [-.85,.85])for(const y of [-.6,.6])pot.tube([x,y,-.85],[x,y,.85],.04,brass,6);for(const x of [-.85,.85])for(const z of [-.85,.85])pot.tube([x,-.6,z],[x,.6,z],.04,brass,6);for(const y of [-.6,.6])for(const z of [-.85,.85])pot.tube([-.85,y,z],[.85,y,z],.04,brass,6);
- for(let i=-.65;i<.8;i+=.25)for(const side of [-1,1]){pot.tube([i,-.6,side*.85],[i,.6,side*.85],.015,brass,4);pot.tube([side*.85,-.6,i],[side*.85,.6,i],.015,brass,4);}pot.tube([0,.6,0],[0,1.1,0],.035,steel,6);
+export function buildDeckEquipment(){const boom=geometry(),rope=geometry(),lid=geometry(),crab=geometry(),hook=geometry(),throwLine=geometry(),potStrop=geometry(),door=geometry(),fender=geometry(),retch=geometry(),softRope=geometry(),tote=geometry(),trolley=geometry(),haulerRotor=geometry(),craneControls=geometry(),controlLever=geometry(),skyFeeder=geometry(),skyShutter=geometry(),bowLift=geometry(),fish=geometry(),netLine=geometry();
  for(const side of [-1,1]){boom.tube([0,0,side*.12],[1.85,.68,side*.12],.11,orange,10);boom.tube([1.65,.61,side*.1],[3,1.1,side*.1],.075,orange,10);boom.tube([0,-.38,side*.16],[1.4,.18,side*.16],.09,steel,10);boom.tube([1.05,.04,side*.16],[2.35,.81,side*.16],.043,[.62,.65,.65],10);for(const at of [[0,0],[1.75,.65],[2.95,1.08]])boom.ellipsoid(at[0],at[1],side*.19,.1,.1,.04,steel,.3);}boom.tube([2.85,1.05,-.17],[2.85,1.05,.17],.16,dark,12);boom.tube([.2,.25,-.22],[1.5,.75,-.22],.022,dark,6);rope.tube([0,0,0],[0,1,0],.022,steel,6);
  lid.box(0,0,0,HATCH_LEAF_SIZE,.085,HATCH_LEAF_SIZE,[.35,.405,.365],.56);
  // Low-profile guides and a recessed pull; nothing protrudes above deck.
  for(const x of [-.78,.78])lid.box(x,.044,0,.045,.009,1.64,[.46,.48,.41],.62);
  for(const z of [-.58,.58])lid.box(0,.045,z,.28,.009,.12,dark,.72);
- crab.ellipsoid(0,.055,0,.18,.09,.16,[.39,.17,.055],.35);for(const side of [-1,1]){crab.tube([.1,.06,side*.1],[.3,.1,side*.24],.035,[.48,.22,.08],8);crab.ellipsoid(.31,.11,side*.25,.09,.04,.055,[.48,.22,.08],.4);crab.tube([.35,.11,side*.25],[.42,.11,side*.22],.02,[.6,.32,.11],8);}for(const side of [-1,1])for(let i=0;i<4;i++){const x=-.12+i*.08;crab.tube([x,.06,side*.1],[x-.12,.03,side*.32],.018,[.45,.19,.06],5);crab.tube([x-.12,.03,side*.32],[x-.18,-.04,side*.42],.012,[.45,.19,.06],5);}hook.tube([0,.35,0],[0,0,0],.035,steel,7);for(let i=0;i<3;i++){const a=i*Math.PI*2/3,x=Math.cos(a),z=Math.sin(a);hook.tube([0,0,0],[x*.28,-.18,z*.28],.025,steel,6);hook.tube([x*.28,-.18,z*.28],[x*.35,.08,z*.35],.025,steel,6);}
+ appendKingCrab(crab);hook.tube([0,.35,0],[0,0,0],.035,steel,7);for(let i=0;i<3;i++){const a=i*Math.PI*2/3,x=Math.cos(a),z=Math.sin(a);hook.tube([0,0,0],[x*.28,-.18,z*.28],.025,steel,6);hook.tube([x*.28,-.18,z*.28],[x*.35,.08,z*.35],.025,steel,6);}
  throwLine.tube([0,0,0],[0,1,0],.055,[.74,.57,.28],6,.8);
+ // The crab pot hangs from narrow flat webbing, not the thick throw line.
+ potStrop.box(0,.5,0,.063,1,.022,[.30,.31,.22],.91);
+ for(const side of [-1,1])potStrop.box(side*.025,.5,.012,.007,1,.003,[.42,.39,.255],.94);
+
  door.roundedBox(0,1.04,.53,.085,2.,1.02,.035,[.39,.47,.44],.5);door.box(-.05,1.48,.53,.025,.5,.58,glass,.1);for(const z of [.04,1.03])door.tube([-.05,.12,z],[-.05,1.98,z],.022,steel);door.tube([-.1,.86,.9],[-.1,1.06,.9],.027,steel,10);
  fender.ellipsoid(0,-.57,0,.25,.57,.25,[.022,.028,.025],.92);for(const y of [-.17,-.95]){fender.tube([0,y-.04,0],[0,y+.04,0],.24,[.04,.045,.04],16,.85);}fender.tube([0,0,0],[0,.12,0],.07,[.09,.12,.1],12);
  retch.ellipsoid(0,0,0,.027,.055,.025,[.28,.3,.11],.9);
@@ -998,7 +1089,7 @@ export function buildDeckEquipment(){const pot=geometry(),boom=geometry(),rope=g
  const {halfX,halfZ}=NIGHTGLASS_LIFT;
  bowLift.box(0,-.071,0,2*halfX-.08,.142,2*halfZ-.08,[.21,.32,.35],.62);
  for(let x=-halfX+.18;x<halfX-.09;x+=.19)bowLift.box(x,.005,0,.056,.024,2*halfZ-.15,[.39,.45,.43],.64);
- return {bowLift:bowLift.array(),skyFeeder:skyFeeder.array(),skyShutter:skyShutter.array(),fish:fish.array(),netLine:netLine.array(),craneControls:craneControls.array(),controlLever:controlLever.array(),haulerRotor:haulerRotor.array(),tote:tote.array(),trolley:trolley.array(),softRope:softRope.array(),door:door.array(),fender:fender.array(),retch:retch.array(),throwLine:throwLine.array(),hook:hook.array(),pot:pot.array(),boom:boom.array(),rope:rope.array(),lid:lid.array(),crab:crab.array()};
+ return {bowLift:bowLift.array(),skyFeeder:skyFeeder.array(),skyShutter:skyShutter.array(),fish:fish.array(),netLine:netLine.array(),craneControls:craneControls.array(),controlLever:controlLever.array(),haulerRotor:haulerRotor.array(),tote:tote.array(),trolley:trolley.array(),softRope:softRope.array(),door:door.array(),fender:fender.array(),retch:retch.array(),throwLine:throwLine.array(),potStrop:potStrop.array(),hook:hook.array(),pot:buildLiftedPot(),boom:boom.array(),rope:rope.array(),lid:lid.array(),crab:crab.array()};
 }
 
 export function buildDeckWash(design={},includeBow=false){

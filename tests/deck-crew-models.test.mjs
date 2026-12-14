@@ -40,3 +40,14 @@ test('head profiles distinguish three people even with material color removed',(
  const shoulder=buildCrewParts().arm;
  assert.ok(bounds(shoulder,1)[1]>.075,'rounded shoulder needs to stay under the torso in motion');
 });
+
+test('workwear is predominantly matte and retains pigment variation across the same panel',()=>{
+ const source=buildCrewParts(0);
+ for(const key of ['torso','arm','thigh']){
+  const mesh=source[key],samples=[];
+  for(let i=0;i<mesh.length;i+=11)samples.push([mesh[i+6],mesh[i+9]]);
+  assert.ok(samples.filter(([,rough])=>rough>=.83).length>samples.length*.80);
+  const orange=samples.filter(([r,rough])=>r>.40&&rough>=.83).map(([r])=>r);
+  if(key!=='thigh')assert.ok(new Set(orange.map(value=>value.toFixed(3))).size>25);
+ }
+});
