@@ -1,5 +1,6 @@
 import {hullWaterGLSL} from './deck-water.mjs?v=0.18.129';
 import {seaHeightGLSL} from './sea-spectrum.mjs?v=0.18.129';
+import {DUTCH_QUAY} from './world.mjs?v=0.18.129';
 // Shared atmosphere and ocean functions keep lighting and reflections consistent.
 export const common=`
 precision highp float;precision highp int;
@@ -159,6 +160,30 @@ void main(){vWaterLocal=aPosition.xz;vec3 p=aPosition;p.xz+=uCenter;p.y=oceanHei
 export const oceanFragment=`#version 300 es
 ${common}
 in vec3 vWorld;in vec4 vShadow;in vec2 vWaterLocal;uniform vec3 uHullOffset;uniform vec4 uDieselSlick;uniform vec2 uCenter;uniform sampler2D uShadow;uniform sampler2D uReflection;uniform mat4 uReflectionVP;out vec4 outColor;
+// Only soften the optical normals in the lee of the working waterfront.
+float harborShelter(vec2 p){
+ vec2 drift=p-vec2(${DUTCH_QUAY.x},${DUTCH_QUAY.y});
+ vec2 along=vec2(${DUTCH_QUAY.tx},${DUTCH_QUAY.ty});
+ float cross=dot(drift,vec2(along.y,-along.x));
+ return (1.-smoothstep(27.,155.,max(0.,cross)))*smoothstep(-22.,0.,cross)
+   *(1.-smoothstep(200.,420.,abs(dot(drift,along))));
+}
+vec3 reflectedPortLights(vec3 p,vec3 n,vec3 view,float shelter,float pattern){
+ float dusk=1.-smoothstep(.23,.72,uDaylight);
+ if(dusk<.01||shelter<.01||uQuayLights[0].z<=0.)return vec3(0.);
+ float outputLight=0.;
+ for(int i=0;i<6;i++){
+  vec4 lamp=uQuayLights[i];if(lamp.z==0.)break;
+  vec3 delta=vec3(lamp.x,lamp.z,lamp.y)-p;
+  float range2=dot(delta,delta);
+  if(range2>4900.||delta.y<0.)continue;
+  vec3 ray=delta*inversesqrt(max(.01,range2));
+  float facing=max(0.,dot(n,normalize(ray+view)));
+  float band=pow(facing,62.)*.85+pow(facing,21.)*.12;
+  outputLight+=band/(1.+range2*.08);
+ }
+ return vec3(1.,.53,.21)*outputLight*dusk*shelter*pattern*.65;
+}
 void main(){if(insideHullLocal(hullLocalPoint(vec3(vWaterLocal.x,vWorld.y,vWaterLocal.y)-uHullOffset)))discard;vec2 p=vWorld.xz;vec4 field=seaField(vWaterLocal),wake=wakeAt(p);float h=field.x;vec2 baseSlope=field.yz+wake.yz,slope=baseSlope;vec2 detail=vWaterLocal+mod(uCenter,25600.);
 {vec2 k=vec2(1.9727300,1.1825128);float rippleFilter=1.-smoothstep(.55,2.5,length(fwidth(vWaterLocal))*2.3);slope+=normalize(k)*cos(dot(vWaterLocal,k)+mod(dot(mod(uCenter,25600.),k),6.2831853)-uDetailTime*4.7500526+0.000+2.3*noise(detail*.67+vec2(0.000,uDetailTime*.03)))*0.0350000*rippleFilter*(.35+uWeather.x*.14)*(.35+.9*noise(detail*.19+k*7.));}
 {vec2 k=vec2(3.0404593,2.4424593);float rippleFilter=1.-smoothstep(.55,2.5,length(fwidth(vWaterLocal))*3.9);slope+=normalize(k)*cos(dot(vWaterLocal,k)+mod(dot(mod(uCenter,25600.),k),6.2831853)-uDetailTime*6.1853860+2.170+2.3*noise(detail*.67+vec2(2.170,uDetailTime*.03)))*0.0250000*rippleFilter*(.35+uWeather.x*.14)*(.35+.9*noise(detail*.19+k*7.));}
@@ -181,13 +206,22 @@ void main(){if(insideHullLocal(hullLocalPoint(vec3(vWaterLocal.x,vWorld.y,vWater
  }
 
  slope=mix(slope,baseSlope,uSea.w*.66);
- vec3 n=normalize(vec3(-slope.x,1.,-slope.y)),v=normalize(uEye-vWorld),l=sunDir(),halfway=normalize(v+l);float nv=max(.001,dot(n,v)),nl=max(0.,dot(n,l)),fresnel=.0204+.9796*pow(1.-nv,5.);
- vec3 reflected=sky(reflect(-v,n));vec4 clip=uReflectionVP*vec4(vWaterLocal.x,0.,vWaterLocal.y,1.);vec2 uv=clip.xy/clip.w*.5+.5+slope*.007;vec4 objects=textureLod(uReflection,clamp(uv,vec2(.002),vec2(.998)),.7+uWeather.x*.2);float edge=smoothstep(0.,.04,min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y)));reflected=mix(reflected,objects.rgb/max(vec3(.035),1.-objects.rgb),objects.a*edge);
+ float shelter=harborShelter(p);
+ vec2 opticalSlope=mix(slope,field.yz*.48+wake.yz+(slope-baseSlope)*.69,shelter*.76);
+ vec3 n=normalize(vec3(-opticalSlope.x,1.,-opticalSlope.y)),v=normalize(uEye-vWorld),l=sunDir(),halfway=normalize(v+l);float nv=max(.001,dot(n,v)),nl=max(0.,dot(n,l)),fresnel=.0204+.9796*pow(1.-nv,5.);
+ vec3 reflected=sky(reflect(-v,n));vec4 clip=uReflectionVP*vec4(vWaterLocal.x,0.,vWaterLocal.y,1.);
+ vec2 uv=clip.xy/clip.w*.5+.5+opticalSlope*mix(vec2(.006,.009),vec2(.004,.008),shelter);
+ float reflectionRoughness=mix(.72+uWeather.x*.21,.48+uWeather.x*.17,shelter)+min(.65,length(fwidth(opticalSlope))*.72);
+ vec4 objects=textureLod(uReflection,clamp(uv,vec2(.002),vec2(.998)),reflectionRoughness);
+ float edge=smoothstep(0.,.04,min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y)));
+ vec3 reflectedObjects=objects.rgb/max(vec3(.06),1.-objects.rgb);
+ reflected=mix(reflected,reflectedObjects,objects.a*edge*mix(.86,.95,shelter));
  float trough=smoothstep(-1.15-uSea.w*uWeather.x*.20,.65+uSea.w*uWeather.x*.23,h);
  vec3 deep=mix(vec3(.002,.008,.013),vec3(.006,.022,.031),trough);
  vec3 scatter=vec3(.021,.061,.067)*max(0.,h)*(.04+.13*pow(max(0.,dot(v,-l)),3.));vec3 water=deep*(.5+nl*.5)*(.12+.88*uDaylight)+scatter*uDaylight;
  float rough=mix(.13,.067,agitation)+uWeather.x*.004+uSea.w*.045,a=rough*rough,nh=max(0.,dot(n,halfway)),den=nh*nh*(a*a-1.)+1.,ggx=a*a/(3.14159*den*den+.00001),spec=ggx*.022*mix(.32,1.,pow(1.-uWeather.w,2.));
- vec3 color=mix(water,reflected,clamp(fresnel,.0204,.95))+daylightTint()*.34*spec*nl*uDaylight;
+ vec3 color=mix(water,reflected,clamp(fresnel+.055*shelter,.0204,.95))+daylightTint()*.34*spec*nl*uDaylight;
+ color+=reflectedPortLights(vWorld,n,v,shelter,mix(.45,1.12,microBase));
  float moonStrength=moonlight();
  if(moonStrength>.001){
   float moonPath=pow(max(0.,dot(n,normalize(v+moonDir))),mix(95.,24.,agitation));
@@ -205,7 +239,7 @@ layout(location=4) in vec3 aInstance;uniform float uInstanced;uniform vec3 uRack
 void main(){vec4 local=vec4(aPosition*mix(vec3(1.),uRackScale,uInstanced)+aInstance*uInstanced,1.);vec4 p=uModel*local;vWorld=p.xyz;vNormal=transpose(inverse(mat3(uModel)))*(aNormal/mix(vec3(1.),uRackScale,uInstanced));vColor=aColor;vSurface=aSurface;vLocal=aPosition;vRelative=mat3(uModel)*local.xyz;vShadow=uShadowMVP*local;gl_Position=uMVP*local;}`;
 export const meshFragment=`#version 300 es
 ${common}
-in vec3 vWorld;in vec3 vNormal;in vec3 vColor;in vec2 vSurface;in vec3 vLocal;in vec3 vRelative;in vec4 vShadow;uniform sampler2D uShadow;uniform float uVesselIce;out vec4 outColor;
+in vec3 vWorld;in vec3 vNormal;in vec3 vColor;in vec2 vSurface;in vec3 vLocal;in vec3 vRelative;in vec4 vShadow;uniform sampler2D uShadow;uniform float uVesselIce;uniform vec2 uSurfaceWinter;out vec4 outColor;
 const float PI=3.14159265;
 vec3 brdf(vec3 base,vec3 f0,float rough,vec3 n,vec3 v,vec3 l){vec3 h=normalize(l+v);float nv=max(.02,dot(n,v)),nl=max(0.,dot(n,l)),nh=max(0.,dot(n,h)),vh=max(0.,dot(v,h)),a=rough*rough,a2=a*a,d=a2/(PI*pow(nh*nh*(a2-1.)+1.,2.)+.00001),k=pow(rough+1.,2.)/8.,g=nv/(nv*(1.-k)+k)*nl/(nl*(1.-k)+k);vec3 F=f0+(1.-f0)*pow(1.-vh,5.);return ((1.-F)*base/PI+F*d*g/max(.08,4.*nv*nl))*nl;}
 float filteredGrain(vec2 p){float footprint=max(length(dFdx(p)),length(dFdy(p)));return mix(noise(p),.5,smoothstep(.35,1.2,footprint));}
@@ -269,17 +303,41 @@ void main(){if(uReflectionPass>.5&&vWorld.y<.04)discard;
   rough=mix(rough,.24,wetPavement*.88);
  }
  rough=max(.13,rough*(1.-wet*.59));base*=1.-wet*.21;
+ // Windward spray freezes into patchy blue glaze; granular rime holds on upward surfaces.
+ float glaze=0.;
  if(uVesselIce>.001&&glass<.5&&lowerHull<.5){
-  // Irregular pale rime over translucent blue-gray glaze, thicker on top.
-  float crust=fbm(uv*vec2(1.5,2.8)),drips=noise(uv*vec2(12.,.7));
-  float exposed=uKind<.5||uKind>4.5?1.:mix(.55,1.,smoothstep(1.65,2.35,vLocal.y));
-  float ice=smoothstep(.60,.77,crust*.77+drips*.23+uVesselIce*exposed*(.64+.25*max(0.,n.y)));
-  base=mix(base,mix(vec3(.35,.53,.61),vec3(.83,.88,.91),smoothstep(.28,.72,crust+grain*.16)),ice*.96);
-  rough=mix(rough,mix(.22,.68,crust),ice);height+=ice*(grain-.5)*.013;
+  float top=max(0.,n.y),crust=fbm(uv*vec2(1.6,2.4));
+  float streaks=noise(uv*vec2(9.,.9)),splash=smoothstep(1.55,2.7,vLocal.y);
+  float exposed=clamp(.65+.25*top+.12*splash,0.,1.);
+  glaze=smoothstep(.57,.74,crust*.59+streaks*.18+uVesselIce*exposed*.86);
+  float rime=glaze*smoothstep(.43,.75,crust+top*.26+grain*.14);
+  base=mix(base,vec3(.31,.44,.55),glaze*.80);
+  base=mix(base,vec3(.69,.78,.85)*(.86+.14*grain),rime*.96);
+  rough=mix(rough,.20,glaze*.84);
+  rough=mix(rough,.78,rime);
+  height+=glaze*(grain-.5)*.004+rime*(crust-.5)*.012;
+ }
+ // Only current snowfall drives this visual dusting; no new accumulation or physics state.
+ bool terrain=uKind>3.5&&uKind<4.5;
+ bool shore=uKind>1.5&&uKind<2.5;
+ if(uSurfaceWinter.x>.015&&(terrain||shore)&&n.y>.30&&vWorld.y>.42&&glass<.5){
+  vec2 ground=vWorld.xz;
+  float cold=1.-smoothstep(-2.,2.,uSurfaceWinter.y-max(0.,vWorld.y)*.005);
+  float drift=terrain?fbm(ground*.052):fbm(ground*vec2(.17,.33));
+  float rocks=terrain?noise(ground*.41):grain;
+  float settle=smoothstep(.38,.75,n.y)*smoothstep(.42,1.9,vWorld.y);
+  float snow=cold*settle*smoothstep(.48,.75,drift*.68+rocks*.18+uSurfaceWinter.x*.47);
+  snow*=terrain?.97:(vSurface.y< -1.5?.66:.83);
+  base=mix(base,vec3(.71,.79,.84)*(.82+.18*rocks),snow);
+  rough=mix(rough,.92,snow);
+  wetPavement*=1.-snow;
+  wet*=1.-snow;
+  height+=snow*(rocks-.5)*.005;
  }
  if(detail>.5&&uKind<3.5){vec3 dx=dFdx(vRelative),dy=dFdy(vRelative),r1=cross(dy,n),r2=cross(n,dx);float det=dot(dx,r1);n=normalize(n-sign(det)*(dFdx(height)*r1+dFdy(height)*r2)/max(abs(det),.0001));}
  vec3 l=sunDir(),f0=mix(vec3(.045),base*.5,(1.-painted)*.3);
  if(deckPlate||steelHardware)f0=mix(f0,vec3(.069,.076,.086),.53*(1.-rust));
+ f0=mix(f0,vec3(.024,.031,.041),glaze*.65);
  if(wetPavement>.001)f0=mix(f0,vec3(.056),wetPavement*.8);float shade=shadowAt(vShadow,uShadow),skyVisibility=.75+.25*n.y,contact=1.;
  if(uKind>.5&&uKind<1.5&&n.y>.5&&vLocal.y<2.){float cabin=length(max(abs(vLocal.xz-vec2(3.4,0.))-vec2(3.3,2.65),0.));contact=.5+.5*smoothstep(0.,1.6,cabin);}
  vec3 coolFill=mix(vec3(.009,.015,.028),vec3(.036,.054,.084),clamp(n.y*.5+.5,0.,1.));
@@ -365,7 +423,21 @@ void main(){
 export const foamFragment=`#version 300 es
 ${common}
 in vec3 vWorld;in vec3 vNormal;in vec3 vColor;in vec2 vSurface;in vec3 vLocal;in vec4 vShadow;out vec4 outColor;
-void main(){if(insideHullWater(vWorld))discard;float pores=noise(vWorld.xz*21.+vec2(uTime*.14,0.)),density=fbm(vWorld.xz*3.1+vec2(uTime*.05,0.)),edge=1.-smoothstep(.25,1.,abs(vSurface.x));pores=mix(pores,.55,smoothstep(.35,1.2,length(fwidth(vWorld.xz*21.))));float alpha=vSurface.y*edge*smoothstep(.25,.65,density)*mix(.5,1.,pores);if(alpha<.04)discard;vec3 n=normalize(vNormal),v=normalize(uEye-vWorld);float light=.7+.3*max(0.,dot(n,sunDir()));vec3 color=vColor*light*(.12+.88*uDaylight)+directLamps(vWorld,n,v)*.1;outColor=vec4(finishColor(color,vWorld),alpha);}`;
+void main(){
+ if(insideHullWater(vWorld))discard;
+ vec2 p=vWorld.xz;
+ float density=fbm(p*2.7+vec2(uTime*.04,0.)),edge=1.-smoothstep(.22,1.,abs(vSurface.x));
+ vec2 cell=p*8.+vec2(uTime*.11,0.);
+ float pores=noise(cell);
+ float detail=1.-smoothstep(.31,1.35,length(fwidth(cell)));
+ float laceCoverage=mix(.72,mix(.21,1.,smoothstep(.29,.64,pores+density*.12)),detail);
+ float alpha=vSurface.y*edge*smoothstep(.19,.62,density)*laceCoverage;
+ if(alpha<.015)discard;
+ vec3 n=normalize(vNormal),v=normalize(uEye-vWorld);
+ float light=.68+.32*max(0.,dot(n,sunDir()));
+ vec3 color=vColor*light*(.13+.87*uDaylight)+directLamps(vWorld,n,v)*.1;
+ outColor=vec4(finishColor(color,vWorld),alpha);
+}`;
 
 export const deckWashFragment=`#version 300 es
 ${common}

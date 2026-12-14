@@ -1,6 +1,7 @@
 import {QUAY,quayPoint,berthsAt,canonicalBerth} from './harbor.mjs?v=0.18.129';
 import {geometry} from './geometry.mjs?v=0.18.129';
 import {WORLD_LAND,isLand,SERVICE_APRON} from './world.mjs?v=0.18.129';
+import {buildDutchYard} from './dutch-yard-visual.mjs';
 import {groundHeight} from './geography-mesh.mjs?v=0.18.129';
 const asphalt=[.16,.18,.18],concrete=[.36,.37,.34],steel=[.29,.33,.33],dark=[.07,.09,.085];
 export const MATTHEW_FLOODLIGHTS=[-215,-122,-37,61];
@@ -170,7 +171,8 @@ export function buildPortScenery(selected=QUAY,local=false){const g=geometry();l
    deck(u+.04,Math.min(u+2.4,next),3.75,3.89,top+.018,[.60,.48,.22]);
    u=next;
   }
-  for(let u=start+5;u<end;u+=9){
+  if(quay===QUAY)buildDutchYard(g,at,top);
+  else for(let u=start+5;u<end;u+=9){
    g.tube(at(u,-.32,top-2.1),at(u,-.32,top-.65),.46,dark,8);
    g.tube(at(u,1.05,top),at(u,1.05,top+.47),.22,steel,8);
    g.tube(at(u-.31,1.05,top+.43),at(u+.31,1.05,top+.43),.13,steel,8);

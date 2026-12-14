@@ -140,7 +140,20 @@ export function buildGeography(x,y,radius=2200,local=false){if(Math.hypot(x,y)<2
  }
  // Give the shoreline a solid bank instead of a floating paper-thin surface.
  for(const land of WORLD_LAND){for(const ring of [land.outer,...land.holes])for(let i=1;i<ring.length;i++){const a=ring[i-1],b=ring[i];if(Math.min(a.x,b.x)>x+radius||Math.max(a.x,b.x)<x-radius||Math.min(a.y,b.y)>y+radius||Math.max(a.y,b.y)<y-radius)continue;for(const [l,r] of bankSegments(a,b)){const lh=Math.max(6,groundHeight(l.x,l.y)),rh=Math.max(6,groundHeight(r.x,r.y));g.quad([l.x,-8,l.y],[r.x,-8,r.y],[r.x,rh,r.y],[l.x,lh,l.y],[.25,.27,.24],.98,-1);}}}
- for(const building of city){const points=building.points,at=points[0];if(Math.abs(at.x-x)>radius||Math.abs(at.y-y)>radius)continue;const base=Math.max(...points.slice(0,8).map(p=>groundHeight(p.x,p.y))),h=base+building.height;for(let j=1;j<points.length;j++){const a=points[j-1],b=points[j];g.quad([a.x,base,a.y],[a.x,h,a.y],[b.x,h,b.y],[b.x,base,b.y],[.39,.42,.38],.85);}for(let j=2;j<points.length-1;j++)g.tri([at.x,h,at.y],[points[j-1].x,h,points[j-1].y],[points[j].x,h,points[j].y],[.27,.31,.31],.8);}
+ // Buildings on the coastal slope keep a level roof; walls extend into the sampled terrain.
+ for(const building of city){
+  const points=building.points,at=points[0];
+  if(Math.abs(at.x-x)>radius||Math.abs(at.y-y)>radius)continue;
+  const grades=points.map(p=>groundHeight(p.x,p.y));
+  const high=Math.max(...grades),low=Math.min(...grades);
+  if(high-low>Math.max(14,building.height*1.6))continue; // coarse footprints across steep rock are not believable
+  const roof=high+building.height;
+  for(let j=1;j<points.length;j++){
+   const a=points[j-1],b=points[j];
+   g.quad([a.x,grades[j-1]-1.2,a.y],[a.x,roof,a.y],[b.x,roof,b.y],[b.x,grades[j]-1.2,b.y],[.36,.40,.37],.85);
+  }
+  for(let j=2;j<points.length-1;j++)g.tri([at.x,roof,at.y],[points[j-1].x,roof,points[j-1].y],[points[j].x,roof,points[j].y],[.26,.29,.30],.8);
+ }
  for(const road of roads){if(road.every(p=>Math.abs(p.x-x)>radius||Math.abs(p.y-y)>radius))continue;for(let i=1;i<road.length;i++){const a=road[i-1],b=road[i],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,nx=-dy/d*2.6,ny=dx/d*2.6,ah=groundHeight(a.x,a.y)+.14,bh=groundHeight(b.x,b.y)+.14;g.quad([a.x+nx,ah,a.y+ny],[b.x+nx,bh,b.y+ny],[b.x-nx,bh,b.y-ny],[a.x-nx,ah,a.y-ny],[.18,.20,.20],.98);}}
  for(const pier of piers){
   if(!pier.every(p=>Math.abs(p.x-x)>radius||Math.abs(p.y-y)>radius))addPier(g,pier);

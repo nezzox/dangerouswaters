@@ -27,3 +27,20 @@ test('dockhand approaches the bollard only as the player is nearly secured',asyn
  assert.equal(pose.tension,1);
  assert.equal(pose.bollardAcross,1.05);
 });
+
+test('Blender service-apron details include corrugated sheds and proper working yard props',async()=>{
+ const {DUTCH_YARD_LAYOUT}=await import('../dutch-yard-visual.mjs');
+ const {dutchYardAssets}=await import('../dutch-yard-assets.mjs');
+ const names=new Set(DUTCH_YARD_LAYOUT.map(p=>p[0]));
+ for(const name of ['shed','forklift','pickup','crabPot','bollard','tire','pallet','lamp','crane'])assert(names.has(name),name);
+ let triangles=0;
+ for(const [name,positions,faces] of dutchYardAssets){
+  assert(positions.every(Number.isFinite),name);
+  assert.equal(positions.length%3,0);
+  assert.equal(faces.length%4,0);
+  triangles+=faces.length/4;
+  for(let i=0;i<faces.length;i+=4)for(let k=0;k<3;k++)assert(faces[i+k]<positions.length/3,name);
+ }
+ assert(triangles>1800&&triangles<14000,triangles+' asset triangles');
+ assert(buildPortScenery().length<6500000,'keep the combined static harbor mesh within budget');
+});

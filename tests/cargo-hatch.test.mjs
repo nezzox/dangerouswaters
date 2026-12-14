@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {cargoHatchPosition,cargoHatchAperture,cargoUnloadHatch} from '../cargo-hatch.mjs';
-import {buildDeckEquipment,buildVessel} from '../geometry.mjs';
+import {buildDeckEquipment,buildVisualVessel} from '../geometry.mjs';
 import {deckWorkPose,towedNetPose} from '../deck-work.mjs';
 import {BOATS,STARTER} from '../catalog.mjs';
 import {deckSign} from '../vessel-profile.mjs';
@@ -25,7 +25,7 @@ test('real hatch mesh slides under the deck and clears the opening, including mi
    assert.equal(p[0],closed[0]);assert.equal(p[1],closed[1]);
    assert.ok(p[1]+y1<aperture.deckY && p[1]+y0>aperture.deckY-.19,boat.id);
   }
-  const mesh=buildVessel(0,boat),samples=[-.78,0,.78].flatMap(dx=>[-.78,0,.78].map(dz=>[(aperture.minX+aperture.maxX)/2+dx,(aperture.minZ+aperture.maxZ)/2+dz]));
+  const mesh=buildVisualVessel(0,boat),samples=[-.78,0,.78].flatMap(dx=>[-.78,0,.78].map(dz=>[(aperture.minX+aperture.maxX)/2+dx,(aperture.minZ+aperture.maxZ)/2+dz]));
   // Check the actual static deck triangles, not just the drawing coordinates.
   for(let i=0;i<mesh.length;i+=33){
    if([1,12,23].some(j=>Math.abs(mesh[i+j]-aperture.deckY)>1e-5))continue;

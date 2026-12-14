@@ -76,6 +76,9 @@ let sonarFrame='';const messageQueue=createMessageQueue();let ownedSignature='';
 const wake=createWake(),heraldView=createHeraldView(),soloHerald=createSoloHerald();
 const $=id=>document.getElementById(id),canvas=$('world'),ctx=canvas.getContext('2d'),sea=$('ocean'),chart=$('chart'),map=chart.getContext('2d');
 const sandbox=document.body.dataset.sandbox==='true';
+const graphicsPreview=document.body.dataset.graphicsPreview==='true';
+const seasonStorage=graphicsPreview?'dangerous-waters-graphics-preview-v1':'dangerous-waters-v1';
+if(graphicsPreview){$('join-world').disabled=true;$('world-status').textContent='preview · offline';}
 const gameVersion=new URL(import.meta.url).searchParams.get('v'),updateQuery='dw-update',updateKey='dangerous-waters-auto-update';
 const seenReleaseKey='dangerous-waters-last-seen-release';
 let seenRelease=null;
@@ -93,7 +96,7 @@ if(!sandbox&&requestedUpdate)try{
 }catch{}
 let state=createGame(),saved=false,saveAvailable=true;const multiplayer=createMultiplayer(),peerSmoother=createPeerSmoother();
 if(sandbox){state.money=9000000;state.hour=11;if(document.body.dataset.layoutCheck==='true')state.career.parts.sonar=3;state.message='Isolated career test: your real season is untouched.';}
-else try{const loaded=restoreSeason(JSON.parse(localStorage.getItem('dangerous-waters-v1')));if(loaded){state=loaded;saved=true;}}catch{}
+else try{const loaded=restoreSeason(JSON.parse(localStorage.getItem(seasonStorage)));if(loaded){state=loaded;saved=true;}}catch{}
 let preferredLanguage=state.language||'en';if(!sandbox)try{preferredLanguage=localStorage.getItem('dangerous-waters-language')||preferredLanguage;}catch{}setLanguage(preferredLanguage);state.language=getLanguage();
 const fontSizeButton=$('font-size'),fontSizeStorage='dangerous-waters-font-size';
 let smallFont=false;
@@ -158,7 +161,7 @@ addEventListener('resize',resize);resize();
 const pos=(x,y)=>({x:(x-view.x)*view.scale+width*.5,y:(y-view.y)*view.scale+height*.53});
 const money=v=>Math.round(v).toLocaleString('en-US')+' kr';
 const hh=h=>`${String(Math.floor(h)%24).padStart(2,'0')}:${String(Math.floor((h%1)*60)).padStart(2,'0')}`;
-function save(){state.language=getLanguage();if(sandbox)return false;try{const snapshot={...state};delete snapshot.remotePlayers;delete snapshot.multiplayerOnline;delete snapshot.multiplayerHasPeers;delete snapshot.hoseTarget;localStorage.setItem('dangerous-waters-v1',seasonJSON(snapshot));saveAvailable=true;return true;}catch{saveAvailable=false;return false;}}
+function save(){state.language=getLanguage();if(sandbox)return false;try{const snapshot={...state};delete snapshot.remotePlayers;delete snapshot.multiplayerOnline;delete snapshot.multiplayerHasPeers;delete snapshot.hoseTarget;localStorage.setItem(seasonStorage,seasonJSON(snapshot));saveAvailable=true;return true;}catch{saveAvailable=false;return false;}}
 addEventListener('beforeunload',()=>{if(!updateReleasing)save();});
 function togglePause(){if(!started||state.tow||$('harbor').open||$('career').open||$('chart-dialog').open)return;state.paused=!state.paused;keys.clear();save();updateUI();}
 function keyboardCode(e){return ({a:'KeyA',d:'KeyD',w:'KeyW',s:'KeyS',x:'KeyX',e:'KeyE',u:'KeyU'})[e.key?.toLowerCase()]||e.code||e.key;}
@@ -170,8 +173,8 @@ $('start').textContent=saved?'CONTINUE YOUR SEASON →':'TAKE COMMAND →';
 function ensureWorldIdentity(){const fresh=!state.ownWorldId||!state.worldId||!state.playerToken;state.ownWorldId||=newWorldCode();state.worldId||=state.ownWorldId;state.playerToken||=newPlayerToken();$('world-id').textContent=state.worldId;if(fresh)save();}
 let nameWasPaused=false;function requestPlayerName(){if(!cleanPlayerName(state.playerName)){nameWasPaused=state.paused;state.paused=true;localizeTree($('player-name-dialog'));$('player-name-dialog').showModal();}}
 $('player-name-save').onclick=()=>{const name=cleanPlayerName($('player-name-input').value);if(!name)return;state.playerName=name;ensureWorldIdentity();save();$('player-name-dialog').close();state.paused=nameWasPaused;updateUI();};
-$('join-world').onclick=()=>{if(!cleanPlayerName(state.playerName)){requestPlayerName();return;}$('world-input').value='';$('world-error').textContent='';localizeTree($('join-world-dialog'));$('join-world-dialog').showModal();};
-$('join-world-confirm').onclick=async()=>{const id=$('world-input').value.trim().toUpperCase();if(!/^[A-Z0-9]{6}$/.test(id)){$('world-error').textContent=translateText('Enter a six-character World ID.');return;}ensureWorldIdentity();const old=state.worldId;state.worldId=id;multiplayer.reset();peerSmoother.reset();await multiplayer.sync(state,id===state.ownWorldId);if(multiplayer.status!=='online'){state.worldId=old;multiplayer.reset();peerSmoother.reset();$('world-error').textContent=translateText('World not found or server unavailable.');return;}save();$('world-id').textContent=id;$('join-world-dialog').close();};
+$('join-world').onclick=()=>{if(graphicsPreview)return;if(!cleanPlayerName(state.playerName)){requestPlayerName();return;}$('world-input').value='';$('world-error').textContent='';localizeTree($('join-world-dialog'));$('join-world-dialog').showModal();};
+$('join-world-confirm').onclick=async()=>{if(graphicsPreview)return;const id=$('world-input').value.trim().toUpperCase();if(!/^[A-Z0-9]{6}$/.test(id)){$('world-error').textContent=translateText('Enter a six-character World ID.');return;}ensureWorldIdentity();const old=state.worldId;state.worldId=id;multiplayer.reset();peerSmoother.reset();await multiplayer.sync(state,id===state.ownWorldId);if(multiplayer.status!=='online'){state.worldId=old;multiplayer.reset();peerSmoother.reset();$('world-error').textContent=translateText('World not found or server unavailable.');return;}save();$('world-id').textContent=id;$('join-world-dialog').close();};
 const intro=createIntro({dialog:$('intro'),video:$('intro-video'),skip:$('intro-skip'),onFinish:()=>{started=true;state.paused=false;canvas.setAttribute('tabindex','0');canvas.focus();updateUI();requestPlayerName();}});
 function continueSeason(paused=false){started=true;state.paused=paused;canvas.setAttribute('tabindex','0');canvas.focus();updateUI();requestPlayerName();}
 $('start').onclick=()=>{enableSound();$('welcome').close();if(saved)continueSeason();else {if(!saved&&!seenRelease&&!requestedUpdate)acknowledgeRelease();intro.start();}};
@@ -1092,7 +1095,7 @@ function updateRival(now){
   .map(p=>`${p.name} · ${Math.round(p.landed)} kg · ${translateText(money(p.earned))}`).join('\n');
  if($('leaderboard-list').textContent!==board)$('leaderboard-list').textContent=board;
 }
-function frame(now){if(started&&state.playerName){ensureWorldIdentity();multiplayer.tick(state,now);state.multiplayerOnline=multiplayer.status==='online';state.multiplayerHasPeers=multiplayer.peers.length>0;state.worldHour=worldClock.update(state.worldId,multiplayer.clockHost,now,state.multiplayerOnline);if(marketState!==state||marketRoom!==state.worldId){marketState=state;marketRoom=state.worldId;state.crabMarketHour=undefined;marketVideo.reset();}
+function frame(now){if(!graphicsPreview&&started&&state.playerName){ensureWorldIdentity();multiplayer.tick(state,now);state.multiplayerOnline=multiplayer.status==='online';state.multiplayerHasPeers=multiplayer.peers.length>0;state.worldHour=worldClock.update(state.worldId,multiplayer.clockHost,now,state.multiplayerOnline);if(marketState!==state||marketRoom!==state.worldId){marketState=state;marketRoom=state.worldId;state.crabMarketHour=undefined;marketVideo.reset();}
  if(Number.isFinite(multiplayer.marketHour))state.crabMarketHour=multiplayer.marketHour;
  marketVideo.update(state.crabMarketHour===undefined?'local':'shared',marketCycle(crabMarketClockHour(state)));
  syncFishingPressureMarket(state);

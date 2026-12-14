@@ -1,3 +1,4 @@
+import {positions as nordvindPositions,skin as nordvindSkin} from './nordvind-blender-data.mjs';
 import {cargoHatchAperture,cargoHatchLocal,HATCH_HALF,HATCH_DECK_Y,HATCH_LEAF_SIZE,HATCH_TRAVEL} from './cargo-hatch.mjs?v=0.18.129';
 import {deckSign,hullPaint,vesselExterior,workX,HIGHWATER_SEARCHLIGHT,fishingHullProfile,CATAMARAN_HULL_STATIONS,offshoreFittings,waterOpening,FULL_CIRCLE_CABIN_OUTLINE,isNightglass,NIGHTGLASS_LIFT,NIGHTGLASS_WORK,isSkybridge,isLongwake,LONGWAKE_GEAR,SKYBRIDGE_TOWERS,SKYBRIDGE_FEED,SKYBRIDGE_BAY,LANDING_RAMP_HALF_WIDTH,LANDING_RAMP_HINGE,isSplitBow,SPLIT_BOW} from './vessel-profile.mjs?v=0.18.129';
 import {bridgeHeights,exhaustOutlets,workLights} from './deck-effects.mjs?v=0.18.129';
@@ -409,7 +410,25 @@ function buildFishingCabin(g,design,profile){
   for(let y=1.93;y<sill;y+=.25)tube([bow-.49,y,lo-.25],[bow-.49,y,lo+.08],.023,steel,6);
  }
 }
-export function buildVessel(potCount=8,design={}){const orange=craneColor(design),paint=hullPaint(design),g=geometry(),{box,tube,quad,tri,roundedBox,ellipsoid}=g;
+function meshCodes(bytes,signed){
+ const b=atob(bytes),view=new DataView(Uint8Array.from(b,c=>c.charCodeAt(0)).buffer);
+ return Array.from({length:view.byteLength/2},(_,i)=>signed?view.getInt16(i*2,true):view.getUint16(i*2,true));
+}
+let nordvindVertices,nordvindSurfaces;
+function addBlenderNordvind(g){
+ if(!nordvindVertices){
+  const packed=meshCodes(nordvindPositions,true);
+  nordvindVertices=Array.from({length:packed.length/3},(_,i)=>packed.slice(i*3,i*3+3).map(v=>v*.001));
+  nordvindSurfaces=nordvindSkin.map(([color,rough,emit,packed])=>[color,rough,emit,meshCodes(packed,false)]);
+ }
+ for(const [color,rough,emit,indices] of nordvindSurfaces){
+  for(let i=0;i<indices.length;i+=3)g.tri(nordvindVertices[indices[i]],nordvindVertices[indices[i+1]],nordvindVertices[indices[i+2]],color,rough,emit);
+ }
+}
+export function buildVisualVessel(potCount=8,design={}){
+ return buildVessel(potCount,design,!design.id||design.id==='nordvind');
+}
+export function buildVessel(potCount=8,design={},blenderNordvind=false){const orange=craneColor(design),paint=hullPaint(design),g=geometry(),{box,tube,quad,tri,roundedBox,ellipsoid}=g;
  const fitted=fishingHullProfile(design),exterior=vesselExterior(design),orientation=deckSign(design),slot=cargoHatchAperture(design);
  if(fitted)buildFishingHull(g,design,fitted);
  let sections;
@@ -429,7 +448,7 @@ export function buildVessel(potCount=8,design={}){const orange=craneColor(design
   const stern=Math.max(0,(-x-8)/4);
   return exterior.bow*(highBow?1.32:1)*bow**(highBow?.65:1.4)+exterior.stern*stern**1.5;
  };
- for(let i=0;i<sections.length-1;i++){const [x,a]=sections[i],[xx,b]=sections[i+1];for(const side of [-1,1]){
+ for(let i=0;i<sections.length-1;i++){const [x,a]=sections[i],[xx,b]=sections[i+1];for(const side of blenderNordvind?[]:[-1,1]){
   const face=(a,b,c,d,col,r)=>side>0?quad(a,b,c,d,col,r):quad(d,c,b,a,col,r);
   face([x,-1.3,a*.55*side],[xx,-1.3,b*.55*side],[xx,.35,b*side],[x,.35,a*side],[.18,.075,.055],.8);
   if(exterior){
@@ -484,7 +503,7 @@ export function buildVessel(potCount=8,design={}){const orange=craneColor(design
   tube([x,top,-width],[x,top,width],.075,paint,8);
   tube([x,top+.43,-width],[x,top+.43,width],.045,paint,8);
  }
- box(-11.95,1.,0,.25,2.2,5.6,dark);tube([-12,2.2,-2.8],[-12,2.2,2.8],.08,paint);for(const y of [2.6,3.])tube([-12,y,-2.8],[-12,y,2.8],.04,paint);for(let z=-2.8;z<=2.81;z+=.8)tube([-12,2.15,z],[-12,3.,z],.045,paint);
+ if(!blenderNordvind){box(-11.95,1.,0,.25,2.2,5.6,dark);tube([-12,2.2,-2.8],[-12,2.2,2.8],.08,paint);for(const y of [2.6,3.])tube([-12,y,-2.8],[-12,y,2.8],.04,paint);for(let z=-2.8;z<=2.81;z+=.8)tube([-12,2.15,z],[-12,3.,z],.045,paint);}
  if(exterior?.electric){
   // Join the bridge to the bow with a continuous cambered weather deck.
   let previous;
@@ -553,7 +572,7 @@ export function buildVessel(potCount=8,design={}){const orange=craneColor(design
    }
   }
  }
- else{
+ else if(!blenderNordvind){
  // Sloping bridge glazing, rounded lower cabin and overhanging roof.
  roundedBox(3.4,2.8,0,6.3,2.1,5.25,design.powertrain==='electric'?.5:.22,paint,.48);
  const front=y=>6.55-(y-3.8)*.6/1.95,sideZ=y=>2.625-(y-3.8)*.305/1.95;
@@ -713,6 +732,7 @@ export function buildVessel(potCount=8,design={}){const orange=craneColor(design
  }
  if(orientation<0){for(let i=upperStart;i<g.data.length;i+=11){g.data[i]*=-1;g.data[i+3]*=-1;}}
 
+ if(blenderNordvind)addBlenderNordvind(g);
  return g.array();}
 function buildOffshoreDeck(g,design,accent){
  const {box,tube}=g,{hullStyle}=design,{house,trim}=fishingHullProfile(design);

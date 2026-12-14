@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dangerous Waters | Dutch Harbor • Grafiktest</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101b22;color:#e5e9e9;font:15px system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+header{position:fixed;z-index:1;top:16px;left:16px;padding:12px 15px;max-width:calc(100% - 32px);border:1px solid #a6b0b448;background:#101b22e8;border-radius:10px}
+h1{font-size:15px;letter-spacing:.07em;margin:0 0 8px}a,button{display:inline-block;font:inherit;color:#e5e9e9;background:#344852;border:1px solid #81909b66;border-radius:5px;padding:6px 9px;margin:2px;text-decoration:none;cursor:pointer}button[aria-pressed=true]{background:#e2af6c;color:#101b22}
+#status{margin:5px 0 0;color:#b1bfcb;font-size:12px}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="Grafiktest, Dutch Harbor"></canvas><canvas id="precip" aria-hidden="true"></canvas>
+<header><h1>DUTCH HARBOR · GRAFIKTEST 01</h1>
+<button data-view="harbor">Kaj</button><button data-view="winter">Snö &amp; is</button><button data-view="storm">Regn &amp; storm</button>
+<a href="index.html">Spela sidoversionen</a><p id="status" role="status">Laddar den riktiga spelrenderaren …</p></header>
+<script type="module" src="graphics-review.mjs"></script>
+</body></html>
