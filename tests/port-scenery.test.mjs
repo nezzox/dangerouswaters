@@ -44,3 +44,19 @@ test('Blender service-apron details include corrugated sheds and proper working 
  assert(triangles>1800&&triangles<14000,triangles+' asset triangles');
  assert(buildPortScenery().length<6500000,'keep the combined static harbor mesh within budget');
 });
+
+test('working quay keeps its animated crane tip and adds detailed industrial architecture',async()=>{
+ const {buildPortBoom}=await import('../port-scenery.mjs');
+ const vertices=buildPortBoom();
+ assert(vertices.length>40000,'real lattice, winch, lights and access panels');
+ const points=Array.from({length:vertices.length/11},(_,i)=>vertices.subarray(i*11,i*11+11));
+ assert(points.every(p=>[...p].every(Number.isFinite)));
+ assert(points.some(([x,y,z])=>Math.abs(x-3)<.03&&Math.abs(y-1.10)<.12&&Math.abs(z)<.35),'existing animated cable target lies at the sheave');
+ const {DUTCH_YARD_LAYOUT}=await import('../dutch-yard-visual.mjs');
+ const {dutchYardAssets}=await import('../dutch-yard-assets.mjs');
+ for(const id of ['repairShop','boxTruck','forklift']){
+  const model=dutchYardAssets.find(m=>m[0]===id);
+  assert(model?.[2].length>1200,id);
+  assert(DUTCH_YARD_LAYOUT.some(([name,u,v])=>name===id&&u>=-50&&u<=50&&v<=33),id+' placed in the visible working yard');
+ }
+});

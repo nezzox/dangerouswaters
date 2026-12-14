@@ -3,6 +3,7 @@ import {TERRAIN_DATA as data} from './terrain-data.mjs?v=0.18.129';
 import {PORT_BUILDINGS,PORT_ROADS,PORT_PIERS} from './port-data.mjs?v=0.18.129';
 import {geoToWorld,WORLD_LAND,isLand,MATTHEW_QUAY,DUTCH_QUAY,SERVICE_APRON} from './world.mjs?v=0.18.129';
 import {geometry} from './geometry.mjs?v=0.18.129';
+import {RIPRAP} from './dutch-riprap-data.mjs?v=0.18.129';
 const bounds=[];for(let i=0;i<data.length;i+=9)bounds.push([Math.min(data[i],data[i+3],data[i+6]),Math.max(data[i],data[i+3],data[i+6]),Math.min(data[i+1],data[i+4],data[i+7]),Math.max(data[i+1],data[i+4],data[i+7])]);
 export function groundHeight(x,y){for(let n=0;n<bounds.length;n++){const b=bounds[n];if(x<b[0]||x>b[1]||y<b[2]||y>b[3])continue;const i=n*9,ax=data[i],ay=data[i+1],bx=data[i+3],by=data[i+4],cx=data[i+6],cy=data[i+7],det=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);if(Math.abs(det)<.001)continue;const a=((by-cy)*(x-cx)+(cx-bx)*(y-cy))/det,c=((cy-ay)*(x-cx)+(ax-cx)*(y-cy))/det,d=1-a-c;if(a>=-.0001&&c>=-.0001&&d>=-.0001)return harborElevation(x,y,a*data[i+2]+c*data[i+5]+d*data[i+8]);}return 6;}
 const city=PORT_BUILDINGS.map(b=>({...b,points:b.ring.map(([a,b])=>geoToWorld(a,b))})),roads=PORT_ROADS.map(r=>r.map(([a,b])=>geoToWorld(a,b))),piers=PORT_PIERS.map(r=>r.map(([a,b])=>geoToWorld(a,b)));
@@ -63,6 +64,25 @@ function shoreStone(g,x,y,z,size,seed){
  for(let i=1;i<5;i++)g.tri(top[0],top[i+1],top[i],color,.84,-2);
 }
 
+// Original Blender basalt blocks in the working harbor; generic banks retain the cheap distant shape.
+function dutchRiprap(g,x,y,z,size,seed){
+ const sample=n=>{const f=Math.sin(seed*44.141+n*73.326)*37147.793;return f-Math.floor(f);};
+ const rock=RIPRAP[Math.floor(sample(0)*RIPRAP.length)];
+ const spin=sample(1)*Math.PI*2,c=Math.cos(spin),s=Math.sin(spin);
+ const sx=.74+sample(2)*.24,sz=.68+sample(3)*.29,sy=.78+sample(4)*.37;
+ const lift=(sample(5)-.5)*.24;
+ const verts=rock.vertices.map(([a,b,d])=>{
+  a*=sx;d*=sz;
+  return [x+size*(a*c-d*s),y+size*(b*sy+a*lift),z+size*(a*s+d*c)];
+ });
+ const tone=.232+sample(6)*.125,slate=sample(7);
+ for(let i=0;i<rock.faces.length;i++){
+  const [a,b,d]=rock.faces[i],chip=(sample(12+i)-.5)*.036;
+  const thinVein=.014*(i%9===3);
+  const color=[tone+chip+thinVein+slate*.017,tone+chip+thinVein+.004,tone+chip+thinVein+.018-slate*.029];
+  g.tri(verts[a],verts[b],verts[d],color,.87,-2.35);
+ }
+}
 // The modelled Dutch Harbor wall replaces the natural bank on this frontage.
 // Keep the rest of each coast segment, including at either end of the quay.
 const {start:quayStart,end:quayEnd,depth:quayDepth}=SERVICE_APRON;
@@ -115,7 +135,17 @@ function pileShoreRocks(g,x,y,radius){
     const outward=(1-frac)*3.3*tipClearance+.34;
     const size=1.78+(Math.sin(seed+row*1.87)*.5+.5)*.58;
     const level=-.3+frac*(height-1.14)+Math.sin(seed+row)*.26;
-    shoreStone(g,sx+tx*stagger+ty*landSide*outward,level,sy+ty*stagger-tx*landSide*outward,size,seed+row*19);
+    const px=sx+tx*stagger+ty*landSide*outward,pz=sy+ty*stagger-tx*landSide*outward;
+    const isDutch=Math.hypot(sx-DUTCH_QUAY.x,sy-DUTCH_QUAY.y)<480;
+    if(isDutch){
+     const asymmetry=Math.sin(seed*1.07+row*2.7), variation=Math.sin(seed*.83-row*.67);
+     dutchRiprap(g,px+tx*asymmetry*.30,level+variation*.17,pz+ty*asymmetry*.30,size*(1+variation*.14),seed+row*19);
+     // A few smaller spalls at the waterline, within the original revetment.
+     if(row===1&&asymmetry>.22&&count<1599){
+      dutchRiprap(g,px+tx*1.15,level-.65,pz+ty*1.15,.42+.23*asymmetry,seed+111);
+      count++;
+     }
+    }else shoreStone(g,px,level,pz,size,seed+row*19);
     count++;
    }
   }
@@ -150,9 +180,10 @@ export function buildGeography(x,y,radius=2200,local=false){if(Math.hypot(x,y)<2
   const roof=high+building.height;
   for(let j=1;j<points.length;j++){
    const a=points[j-1],b=points[j];
-   g.quad([a.x,grades[j-1]-1.2,a.y],[a.x,roof,a.y],[b.x,roof,b.y],[b.x,grades[j]-1.2,b.y],[.36,.40,.37],.85);
+   const wall=high>26?[.28,.31,.29]:[.34,.38,.35];
+   g.quad([a.x,grades[j-1]-2.3,a.y],[a.x,roof,a.y],[b.x,roof,b.y],[b.x,grades[j]-2.3,b.y],wall,.94,-.25);
   }
-  for(let j=2;j<points.length-1;j++)g.tri([at.x,roof,at.y],[points[j-1].x,roof,points[j-1].y],[points[j].x,roof,points[j].y],[.26,.29,.30],.8);
+  for(let j=2;j<points.length-1;j++)g.tri([at.x,roof,at.y],[points[j-1].x,roof,points[j-1].y],[points[j].x,roof,points[j].y],[.22,.25,.25],.94,-.25);
  }
  for(const road of roads){if(road.every(p=>Math.abs(p.x-x)>radius||Math.abs(p.y-y)>radius))continue;for(let i=1;i<road.length;i++){const a=road[i-1],b=road[i],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,nx=-dy/d*2.6,ny=dx/d*2.6,ah=groundHeight(a.x,a.y)+.14,bh=groundHeight(b.x,b.y)+.14;g.quad([a.x+nx,ah,a.y+ny],[b.x+nx,bh,b.y+ny],[b.x-nx,bh,b.y-ny],[a.x-nx,ah,a.y-ny],[.18,.20,.20],.98);}}
  for(const pier of piers){

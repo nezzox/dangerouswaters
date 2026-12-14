@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {buildCrewParts} from '../geometry.mjs';
+
+const parts=['torso','head','arm','forearm','thigh','shin'];
+const bounds=(data,i)=>{const a=[];for(let j=i;j<data.length;j+=11)a.push(data[j]);return [Math.min(...a),Math.max(...a)];};
+test('Blender crew respects animated joint origins and browser vertex budget',()=>{
+ const asset=buildCrewParts();
+ assert.deepEqual(Object.keys(asset),parts);
+ let count=0;
+ for(const mesh of Object.values(asset)){
+  assert.ok(mesh instanceof Float32Array&&mesh.length>0&&mesh.length%33===0);
+  assert.ok(mesh.every(Number.isFinite));
+  count+=mesh.length/11;
+ }
+ assert.ok(count<13000);
+ const [left,right]=bounds(asset.torso,2);assert.ok(left<-.265&&right>.265);
+ const [neck,hat]=bounds(asset.head,1);assert.ok(neck<1.48&&hat>1.74&&hat<1.84);
+ for(const key of ['arm','forearm','thigh','shin']){
+  const [lo,hi]=bounds(asset[key],1);
+  assert.ok(lo<-.30&&hi>.025,`${key} must cover its animated joint`);
+ }
+ const [sole]=bounds(asset.shin,1);assert.ok(sole>-.44&&sole<-.40);
+});
+test('roles have different workwear and do not mutate a shared mesh',()=>{
+ const original=buildCrewParts(0),later=buildCrewParts(1);
+ assert.ok(original.torso.some((x,i)=>i%11>=6&&i%11<=8&&x!==later.torso[i]));
+ const old=original.torso[0];original.torso[0]=42;
+ assert.equal(buildCrewParts(0).torso[0],old);
+});

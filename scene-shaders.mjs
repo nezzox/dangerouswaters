@@ -252,16 +252,35 @@ void main(){if(uReflectionPass>.5&&vWorld.y<.04)discard;
   float damp=(1.-smoothstep(.3,2.8,vWorld.y))*vertical;
   base*=.90+.19*macro+.07*grain-.14*damp;
   rough=.97;height=(grain-.5)*.001;
+ }else if(vSurface.y< -2.25){
+  // Wetness stays low on the breakwater; salt and mineral streaks continue across faces.
+  vec2 stone=vec2(dot(vWorld.xz,vec2(.82,.57)),vWorld.y);
+  float large=fbm(stone*1.6),pores=filteredGrain(uv*16.);
+  float strata=abs(sin(stone.y*14.+stone.x*2.7+large*5.));
+  float vein=(1.-smoothstep(.06,.24+length(fwidth(stone))*.3,strata))*smoothstep(.39,.66,large);
+  float tide=1.-smoothstep(.15,2.4,vWorld.y+(large-.45)*.7);
+  float salt=smoothstep(.22,.62,tide)*smoothstep(.52,.67,large)*.16;
+  base*=.69+.56*large+.18*pores-.22*tide;
+  base+=vec3(.11,.095,.064)*vein*.22+vec3(.047,.056,.031)*salt;
+  rough=mix(.93,.52,tide);height=(pores-.5)*.009+large*.014+vein*.004;
  }else if(vSurface.y< -1.5){base=pow(vColor,vec3(2.2))*(.82+.28*noise(vWorld.xz*8.));rough=.98;height=(grain-.5)*.001;
  }else if(uKind>.5&&uKind<1.5){
   float drip=noise(vec2(uv.x*5.8,uv.y*.42))*noise(vec2(uv.x*18.,uv.y*.15)),salt=smoothstep(.53,.8,fbm(uv*vec2(1.8,5.)));
-  rust=smoothstep(.41,.67,drip+macro*.25)*painted*vertical*.58;
+  float plating=fbm(uv*vec2(.73,1.3)),bareMetal=(1.-glass)*vertical;
+  float bootBand=exp(-pow((vLocal.y-.44)/.28,2.))*vertical;
+  float marineOxide=smoothstep(.45,.72,plating*.72+drip*.44+grain*.16);
+  float lowerStain=marineOxide*(.08+bootBand*.20);
+  float paintedRun=smoothstep(.44,.67,drip+macro*.25)*painted*vertical*.52;
+  rust=(paintedRun*(.68+plating*.40)+lowerStain*bareMetal*step(vLocal.y,2.1))*(1.-glass);
   float panelX=abs(fract(vLocal.x/1.9+.2)-.5),panelY=abs(fract(vLocal.y/.85)-.5);
-  seam=(1.-smoothstep(.003,.003+max(fwidth(panelX),.002),panelX))*vertical*step(vLocal.y,3.8);
-  seam=max(seam,(1.-smoothstep(.003,.003+max(fwidth(panelY),.002),panelY))*.45*vertical*step(vLocal.y,2.1));
-  base*=1.-salt*.12-vertical*noise(uv*vec2(16.,.35))*.1;
-  if(localN.y>.8&&vLocal.y>1.65&&vLocal.y<1.8){float tread=abs(sin((uv.x+uv.y)*35.)*sin((uv.x-uv.y)*35.));seam=max(seam,tread*.12*(1.-smoothstep(.35,1.2,length(fwidth(uv*35.)))));base*=.8+macro*.25;}
-  height=(grain-.5)*.003+rust*.005-seam*.004;
+  seam=(1.-smoothstep(.003,.003+max(fwidth(panelX),.002),panelX))*vertical*step(vLocal.y,2.12)*.48;
+  seam=max(seam,(1.-smoothstep(.003,.003+max(fwidth(panelY),.002),panelY))*.34*vertical*step(vLocal.y,2.1));
+  float chipped=filteredGrain(uv*vec2(43.,23.))*plating*.12;
+  base*=.88+plating*.18-chipped*bareMetal-salt*.10-vertical*noise(uv*vec2(16.,.35))*.075;
+  base=mix(base,base*vec3(.69,.78,.70),bootBand*marineOxide*.43);
+  if(localN.y>.8&&vLocal.y>1.65&&vLocal.y<1.8){float tread=abs(sin((uv.x+uv.y)*35.)*sin((uv.x-uv.y)*35.));seam=max(seam,tread*.12*(1.-smoothstep(.35,1.2,length(fwidth(uv*35.)))));base*=.78+macro*.27;}
+  if(localN.y>.72&&vLocal.y>5.7&&vLocal.y<6.12)base*=.74+smoothstep(.27,.71,plating)*.26;
+  height=(grain-.5)*.003+rust*.005-seam*.004+chipped*.014;
  }else if(uKind>1.5&&uKind<2.5){
   float plank=hash(floor(uv*vec2(.45,3.)));base*=.7+macro*.3+grain*.12;
   if(n.y>.8&&vLocal.x> -220.&&vLocal.y<2.5){base*=.8+plank*.28;float fibers=noise(uv*vec2(3.,75.));base*=.86+fibers*.18;height=fibers*.008;}
@@ -334,7 +353,7 @@ void main(){if(uReflectionPass>.5&&vWorld.y<.04)discard;
   wet*=1.-snow;
   height+=snow*(rocks-.5)*.005;
  }
- if(detail>.5&&uKind<3.5){vec3 dx=dFdx(vRelative),dy=dFdy(vRelative),r1=cross(dy,n),r2=cross(n,dx);float det=dot(dx,r1);n=normalize(n-sign(det)*(dFdx(height)*r1+dFdy(height)*r2)/max(abs(det),.0001));}
+ if(detail>.5&&(uKind<3.5||(vSurface.y< -2.25&&vSurface.y> -2.5))){vec3 dx=dFdx(vRelative),dy=dFdy(vRelative),r1=cross(dy,n),r2=cross(n,dx);float det=dot(dx,r1);n=normalize(n-sign(det)*(dFdx(height)*r1+dFdy(height)*r2)/max(abs(det),.0001));}
  vec3 l=sunDir(),f0=mix(vec3(.045),base*.5,(1.-painted)*.3);
  if(deckPlate||steelHardware)f0=mix(f0,vec3(.069,.076,.086),.53*(1.-rust));
  f0=mix(f0,vec3(.024,.031,.041),glaze*.65);
@@ -345,7 +364,9 @@ void main(){if(uReflectionPass>.5&&vWorld.y<.04)discard;
  ambient+=vec3(.023,.037,.061)*moonlight()*max(0.,dot(n,moonDir));
  vec3 c=base*ambient*contact*skyVisibility+brdf(base,f0,rough,n,v,l)*daylightTint()*shade*(1.-uWeather.w*.65)*uDaylight;
  vec3 reflected=sky(reflect(-v,n));vec3 F=f0+(1.-f0)*pow(1.-max(.01,dot(n,v)),5.);float surfaceSheen=1.+(deckPlate?.28+wet*.38:steelHardware?.22:0.)+wetPavement*.85;
- c+=reflected*F*(1.-rough*.65)*contact*mix(1.,.08,lowerHull)*surfaceSheen;
+ // Generic hillside structures should stay matte against the terrain rather than reflect as bright slabs.
+ float cityFacade=step(3.5,uKind)*step(uKind,4.5)*(1.-step(.03,abs(vSurface.y+.25)));
+ c+=reflected*F*(1.-rough*.65)*contact*mix(1.,.08,lowerHull)*surfaceSheen*mix(1.,.20,cityFacade);
  // Patchy clear coat: keep the paint and non-skid underneath, reflect light on top.
  float film=smoothstep(.18,.76,wet)*mix(.44,1.,sheenPatch);
  float coat=deckPlate?film:steelHardware?(.10+film*.56)*(1.-rust)*(1.-smoothstep(.38,.75,vSurface.x)):0.;

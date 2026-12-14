@@ -21,3 +21,13 @@ test('Blender Nordvind preview has finite points, unit normals and preserves the
 test('unconverted boat geometry stays byte-for-byte identical',()=>{
  for(const b of [BOATS[0],BOATS[10],BOATS.at(-1)])assert.deepEqual(geometry.buildVisualVessel(3,b),geometry.buildVessel(3,b));
 });
+test('Icebound adds a separate Blender outfit without moving the original hull or its working fittings',()=>{
+ const design=BOATS.find(b=>b.id==='boat-7-1'),original=geometry.buildVessel(8,design),outfit=geometry.buildVisualVessel(8,design);
+ assert.deepEqual(outfit.subarray(0,original.length),original);
+ assert(outfit.length>original.length+10000);
+ for(let i=original.length;i<outfit.length;i+=11){
+  assert(outfit.subarray(i,i+11).every(Number.isFinite));
+  assert(Math.abs(Math.hypot(...outfit.subarray(i+3,i+6))-1)<1e-5);
+  assert(outfit[i]>1.8&&outfit[i]<5.5&&outfit[i+1]>=5.77&&outfit[i+1]<7.1&&Math.abs(outfit[i+2])<2.4);
+ }
+});

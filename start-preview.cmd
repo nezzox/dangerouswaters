@@ -12,5 +12,5 @@ if errorlevel 1 (
 ) else (
   set "PYTHON=py -3"
 )
-start "" "http://127.0.0.1:8795/graphics-review.html"
+start "" /b cmd /c "ping -n 3 127.0.0.1 >nul & start http://127.0.0.1:8795/graphics-review.html"
 %PYTHON% -m http.server 8795 --bind 127.0.0.1

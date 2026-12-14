@@ -23,7 +23,9 @@ palette = {
     "green": (.255,.34,.29,.84,0), "blue": (.18,.29,.31,.76,0),
     "orange": (.76,.34,.12,.58,0), "concrete": (.43,.44,.40,.95,0),
     "chalk": (.54,.48,.31,.9,0), "red": (.51,.18,.12,.66,0),
-    "white": (.61,.64,.59,.65,0), "lampSteel": (.21,.25,.24,.65,0),
+    "white": (.61,.64,.59,.65,0), "sidingRed": (.48,.27,.20,.77,0),
+    "sidingFaded": (.55,.32,.24,.83,0), "sidingCream": (.58,.56,.47,.81,0),
+    "zinc": (.37,.42,.42,.72,0), "diesel": (.165,.22,.21,.76,0), "lampSteel": (.21,.25,.24,.65,0),
 }
 keys = list(palette)
 mats = {}
@@ -121,6 +123,70 @@ def shed():
         tube((-14.43,y,7.62),(14.43,y,7.62),.095,"steel")
         tube((13.82,y,.15),(13.82,y,7.62),.065,"trim")
 
+def repair_shop():
+    # A varied 25 m workshop: exposed steelwork inside an open bay, lean-to
+    # stores, patched cladding, loading doors and a roof ventilation run.
+    spans=[(-10.2,4.6,"sidingRed"),(-4.6,4.7,"sidingRed"),(6.95,10.8,"sidingFaded")]
+    for x,w,mat in spans:
+        box((x,-5.27,3.54),(w,.18,7.08),mat)
+        box((x,-5.39,.33),(w,.16,.66),"concrete")
+        for i in range(math.floor(w/.33)):
+            r=x-w/2+.11+i*.33
+            box((r,-5.41,3.82),(.047,.068,6.20),"sidingFaded" if i%7==0 else mat)
+        for z in [2.67,5.25]:
+            box((x,-5.403,z),(w,.032,.035),"sidingRed")
+    for x in [-12.47,12.42]:
+        box((x,.45,3.57),(.16,11.50,7.14),"sidingRed")
+        for i in range(33):
+            box((x+(-.112 if x<0 else .112),-5.22+i*.34,3.79),(.067,.044,6.37),"sidingFaded" if i%8==0 else "sidingRed")
+    box((0,6.17,3.57),(24.75,.15,7.14),"sidingRed")
+    box((-0.57,-5.28,6.50),(4.27,.23,1.22),"sidingCream")
+    for x in [-2.74,1.59]:
+        box((x,-5.45,3.01),(.16,.27,6.03),"zinc")
+        box((x,-5.70,.47),(.31,.44,.89),"yellow")
+    box((.15,-3.22,.056),(6.1,5.15,.112),"concrete")
+    for y in [-4.6,-2.8,-1.03]:
+        box((-.54,y,5.54),(2.07,.15,.084),"amber")
+        bar((-2.76,y,5.84),(1.60,y,5.84),.096,"steel")
+    for x in [-2.41,1.26]:
+        bar((x,-5.32,5.70),(x,-.10,.13),.082,"steel")
+        box((x,-.52,1.19),(.69,1.2,2.38),"blue")
+    for x in [-10.49,-7.72,-4.58,4.08,8.85]:
+        box((x,-5.43,4.11),(1.49,.145,1.15),"zinc")
+        box((x,-5.51,4.11),(1.33,.047,1.00),"inside")
+        for j in range(3):box((x-.42+j*.42,-5.545,4.11),(.37,.043,.875),"glass")
+        box((x,-5.56,4.12),(1.40,.036,.058),"zinc")
+        box((x,-5.57,3.57),(1.65,.18,.09),"zinc")
+    for x in [4.25,8.16]:
+        box((x,-5.49,1.4),(2.32,.19,2.83),"diesel")
+        for j in range(16):box((x,-5.61,.12+j*.169),(2.20,.045,.032),"zinc")
+        box((x,-5.55,2.93),(2.48,.33,.15),"steel")
+        box((x,-5.71,2.86),(.51,.28,.044),"amber")
+    for x in [-8.7,-.5,6.5]:
+        box((x,-5.6,6.16),(.60,.54,.19),"steel")
+        box((x,-5.65,6.055),(.47,.35,.049),"amber")
+    for side in [-1,1]:
+        angle=side*math.atan2(-.29,1)
+        box((0,.45+side*2.91,7.91),(25.73,6.18,.19),"roof",rx=angle)
+        for i in range(35):
+            x=-12.38+i*.729
+            box((x,.45+side*2.93,8.028),(.053,6.15,.077),"zinc" if i%4==0 else "steel",rx=angle)
+    box((0,.45,8.79),(25.70,.23,.17),"zinc")
+    for x in [-7.17,1.01,8.85]:
+        y=2.95 if x<0 else 3.06
+        box((x,y,8.32),(.98,.92,.76),"zinc")
+        box((x,y,8.79),(1.30,1.19,.25),"steel")
+        tube((x,y,8.84),(x,y,9.20),.40,"zinc",12)
+    for x in [-11.4,11.75]:
+        tube((x,-5.43,.30),(x,-5.43,7.1),.072,"zinc",7)
+        tube((x,-5.55,7.12),(x,-5.91,7.12),.076,"zinc",7)
+    # Proud concrete loading ramp framed by guard rails.
+    box((.05,-6.47,.10),(6.42,2.55,.18),"concrete")
+    for x in [-3.02,3.24]:
+        tube((x,-5.63,.18),(x,-7.55,.18),.10,"yellow",7)
+        for y in [-5.70,-7.44]:tube((x,y,.17),(x,y,.84),.067,"steel",7)
+        tube((x,-5.72,.80),(x,-7.45,.80),.060,"yellow",7)
+
 def forklift():
     box((0,.03,.62),(1.14,2.4,.51),"yellow")
     box((0,.74,1.12),(1.10,.83,.57),"yellow")
@@ -137,6 +203,19 @@ def forklift():
     box((0,0,2.18),(1.18,1.28,.08),"yellow")
     box((0,-1.17,1.0),(1.15,.12,.10),"dark")
     box((.35,.2,2.27),(.17,.18,.11),"orange")
+    box((-.31,-.42,2.051),(.26,.17,.13),"amber")
+    for x in [-.27,.27]:
+        box((x,.995,1.02),(.31,.12,.19),"dark")
+        for z in [.952,1.005,1.05]:box((x,1.061,z),(.277,.036,.020),"steel")
+        box((x,-1.17,.73),(.18,.064,.13),"amber")
+        tube((x,-.99,.43),(x,-.99,2.04),.038,"zinc",7)
+    box((0,-1.39,.68),(.84,.079,.13),"zinc")
+    for x in [-.43,.43]:
+        box((x,-1.62,.24),(.22,.84,.105),"wood")
+    for y in [-1.88,-1.57,-1.26]:
+        box((0,y,.31),(1.23,.155,.069),"rope")
+    box((0,-1.55,.58),(.96,.75,.49),"blue")
+    box((0,-1.55,.84),(1.00,.79,.095),"zinc")
 
 def pickup():
     box((0,0,.75),(1.83,4.72,.47),"white")
@@ -157,6 +236,42 @@ def pickup():
         for y in [-1.52,1.47]:
             tube((x,y,.39),(x+.22*side,y,.39),.34,"rubber",12)
             tube((x+.22*side,y,.39),(x+.25*side,y,.39),.137,"steel",12)
+
+def box_truck():
+    # Eyeline-size refrigerated delivery truck with visible undercarriage,
+    # tandem rear axles, cooling unit and ribbed rear roll-up door.
+    box((0,.27,.84),(1.73,6.15,.41),"diesel")
+    box((0,1.58,1.15),(2.04,3.94,.37),"zinc")
+    box((0,1.24,2.09),(2.42,4.51,1.91),"sidingCream")
+    box((0,1.23,3.06),(2.48,4.61,.075),"white")
+    for side in [-1,1]:
+        for z in [1.32,1.46,2.79,2.95]:
+            box((side*1.225,1.24,z),(.059,4.5,.067),"zinc")
+        for k in range(17):
+            box((side*1.224,-.94+k*.26,2.14),(.039,.042,1.51),"white" if k%4==0 else "sidingCream")
+        box((side*1.248,1.23,1.50),(.033,4.25,.134),"blue")
+        for y in [-2.12,1.84,2.75]:
+            tube((side*.91,y,.51),(side*1.174,y,.51),.47,"rubber",16)
+            tube((side*1.171,y,.51),(side*1.196,y,.51),.213,"zinc",14)
+        box((side*.94,-2.71,2.20),(.13,1.12,.53),"diesel")
+        box((side*.989,-2.88,2.25),(.049,.74,.38),"glass")
+        tube((side*1.02,-2.94,2.28),(side*1.33,-2.95,2.37),.028,"zinc",7)
+        box((side*1.325,-2.95,2.39),(.19,.109,.24),"steel")
+        box((side*.97,-2.02,.92),(.42,.88,.14),"zinc")
+        box((side*.94,-3.26,1.30),(.27,.16,.19),"amber")
+        box((side*.91,3.57,1.12),(.25,.095,.15),"red")
+    box((0,-2.18,1.58),(2.01,1.93,1.25),"diesel")
+    box((0,-2.34,2.42),(2.0,1.57,.14),"blue")
+    box((0,-3.15,2.13),(1.76,.13,.47),"glass")
+    box((0,-3.26,1.50),(1.09,.11,.38),"dark")
+    box((0,-3.30,1.09),(2.13,.14,.22),"zinc")
+    for z in [1.39,1.48,1.57,1.66]:box((0,-3.324,z),(1.12,.036,.036),"zinc")
+    box((0,-.965,2.78),(1.47,.36,.48),"white")
+    for i in range(10):box((-.63+.14*i,-1.16,2.76),(.061,.046,.265),"dark")
+    box((0,3.541,2.09),(2.16,.077,1.67),"zinc")
+    for z in [1.39+.114*i for i in range(14)]:box((0,3.593,z),(2.13,.055,.028),"white")
+    for x in [-.97,.97]:box((x,3.635,2.14),(.062,.04,1.62),"blue")
+    box((0,3.55,.91),(2.28,.17,.13),"zinc")
 
 def crab_pot():
     dx,dy,h=1.04,.98,1.07
@@ -273,7 +388,7 @@ def write_model(name,builder):
     return [name,show(vertices,'h'),show(faces,'H')]
 
 assets=[write_model(name,fn) for name,fn in [
-    ('shed',shed),('forklift',forklift),('pickup',pickup),('crabPot',crab_pot),
+    ('shed',shed),('repairShop',repair_shop),('forklift',forklift),('pickup',pickup),('boxTruck',box_truck),('crabPot',crab_pot),
     ('bollard',bollard),('tire',tire),('pallet',pallet),('lamp',lamp),('crane',crane),('tank',tank)]]
 with (ROOT / 'dutch-yard-assets.mjs').open('w') as f:
     f.write("// Generated by art/dutch-harbor/build-yard.py using Blender. Signed millimetres and indexed triangles.\n")

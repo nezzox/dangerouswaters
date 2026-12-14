@@ -1,7 +1,7 @@
 import {QUAY,quayPoint,berthsAt,canonicalBerth} from './harbor.mjs?v=0.18.129';
 import {geometry} from './geometry.mjs?v=0.18.129';
 import {WORLD_LAND,isLand,SERVICE_APRON} from './world.mjs?v=0.18.129';
-import {buildDutchYard} from './dutch-yard-visual.mjs';
+import {buildDutchYard,buildDutchYardProp} from './dutch-yard-visual.mjs';
 import {groundHeight} from './geography-mesh.mjs?v=0.18.129';
 const asphalt=[.16,.18,.18],concrete=[.36,.37,.34],steel=[.29,.33,.33],dark=[.07,.09,.085];
 export const MATTHEW_FLOODLIGHTS=[-215,-122,-37,61];
@@ -65,38 +65,106 @@ function buildMatthewDetails(g,quay){
   block(u,4.32,1.5,.14,9.7,10.3,[1.,.73,.25],.55);
  }
 }
-const craneSteel=[.15,.19,.19],craneMachinery=[.60,.28,.12];
+const craneSteel=[.26,.30,.29],craneHousing=[.54,.41,.26],craneYellow=[.76,.49,.20],
+ craneWalk=[.19,.23,.22],craneTrim=[.47,.45,.37],craneGlass=[.22,.31,.33],craneLamp=[1.,.72,.38];
 function buildPortalCrane(g,at,base){
- const [x,,z]=at(0,0,0);
- g.box(x,base+.35,z,6,.7,6,concrete);
- for(const side of [-1,1]){
-  for(const end of [-1,1]){
-   g.tube(at(side*2.6,end*2.6,base+.5),at(side*1.6,end*1.6,22.5),.21,craneSteel,4);
-  }
-  for(let h=base+1;h<21;h+=4){
-   const lower=2.6-(h-base)/22,upper=lower-.18;
-   g.tube(at(side*lower,-lower,h),at(side*upper,upper,h+4),.11,craneSteel,4);
-   g.tube(at(side*lower,lower,h),at(side*upper,-upper,h+4),.11,craneSteel,4);
-   g.tube(at(-lower,side*lower,h),at(upper,side*upper,h+4),.11,craneSteel,4);
+ // Local square pyramid tapers to the unchanged slew ring below the pivot at 24 m.
+ const towerBottom=base+.51,towerTop=22.05,rise=towerTop-towerBottom;
+ const footing=(h,u,v)=>at(u,v,h);
+ function block(u,v,h,w,d,thickness,color,rough=.7,emit=0){
+  const ring=y=>[at(u-w/2,v-d/2,y),at(u-w/2,v+d/2,y),at(u+w/2,v+d/2,y),at(u+w/2,v-d/2,y)];
+  const low=ring(h),high=ring(h+thickness);
+  g.quad(...high,color,rough,emit);g.quad(low[3],low[2],low[1],low[0],color,rough,emit);
+  for(let i=0;i<4;i++){const j=(i+1)%4;g.quad(low[i],low[j],high[j],high[i],color,rough,emit);}
+ }
+ block(0,0,base,6.18,6.18,.54,concrete,.95);
+ block(0,0,base+.5,5.6,5.6,.17,craneTrim);
+ const width=h=>2.58-1.11*(h-towerBottom)/rise,taper=h=>width(h);
+ const leg=(x,z,h)=>footing(h,x*taper(h),z*taper(h));
+ for(const side of [-1,1])for(const end of [-1,1]){
+  g.tube(leg(side,end,towerBottom),leg(side,end,towerTop),.212,craneSteel,4);
+  block(side*2.52,end*2.52,towerBottom,.76,.76,.27,craneHousing);
+  for(const off of [-.24,.24])g.tube(at(side*2.52+off,end*2.52,towerBottom+.25),at(side*2.52+off,end*2.52,towerBottom+.39),.057,steel,6);
+ }
+ for(let h=towerBottom+.28;h<towerTop;h+=3.72){
+  const hi=Math.min(towerTop,h+3.72),z=width(h);
+  for(const side of [-1,1]){
+   g.tube(leg(side,-1,h),leg(side,1,h),.109,craneSteel,5);
+   g.tube(leg(-1,side,h),leg(1,side,h),.109,craneSteel,5);
+   g.tube(leg(side,-1,h),leg(side,1,hi),.087,craneSteel,5);
+   g.tube(leg(-1,side,hi),leg(1,side,h),.087,craneSteel,5);
+   g.tube(leg(side,1,h),leg(side,-1,hi),.066,craneTrim,4);
+   g.tube(leg(-1,side,h),leg(1,side,hi),.066,craneTrim,4);
+   block(side*z,side*z,h,.33,.31,.27,craneTrim);
   }
  }
- g.box(x,21.7,z,5.6,.38,5.6,craneSteel);
- g.box(x,22.8,z,3.8,2.1,3.2,craneMachinery);
- g.box(x,23.3,z,2.5,1.2,2.4,craneSteel);
- for(let h=base+1;h<21.5;h+=.55)g.tube(at(-.48,2.25,h),at(.48,2.25,h),.047,steel,4);
+ // Maintenance stairs, platforms, safety rails, gearbox and lamps are physically attached.
+ for(const h of [base+5.25,base+10.67,21.76]){
+  const w=Math.min(2.44,width(h)+.46);
+  block(0,0,h,w*2,w*2,.18,craneWalk);
+  for(const side of [-1,1]){
+   g.tube(at(-w,h===21.76?side*(w+.07):side*w,h+.95),at(w,side*w,h+.95),.047,craneYellow,6);
+   for(const u of [-w,0,w])g.tube(at(u,side*w,h+.12),at(u,side*w,h+.95),.048,craneSteel,6);
+  }
+ }
+ for(const u of [-.48,.48])g.tube(at(u,2.38,towerBottom),at(u,1.98,21.95),.043,craneTrim,6);
+ for(let h=towerBottom+.13;h<21.95;h+=.40){
+  const v=2.38-.40*(h-towerBottom)/(21.95-towerBottom);
+  g.tube(at(-.48,v,h),at(.48,v,h),.048,craneTrim,6);
+ }
+ block(0,0,22.03,5.20,4.7,.35,craneWalk);
+ block(0,0,22.40,3.8,3.17,1.24,craneHousing);
+ block(0,0,23.59,2.82,2.82,.38,craneSteel);
+ const center=at(0,0,23.62);g.tube(center,at(0,0,24),1.19,craneTrim,16);
+ for(const side of [-1,1]){
+  block(side*2.20,-2.16,22.02,.58,.35,.27,craneWalk);
+  block(side*2.20,-2.35,22.06,.49,.046,.16,craneLamp,.42,1.03);
+  for(let u=-1.35;u<1.38;u+=.25)block(u,-1.62,22.68,.089,.056,.61,craneWalk);
+ }
 }
 export function buildPortBoom(){
  const g=geometry();
- for(const z of [-.5,.5]){
-  g.tube([0,-.35,z],[3,1.1,z*.25],.11,craneSteel,4);
-  g.tube([0,2.5,z],[3,1.1,z*.25],.11,craneSteel,4);
-  for(let i=0;i<4;i++){
-   const a=i/4,b=(i+1)/4;
-   g.tube([a*3,2.5-1.4*a,z*(1-.75*a)],[b*3,-.35+1.45*b,z*(1-.75*b)],.065,craneSteel,4);
+ // Existing transformed +X boom axis ends at (3,1.10,0). Keep the hoist
+ // target and animated rope geometry unchanged as the crane slews.
+ const chords=x=>{const t=x/3;return {height:1.04+t*.06,half:1.17*(1-t)+.115,z:.69*(1-t)+.19};};
+ const p=(x,top,side)=>{const a=chords(x);return [x,a.height+top*a.half,side*a.z];};
+ for(const direction of [-1,1])for(const side of [-1,1])
+  g.tube(p(-.05,direction,side),p(3,direction,side),.093,craneYellow,6);
+ for(let i=0;i<10;i++){
+  const a=i*.30,b=a+.30;
+  for(const side of [-1,1]){
+   g.tube(p(a,-1,side),p(a,1,side),.055,craneSteel,4);
+   g.tube(p(a,i%2?1:-1,side),p(b,i%2?-1:1,side),.059,craneYellow,5);
+   for(const up of [-1,1]){
+    g.tube(p(a,up,-1),p(a,up,1),.053,craneSteel,5);
+    if(i%2===0)g.tube(p(a,up,side),p(b,up,-side),.037,craneYellow,5);
+   }
   }
  }
- g.box(.32,.25,0,.45,.8,1.4,craneMachinery);
- g.tube([3,1.1,-.25],[3,1.1,.25],.24,steel,10);
+ // Base casemate, counterweight, oily drums, glazed operator cab and boom light.
+ g.box(-.154,.27,0,.30,.79,1.60,craneHousing,.68);
+ g.box(-.27,.20,0,.18,.84,1.81,craneSteel,.61);
+ g.box(-.45,.32,0,.18,.72,1.12,craneHousing,.66);
+ g.tube([.19,.95,-.75],[.19,.95,.75],.32,craneSteel,14);
+ for(const side of [-1,1]){
+  g.tube([.19,.95,side*.56],[.19,.95,side*.65],.368,craneTrim,16);
+  g.tube([.19,.95,side*.62],[.19,.95,side*.69],.248,craneHousing,14);
+ }
+ g.box(.15,-.065,.89,.34,.15,1.06,craneWalk,.75);
+ g.box(.11,.44,.94,.29,.89,.87,craneHousing,.62);
+ g.box(.243,.59,.94,.044,.46,.74,craneGlass,.13);
+ g.box(.12,.59,1.379,.24,.46,.039,craneGlass,.13);
+ g.box(.13,.945,.94,.36,.15,.97,craneYellow,.61);
+ g.box(.28,.92,.59,.07,.17,.24,craneWalk,.65);
+ g.box(.321,.91,.59,.029,.10,.17,craneLamp,.44,1.09);
+ for(const x of [.01,.11,.21]){
+  g.tube([x,.11,1.39],[x,.60,1.39],.035,craneSteel,6);
+ }
+ g.tube([.004,.26,1.41],[.26,.26,1.41],.035,craneYellow,6);
+ g.tube([.004,.59,1.41],[.26,.59,1.41],.035,craneYellow,6);
+ // A dimensioned sheave straddles the original tip line.
+ g.tube([3,1.1,-.28],[3,1.1,.28],.177,craneSteel,14);
+ g.tube([3,1.1,-.205],[3,1.1,.205],.117,craneTrim,14);
  return g.array();
 }
 // A small break spot and a striped windsock give the Dutch Harbor waterfront some character.
@@ -138,6 +206,10 @@ export function buildPortScenery(selected=QUAY,local=false){const g=geometry();l
  for(let u=-span/2+3;u<span/2;u+=9){g.tube(p(u,2,base+.35),p(u,2,base+1),.23,dark,6);g.tube(p(u-.5,2,base+.9),p(u+.5,2,base+.9),.16,dark,6);g.tube(p(u,-.5,base-2),p(u,-.5,base-.6),.6,dark,8);}
  if(Math.hypot(x-QUAY.x,y-QUAY.y)<72)continue;
  if(seed%3===0){for(let k=0;k<3;k++){const q=p(k*6-6,20);g.tube([q[0],base,q[2]],[q[0],base+7+(k%2),q[2]],2.5,[.57,.60,.56],16);g.tube([q[0],base+7.2+(k%2),q[2]],[q[0],base+7.4+(k%2),q[2]],2.55,steel,16);}}
+ else if(seed%3===1&&span>=23&&Math.hypot(x-QUAY.x,y-QUAY.y)<310){
+  const handedness=Math.sign(tx*ny-ty*nx);
+  buildDutchYardProp(g,(u,v,h)=>p(u*handedness,v,h),base,['shed',0,23,0,Math.min(1.34,(span-5)/28),.92]);
+ }
  else if(seed%3===1){const w=Math.min(38,span-5),d=16,h=9;slab(0,23,w,d,h,[.47,.49,.44]);const a=p(-w/2,23-d/2,base+h),b=p(w/2,23-d/2,base+h),c=p(w/2,23,base+h+3),d1=p(-w/2,23,base+h+3),e=p(-w/2,23+8,base+h),f=p(w/2,23+8,base+h);g.quad(a,b,c,d1,[.36,.40,.39]);g.quad(d1,c,f,e,[.29,.33,.33]);for(let u=-w/2+3;u<w/2-2;u+=7){const aa=p(u-2,14.95,base+.2),bb=p(u+2,14.95,base+.2);g.quad(aa,bb,[bb[0],base+5,bb[2]],[aa[0],base+5,aa[2]],[.20,.25,.26]);}}
  else {for(let k=0;k<5;k++){const q=p((k-2)*5,20+(k%2)*7);for(let level=0;level<1+(k%3===0);level++){g.box(q[0],base+1.35+level*2.7,q[2],4,2.6,6,k%2?[.35,.17,.10]:[.13,.25,.27]);for(let z=-2.8;z<3;z+=.6)g.box(q[0]+2.02,base+1.35+level*2.7,q[2]+z,.06,2.4,.06,steel);}}}
  // Forklift and loading yard markings add a readable working scale.

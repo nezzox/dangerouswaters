@@ -5,14 +5,15 @@ import {dutchYardAssets,dutchYardPalette} from './dutch-yard-assets.mjs';
 export const DUTCH_YARD_LAYOUT=[
  ['shed',-230,31,.08,.91,.94],
  ['shed',-170,31,-.025,1.49,1.10],
- ['shed',-100,31,0,1.31,1.06],
+ ['repairShop',-100,30,-.025,1.08,1.05],
  ['shed',-24,31,.03,.79,.80],
- ['shed',32,31,-.015,1.17,1.08],
+ ['repairShop',31,30,.015,1.16,1.09],
  ['tank',-204,31,0,1,1.21], ['tank',-198.5,31,0,1.03,1.07],
  ['tank',-50,32,1.6,1.12,.92], ['tank',-55.4,32,1.34,.92,1.15],
  ['crane',-111,12,-.44,1.0,1.07], ['crane',15,22,.86,1.08,.87],
- ['forklift',-88,17,-.55,1,1.05], ['forklift',-167,20,1.20,1,.95], ['forklift',36,17,.72,1,1.07],
- ['pickup',-120,22,1.45,1,.93], ['pickup',-69,27,1.58,1,1], ['pickup',24,18,-1.47,1,1.03],
+ ['forklift',-86,17,-.55,1,1.05], ['forklift',-167,20,1.20,1,.95], ['forklift',15,14,.62,1,1.27],
+ ['boxTruck',-92,21,1.52,1,1.10], ['boxTruck',20,21,1.31,1,1.07],
+ ['pickup',-120,22,1.45,1,.93], ['pickup',-69,27,1.58,1,1], ['pickup',41,16,-1.47,1,1.03],
  ['pallet',-118,14,-.11,1,1], ['pallet',-94,17,.18,1,.95], ['pallet',-176,19,.25,1,1.05],
  ['pallet',-80,25,-.28,1,1], ['pallet',-40,25,0,1,.89], ['pallet',41,24,.25,1,1.03],
  ['lamp',-123,21,0,1,1], ['lamp',-77,19,-.4,1,1], ['lamp',-32,21,-.3,1,1], ['lamp',17,12,0,1,1],
@@ -31,20 +32,21 @@ for(let u=-298;u<91;u+=9){
 
 // Build transformed vertices once per placement; registry keys select material only.
 const byName=new Map(dutchYardAssets.map(([id,p,f])=>[id,{p,f}]));
-export function buildDutchYard(g,at,top){
- for(const [id,u,v,rotation=0,scale=1,tint=1,h=0] of DUTCH_YARD_LAYOUT){
-  const {p,f}=byName.get(id),vertices=[],co=Math.cos(rotation),si=Math.sin(rotation);
-  for(let i=0;i<p.length;i+=3){
-   const x=p[i]*scale,z=p[i+2];
-   vertices.push(at(u+co*x-si*z,v+si*x+co*z,top+p[i+1]+h));
-  }
-  const colors=dutchYardPalette.map(([r,g,b,rough,emit])=>[
-   emit>0?[r,g,b]:[Math.min(1,r*tint),Math.min(1,g*tint),Math.min(1,b*tint)],rough,emit,
-  ]);
-  for(let i=0;i<f.length;i+=4){
-   g.tri(vertices[f[i]],vertices[f[i+1]],vertices[f[i+2]],...colors[f[i+3]]);
-  }
+export function buildDutchYardProp(g,at,top,[id,u,v,rotation=0,scale=1,tint=1,h=0]){
+ const {p,f}=byName.get(id),vertices=[],co=Math.cos(rotation),si=Math.sin(rotation);
+ for(let i=0;i<p.length;i+=3){
+  const x=p[i]*scale,z=p[i+2];
+  vertices.push(at(u+co*x-si*z,v+si*x+co*z,top+p[i+1]+h));
  }
+ const colors=dutchYardPalette.map(([r,g,b,rough,emit])=>[
+  emit>0?[r,g,b]:[Math.min(1,r*tint),Math.min(1,g*tint),Math.min(1,b*tint)],rough,emit,
+ ]);
+ for(let i=0;i<f.length;i+=4){
+  g.tri(vertices[f[i]],vertices[f[i+1]],vertices[f[i+2]],...colors[f[i+3]]);
+ }
+}
+export function buildDutchYard(g,at,top){
+ for(const prop of DUTCH_YARD_LAYOUT)buildDutchYardProp(g,at,top,prop);
  // Structural timber caps and steel battered piles on the existing concrete
  // sea wall. The apron and the collision edge are not shifted out to match.
  const parapet=[.37,.35,.29],piled=[.21,.23,.195],bolts=[.40,.38,.30];

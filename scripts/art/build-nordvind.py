@@ -17,9 +17,9 @@ bpy.ops.object.delete(use_global=False)
 rng = random.Random(1207)
 materials = [
  ("Anti-fouling", (.255,.115,.084), .91, 0),
- ("Marine navy", (.155,.244,.315), .53, 0),
+ ("Marine navy", (.212,.282,.338), .58, 0),
  ("Scuffed boot stripe", (.35,.37,.31), .76, 0),
- ("Cream painted steel", (.76,.74,.65), .47, 0),
+ ("Cream painted steel", (.71,.685,.59), .53, 0),
  ("Dark warm bridge window", (.14,.22,.24), .12, 0),
  ("Rubber and seals", (.071,.093,.092), .86, 0),
  ("Galvanized equipment", (.34,.382,.364), .43, 0),
@@ -30,6 +30,11 @@ materials = [
  ("Radar and lettering", (.83,.81,.725), .52, 0),
  ("Green navigation glass", (.12,.6,.35), .26, .85),
  ("Red navigation glass", (.72,.19,.12), .26, .85),
+ ("Painted non-skid roof", (.37,.407,.39), .82, 0),
+ ("Recently repaired steel", (.285,.333,.369), .69, 0),
+ ("Wet seam oxide", (.296,.183,.134), .84, 0),
+ ("Weathered sealant", (.146,.164,.16), .75, 0),
+ ("Tarnished brass", (.51,.40,.25), .63, 0),
 ]
 mats=[]
 for name, rgb, rough, emit in materials:
@@ -99,13 +104,34 @@ for side in [-1,1]:
         path("Coaming and rails",[q(x,y,1) for x in xs[::3]+[xs[-1]] if y<2.3 or x> -12.01],r,mat)
     for at in xs[::5]:
         tube("Open railing stanchion",q(at,2.15,1),q(at,2.98,1),.033,6)
-    for x in [-10.3,-8.4,-5.7,-2.5,1.2,3.8,6.1,8.0]:
+    for i,x in enumerate([-10.3,-8.4,-5.7,-2.5,1.2,3.8,6.1,8.0]):
         w=width(x)
-        box("Mooring recess", (x,1.943,side*(w+.006)),(.36,.13,.025),5,.012)
+        box("Steel scupper opening", (x,1.943,side*(w+.006)),(.36,.13,.025),5,.012)
         for k in range(3):
             off=rng.uniform(-.17,.17)
-            panel("Paint chip & oxide",[(x+off-.12,1.78,side*(width(x+off-.12)+.013)),(x+off+.16,1.81,side*(width(x+off+.16)+.013)),
-                                       (x+off+.03,1.43-rng.random()*.29,side*(width(x+off+.03)+.014))],7)
+            head=rng.uniform(.034,.12); tail=rng.uniform(.14,.66)
+            drift=rng.uniform(-.055,.055)
+            def stain(dx,y):
+                a=x+off+dx
+                return (a,y,side*(width(a)+.012+.004*k))
+            p=[stain(-head,1.92),stain(head,1.9),stain(head*.44+drift,1.90-tail*.47),
+               stain(drift+.014,1.90-tail),stain(drift-.022,1.92-tail*.76),stain(-head*.66,1.92-tail*.30)]
+            panel("Gravity streak below scupper",list(reversed(p)) if side>0 else p,16 if k!=1 else 7)
+        # A low segment of abrasion under unusually heavy line/gear traffic.
+        if i in (0,2,5):
+            for dx in [-.29,-.20,.12]:
+                lo=x+dx
+                tube("Short chipped horizontal rub",(lo,1.54,side*(width(lo)+.014)),
+                     (lo+.18,1.55,side*(width(lo+.18)+.014)),.014,15,5)
+    for x in [-11.1,-8.9,-6.8,-1.7,2.4,4.7,8.75,10.06]:
+        # A narrow, dark weld bead follows the hull instead of using a tiled grid.
+        top=2.10 if x<8 else 1.74
+        tube("Welded steel seam",q(x,.72,1.001),q(x+.022,top,1.001),.012,17,5)
+    # Patched side plating shows a second coat that differs from sun-faded navy.
+    for x,y in [(-8.98,1.13),(-4.33,1.15),(4.30,1.29),(8.11,1.07)]:
+        dx=.68 if x<0 else .44
+        p=[q(x-dx,y-.23,1.005),q(x+dx,y-.23,1.005),q(x+dx,y+.19,1.005),q(x-dx,y+.19,1.005)]
+        panel("Local repair plate",p if side>0 else list(reversed(p)),15)
 # Close the shell beneath the waterline without touching the working deck.
 for lo,hi in zip(xs,xs[1:]):
     p=[(lo,-1.3,-width(lo)*.55),(hi,-1.3,-width(hi)*.55),
@@ -134,10 +160,45 @@ for i in range(8):
         panel("Lower deckhouse",[a[i],b[i],b[j],a[j]],3)
     panel("Raked cabin wall",[b[i],c[i],c[j],b[j]],3)
     panel("Weather lip",[d[i],e[i],e[j],d[j]],8)
-panel("Slightly overhung roof",list(reversed(e)),3)
+panel("Slightly overhung roof",list(reversed(e)),14)
+for s in [-1,1]:
+    # The roof paint stops at a metal gutter and downpipe rather than an exposed cube.
+    tube("Rain gutter",(.21,6.071,s*2.78),(6.09,6.071,s*2.78),.023,8)
+    path("Gutter drain",[(.29,5.98,s*2.79),(.29,5.73,s*2.76),(.25,5.57,s*2.48),
+                         (.245,4.06,s*2.66),(.245,2.83,s*2.66)],.025,8)
+    box("Grated inspection walkway", (4.39,6.076,s*1.82),(2.62,.048,.52),6,.017)
+    for at in [3.27+i*.21 for i in range(11)]:
+        box("Non-skid rib",(at,6.107,s*1.82),(.025,.013,.46),17)
+# Galvanized canister holds a life raft in a real, bolted cradle.
+for x in [3.9,5.10]:
+    box("Life raft cradle foot",(x,6.095,-1.43),(.23,.095,.85),6,.024)
+    tube("Life raft tie", (x,6.14,-1.95),(x,6.55,-1.95),.038,17)
+    tube("Life raft tie", (x,6.14,-.91),(x,6.55,-.91),.038,17)
+tube("Evacuation raft canister",(3.61,6.48,-1.43),(5.4,6.48,-1.43),.405,11,14)
+for x in [3.9,5.10]:
+    tube("Canister straps",(x-.04,6.48,-1.43),(x+.04,6.48,-1.43),.414,17,14)
+box("Raised service hatch",(4.96,6.17,.22),(.94,.24,.84),8,.058)
+tube("Hatch grip",(4.76,6.31,.45),(5.17,6.31,.45),.039,6)
+# Replace the oversized aft roof grille with a compact galvanized vent.
+box("Weather ventilation cowl",(.48,6.35,-1.68),(.62,.56,.67),6,.093)
+box("Weather ventilation hood",(.42,6.65,-1.68),(.81,.125,.79),8,.045)
+for y in [6.22,6.31,6.40,6.49,6.58]:
+    box("Ventilation louvers",(.157,y,-1.68),(.034,.037,.5),17,.007)
+for s in [-1,1]:
+    # Closed deck access panels, inset panel seams, hinge pins, drain holes.
+    side=s*2.638
+    box("Inspection panel",(5.55,2.66,side),(.77,.74,.032),8,.058)
+    box("Inspection panel cover",(5.55,2.66,side+s*.027),(.68,.66,.036),3,.040)
+    for h in [2.41,2.88]:
+        tube("Inspection panel hinge",(5.20,h-.06,side+s*.056),(5.20,h+.06,side+s*.056),.033,6)
+    tube("Latch",(5.75,2.57,side+s*.066),(5.75,2.74,side+s*.066),.025,18)
+    for a in [1.71,2.43]:
+        tube("Pipe run",(a,1.92,side+s*.02),(a,2.67,side+s*.02),.043,17)
+    # Side marker plates stay within the physical Nordvind envelope.
+    box("Navigation plate",(5.27,3.54,side),(.57,.24,.032),17,.036)
+
 for low,high in [(-2.31,1.09),(2.22,2.31)]:
     box("Aft bulkhead around working door",(.247,2.865,(low+high)*.5),(.035,2.27,high-low),3,.012)
-def lerp(a,b,t): return a*(1-t)+b*t
 for i,count in [(1,4),(3,4),(5,4),(7,4),(0,1),(2,1),(4,1),(6,1)]:
     j=(i+1)%8
     direction=Vector(b[j])-Vector(b[i])
@@ -186,45 +247,92 @@ tube("Soot-blackened exhaust cap",(.3,7.15,-1.5),(.3,7.32,-1.5),.22,5,12)
 for side in [-1,1]:
     tube("Transom cleat",(-11.45,2.1,1.8*side),(-10.91,2.1,1.8*side),.08,6)
 # Name painted across the true transom: Blender's bundled Bfont is baked to triangles.
-def lettering():
-    text=bpy.data.curves.new("NORDVIND name","FONT")
-    text.body="NORDVIND"
-    text.size=.56
+def lettering(name,location,scale,matrix,mat):
+    text=bpy.data.curves.new(name+" metal lettering","FONT")
+    text.body=name
+    text.size=scale
     text.align_x="CENTER"
     text.align_y="CENTER"
     name=bpy.data.objects.new("Aft registration",text)
     bpy.context.collection.objects.link(name)
-    name.location=xyz((-12.015,1.17,0))
+    name.location=xyz(location)
     # Blender local X reads across the transom; local Y is game vertical.
     from mathutils import Matrix
-    name.rotation_euler=Matrix(((0,0,-1),(-1,0,0),(0,1,0))).to_euler()
-    text.materials.append(mats[11])
-lettering()
+    name.rotation_euler=Matrix(matrix).to_euler()
+    text.materials.append(mats[mat])
+lettering("NORDVIND",(-12.015,1.17,0),.56,((0,0,-1),(-1,0,0),(0,1,0)),11)
+# Replace the old tube-glyphs with thin readable, actual typography on port and starboard.
+for side in [-1,1]:
+    lettering("NORDVIND",(2.75,3.30,side*2.655),.51,((side,0,0),(0,0,-side),(0,1,0)),17)
 
-# Indexed mesh export. Blender does all tessellation and bevel evaluation.
-coords=[];index={};skins=[[] for _ in materials]
-graph=bpy.context.evaluated_depsgraph_get()
-for shape in bpy.context.scene.objects:
-    e=shape.evaluated_get(graph)
-    mesh=e.to_mesh()
-    if not mesh: continue
-    mesh.calc_loop_triangles()
-    m=mesh.materials[0]
-    group=next(i for i, original in enumerate(mats) if m.name == original.name)
-    for tri in mesh.loop_triangles:
-        for i in tri.vertices:
-            p=tuple(round(n*1000) for n in unxyz(e.matrix_world @ mesh.vertices[i].co))
-            if p not in index: index[p]=len(coords);coords.append(p)
-            skins[group].append(index[p])
-    e.to_mesh_clear()
-def pack(values, fmt):
-    return base64.b64encode(b"".join(struct.pack("<"+fmt,v) for v in values)).decode()
-out=Path("nordvind-blender-data.mjs")
-with out.open("w") as f:
-    f.write("// Generated by Blender; source scripts/art/build-nordvind.py. Millimetre coordinates.\n")
-    f.write("export const positions = '"+pack([v for p in coords for v in p],"h")+"';\n")
-    f.write("export const skin = [\n")
-    for (_,rgb,r,e),ix in zip(materials,skins):
-        if ix: f.write("  ["+str(list(rgb))+","+str(r)+","+str(e)+",'"+pack(ix,"H")+"'],\n")
-    f.write("];\n")
-print(f"{out}: {len(coords)} Blender vertices, {sum(map(len,skins))//3} triangles, {out.stat().st_size} bytes")
+
+# Blender performs tessellation and bevel evaluation before compact indexed export.
+def export_mesh(out):
+    coords=[];index={};skins=[[] for _ in materials]
+    graph=bpy.context.evaluated_depsgraph_get()
+    for shape in bpy.context.scene.objects:
+        e=shape.evaluated_get(graph)
+        mesh=e.to_mesh()
+        if not mesh: continue
+        mesh.calc_loop_triangles()
+        m=mesh.materials[0]
+        group=next(i for i, original in enumerate(mats) if m.name == original.name)
+        for tri in mesh.loop_triangles:
+            for i in tri.vertices:
+                p=tuple(round(n*1000) for n in unxyz(e.matrix_world @ mesh.vertices[i].co))
+                if p not in index: index[p]=len(coords);coords.append(p)
+                skins[group].append(index[p])
+        e.to_mesh_clear()
+    def pack(values, fmt):
+        return base64.b64encode(b"".join(struct.pack("<"+fmt,v) for v in values)).decode()
+    with out.open("w") as f:
+        f.write("// Generated by Blender; source scripts/art/build-nordvind.py. Millimetre coordinates.\n")
+        f.write("export const positions = '"+pack([v for p in coords for v in p],"h")+"';\n")
+        f.write("export const skin = [\n")
+        for (_,rgb,r,e),ix in zip(materials,skins):
+            if ix: f.write("  ["+str(list(rgb))+","+str(r)+","+str(e)+",'"+pack(ix,"H")+"'],\n")
+        f.write("];\n")
+    print(f"{out}: {len(coords)} Blender vertices, {sum(map(len,skins))//3} triangles, {out.stat().st_size} bytes")
+
+
+export_mesh(Path("nordvind-blender-data.mjs"))
+bpy.ops.object.select_all(action="SELECT")
+bpy.ops.object.delete(use_global=False)
+
+# Icebound's bridge roof is 4.3 + 1.12*1.11 + .23 = 5.7732 model metres.
+roof=5.7732
+def q(x,y,z): return (x,roof+y,z)
+# Heated orange utility lockers are low and outboard, clear of the original
+# antenna stays (centre roof) and twin exhaust outlets (aft).
+for z in [-1.56,1.56]:
+    box("Heater locker feet",q(4.46,.08,z),(1.54,.16,.91),6,.035)
+    box("Insulated de-icing gear locker",q(4.42,.47,z),(1.52,.72,.92),10,.12)
+    box("Moulded heater access panel",q(4.42,.48,z+math.copysign(.48,z)),(1.13,.53,.043),8,.060)
+    for x in [4.1,4.76]:
+        box("Stainless keeper",q(x,.72,z+math.copysign(.464,z)),(.095,.12,.065),6,.017)
+    tube("Orange equipment cabinet guard",q(3.72,.120,z+math.copysign(.53,z)),
+         q(5.10,.120,z+math.copysign(.53,z)),.063,17)
+    box("Tie-on ramp",q(4.42,.92,z),(.88,.16,.48),17,.04)
+    for x in [4.13,4.63]:
+        tube("Lid retaining bars",q(x,.97,z-.18),q(x,.97,z+.20),.034,6)
+    for x in [2.28,3.54,4.90]:
+        tube("Heated catwalk rail posts",q(x,.02,z+math.copysign(.74,z)),
+             q(x,.51,z+math.copysign(.74,z)),.034,8)
+    tube("Heated catwalk safety rail",q(2.28,.51,z+math.copysign(.74,z)),
+         q(4.90,.51,z+math.copysign(.74,z)),.041,8)
+    path("De-icing glycol pipe", [q(3.66,.25,z),q(3.43,.25,z),q(3.37,.1,z),q(2.18,.1,z)],.048,18)
+    tube("Forward searchlight support",q(5.15,.03,z*.63),q(5.15,.43,z*.63),.089,6)
+    tube("Forward light shell",q(4.96,.50,z*.63),q(5.34,.50,z*.63),.142,8,12)
+    tube("Glass cover",q(5.32,.50,z*.63),q(5.35,.50,z*.63),.117,4,12)
+# Low, rounded radome and a guarded, contrasting maintenance hatch at the bow.
+tube("Navigation pedestal",q(5.1,.02,0),q(5.1,.73,0),.115,6,12)
+tube("Radome mount",q(5.10,.64,0),q(5.10,.78,0),.244,17,14)
+bpy.ops.mesh.primitive_uv_sphere_add(segments=16,ring_count=8,radius=1,location=xyz(q(5.10,.98,0)))
+radome=bpy.context.object
+radome.name="Iceproof satellite radome"
+radome.scale=(.245,.245,.31)
+radome.data.materials.append(mats[11])
+box("Non-skid access to mast",q(3.74,.03,0),(1.80,.051,1.59),14,.032)
+for x in [3.05+i*.17 for i in range(9)]:
+    box("Catwalk tread",q(x,.062,0),(.026,.015,1.38),6)
+export_mesh(Path("icebound-blender-data.mjs"))
