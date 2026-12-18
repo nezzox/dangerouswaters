@@ -1,9 +1,9 @@
-import {rackFootprints,potBounds} from './vessel-style.mjs?v=0.18.130';
-import {fishingHullProfile,isLongwake,isSkybridge,isNightglass,workX,isSplitBow} from './vessel-profile.mjs?v=0.18.130';
-import {hasDualCranes,hasRotaryCrane,isDeepwell} from './crane-style.mjs?v=0.18.130';
-import {crewStations,crewAction} from './crew-stations.mjs?v=0.18.130';
-import {haulerRunning} from './line-hauler.mjs?v=0.18.130';
-import {walkableDeck,routeOnDeck,canStand,clearSegment,CREW_SPACING,crewCabin} from './deck-layout.mjs?v=0.18.130';
+import {rackFootprints,potBounds} from './vessel-style.mjs?v=0.18.131';
+import {fishingHullProfile,isLongwake,isSkybridge,isNightglass,workX,isSplitBow} from './vessel-profile.mjs?v=0.18.131';
+import {hasDualCranes,hasRotaryCrane,isDeepwell} from './crane-style.mjs?v=0.18.131';
+import {crewStations,crewAction} from './crew-stations.mjs?v=0.18.131';
+import {haulerRunning} from './line-hauler.mjs?v=0.18.131';
+import {walkableDeck,routeOnDeck,canStand,clearSegment,CREW_SPACING,crewCabin} from './deck-layout.mjs?v=0.18.131';
 const jobs={
  secure:{label:'Lashing pots to transport racks',duration:12,targets:[]},
  undock:{label:'Letting go mooring lines',duration:30,targets:[[-10.8,2.8],[-3.8,2.8],[-.45,1.1]]},

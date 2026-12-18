@@ -45,3 +45,31 @@ test('game transport preserves world clock, fallback, berth, private radio, and 
  B.deckJob={reservationPending:true};b.tick(B,2600);
  await until(()=>B.deckJob.reservationPending===false);
 });
+
+test('OPG is one shared passing boat, one target, no leakage and no observer helm lock',{skip:!url||!key},async t=>{
+ const {tickOpg,opgMovementBlocked,visibleOpg}=await import('../../opg-encounter.mjs?v=0.18.131');
+ const clients=Array.from({length:3},()=>createRareCloudMultiplayer(presence,{url,key,Peer:null}));
+ const [a,b,c]=clients;t.after(()=>clients.forEach(c=>c.reset()));
+ const code=crypto.randomUUID().slice(0,6).toUpperCase(),other=crypto.randomUUID().slice(0,6).toUpperCase();
+ const A=state('OPG Test 1','a',code),B=state('OPG Test 2','b',code),C=state('Unrelated','c',other);
+ for(const s of [A,B,C])Object.assign(s,{y:40,heading:1,speed:0,hull:100,deckJob:{kind:'haul'},career:{fishing:'crab'}});
+ assert(await a.sync(A,true));assert(await b.sync(B));assert(await c.sync(C,true));
+ await until(()=>a.peers.length===1&&b.peers.length===1);
+ A.multiplayerHasPeers=B.multiplayerHasPeers=true;
+ const opt={random:()=>0,water:()=>true};
+ a.tick(A,performance.now());b.tick(B,performance.now());
+ tickOpg(A,1,opt);tickOpg(B,1,opt);
+ a.tick(A,performance.now());b.tick(B,performance.now());
+ await until(()=>{a.tick(A,performance.now());b.tick(B,performance.now());return A.opgNet.owner||B.opgNet.owner;});
+ const [[target,T],[watch,W]]=A.opgNet.owner?[[a,A],[b,B]]:[[b,B],[a,A]];
+ tickOpg(T,49,opt);
+ assert.equal(opgMovementBlocked(T),true);
+ assert.equal(opgMovementBlocked(W),false);
+ target.tick(T,performance.now());
+ await until(()=>{watch.tick(W,performance.now());return visibleOpg(W);});
+ c.tick(C,performance.now());assert.equal(visibleOpg(C),undefined);
+ assert.equal(opgMovementBlocked(W),false);
+ target.reset();target.tick(T,performance.now());
+ assert.equal(opgMovementBlocked(T),false);
+ await until(()=>{watch.tick(W,performance.now());return !visibleOpg(W);});
+});

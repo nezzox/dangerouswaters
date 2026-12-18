@@ -1,6 +1,21 @@
 // Published history. Add each new release here alongside release-notes.json.
 export const releases=[
  {
+  "version": "0.18.131",
+  "notes": {
+   "en": [
+    "The OPG Watchkeeper can interrupt a crab haul in solo or multiplayer. Everyone sees the boat, but only one player per room is held for up to five minutes.",
+    "Replacing a lost crab pot now costs $2,500 per pot.",
+    "Removed the fictional St. Matthew harbor. The island and its natural coast remain on the chart."
+   ],
+   "sv": [
+    "OPG Watchkeeper kan avbryta kursen under krabbfisket i solo och multiplayer. Alla ser båten, men bara en spelare per rum stoppas i upp till fem minuter.",
+    "Att ersätta en tappad krabbtina kostar nu 2 500 dollar per tina.",
+    "Den fiktiva hamnen på St. Matthew är borttagen. Ön och den naturliga kusten finns kvar på kartan."
+   ]
+  }
+ },
+ {
   "version": "0.18.130",
   "notes": {
    "en": [

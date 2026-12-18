@@ -1,8 +1,8 @@
-import {longwakeBuoys} from './longwake.mjs?v=0.18.130';
-import {companyStanding} from './leaderboard.mjs?v=0.18.130';
-import {canonicalBerth} from './harbor.mjs?v=0.18.130';
-import {potChartPoint} from './storm-buoys.mjs?v=0.18.130';
-import {createRareCloudMultiplayer} from './multiplayer-rarecloud.mjs?v=0.18.130';
+import {longwakeBuoys} from './longwake.mjs?v=0.18.131';
+import {companyStanding} from './leaderboard.mjs?v=0.18.131';
+import {canonicalBerth} from './harbor.mjs?v=0.18.131';
+import {potChartPoint} from './storm-buoys.mjs?v=0.18.131';
+import {createRareCloudMultiplayer} from './multiplayer-rarecloud.mjs?v=0.18.131';
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export function newWorldCode(){const values=crypto.getRandomValues(new Uint8Array(6));return Array.from(values,n=>alphabet[n%alphabet.length]).join('');}
 export function newPlayerToken(){return Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');}

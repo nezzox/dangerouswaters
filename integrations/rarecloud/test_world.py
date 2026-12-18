@@ -147,3 +147,24 @@ class WorldTests(unittest.TestCase):
         self.assertLess(hypot(r.ox,r.oy),175)
         self.assertEqual(Rival(r.save()).wire(r.hours),r.wire(r.hours))
         self.assertEqual(locate(SLOT_HOURS+2)[0]['id'],SLOTS[1][0])
+
+class OpgLeaseTest(unittest.TestCase):
+    def test_expiry_is_bounded_even_with_regular_heartbeats(self):
+        from world import OPG_HEARTBEAT, OPG_LEASE_MAX, OPG_REST, Room
+        room=Room("a")
+        for who in ("a","b"):
+            room.join(who)
+            room.set_member(who,boat(who))
+            room.opg_enabled.add(who)
+        self.assertTrue(room.claim_opg("a",0))
+        self.assertFalse(room.claim_opg("b",.1))
+        self.assertFalse(room.update_opg("b",[0,0,0],.2))
+        self.assertFalse(room.end_opg("b",.3))
+        self.assertFalse(room.update_opg("a",[900000,0,0],.4))
+        for second in range(1,OPG_LEASE_MAX,4):
+            self.assertTrue(room.update_opg("a",[40,22,1],second))
+        self.assertTrue(room.expire_opg(OPG_LEASE_MAX))
+        self.assertIsNone(room.opg_wire())
+        self.assertFalse(room.claim_opg("b",OPG_LEASE_MAX+OPG_REST-.1))
+        self.assertTrue(room.claim_opg("b",OPG_LEASE_MAX+OPG_REST))
+        self.assertTrue(room.expire_opg(OPG_LEASE_MAX+OPG_REST+OPG_HEARTBEAT))

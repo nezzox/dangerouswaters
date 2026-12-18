@@ -1,11 +1,31 @@
 // RareCloud room state; fast human vessel positions can travel peer-to-peer.
-import {rivalGear} from './rival.mjs?v=0.18.130';
-import {createHeraldInbox} from './herald.mjs?v=0.18.130';
-import {positionInterval,vesselPosition} from './multiplayer-pacing.mjs?v=0.18.130';
+import {rivalGear} from './rival.mjs?v=0.18.131';
+import {createHeraldInbox} from './herald.mjs?v=0.18.131';
+import {positionInterval,vesselPosition} from './multiplayer-pacing.mjs?v=0.18.131';
 
 const unpack=(sample,member,sentAt)=>Array.isArray(sample)&&sample.length===3&&sample.every(Number.isFinite)?
  {...member,x:sample[0],y:sample[1],heading:sample[2],positionSample:sample,sentAt}:member;
 const rivalSample=data=>Array.isArray(data)&&data.length===3&&data.every(Number.isFinite)&&data[0]>=0&&data[0]<=1e8&&Math.abs(data[1])<=300&&Math.abs(data[2])<=300;
+const validOpg=m=>m&&typeof m.id==='string'&&/^[a-zA-Z0-9_-]{1,64}$/.test(m.id)&&
+ (m.pose===null||Array.isArray(m.pose)&&m.pose.length===3&&m.pose.every(Number.isFinite)&&
+ Math.abs(m.pose[0])<=1e6&&Math.abs(m.pose[1])<=1e6&&Math.abs(m.pose[2])<=2*Math.PI);
+function updateOpgTrack(r,packet,now){
+ if(packet!==null&&!validOpg(packet))return;
+ const prev=r.opg;
+ if(!packet||prev?.id!==packet.id){
+  r.opgTrack=null;r.opgSent=false;
+ }
+ r.opg=packet;r.opgLast=now;
+ if(!packet?.pose)return;
+ const from=opgPoseAt(r.opgTrack,now)??packet.pose;
+ r.opgTrack={from,to:packet.pose,at:now};
+}
+function opgPoseAt(track,now){
+ if(!track)return null;
+ const {from,to,at}=track,t=Math.max(0,Math.min(1,(now-at)/470));
+ return [from[0]+(to[0]-from[0])*t,from[1]+(to[1]-from[1])*t,
+  from[2]+Math.atan2(Math.sin(to[2]-from[2]),Math.cos(to[2]-from[2]))*t];
+}
 const theftKey=key=>typeof key==='string'&&key.length<=100;
 const pots=entries=>Object.entries(entries||{}).flatMap(([id,p])=>Array.isArray(p)&&p.every(Number.isFinite)?[{id:Number(id),x:p[0],y:p[1]}]:[]);
 const encodePots=items=>Object.fromEntries(items.map(({id,x,y})=>[id,[x,y]]));
@@ -99,7 +119,7 @@ export function createRareCloudMultiplayer(presence,{url,key,Socket=globalThis.W
   room=r;status='connecting';
   opening=new Promise(resolve=>{
    r.timeout=setTimeout(()=>{if(room===r)reset();resolve(false);},18000);
-   ws.onopen=()=>{if(room===r)ws.send(JSON.stringify({type:'join',room:r.code,token:credential,create,market:true,rival:2,...(key&&{key})}));};
+   ws.onopen=()=>{if(room===r)ws.send(JSON.stringify({type:'join',room:r.code,token:credential,create,market:true,rival:2,opg:1,...(key&&{key})}));};
    ws.onclose=()=>{if(room===r){room=null;opening=null;if(status!=='not-found')status='offline';peers=[];dispose(r);}if(!r.following)resolve(false);};
    ws.onmessage=ev=>{
     if(epoch!==generation||room!==r||typeof ev.data!=='string'||ev.data.length>13_000_000)return;
@@ -117,10 +137,12 @@ export function createRareCloudMultiplayer(presence,{url,key,Socket=globalThis.W
     }
     if(m.type==='joined'&&!r.id){
      r.id=m.id;r.host=m.host;if(Number.isFinite(m.marketHour))r.marketHour=m.marketHour;r.members=new Map(Object.entries(m.members));r.positions=new Map(Object.entries(m.positions));
+     r.opgEnabled=m.opgVersion===1;if(r.opgEnabled)updateOpgTrack(r,m.opg,performance.now());
      if(rivalSample(m.rival)){r.rival=m.rival;r.thefts=Array.isArray(m.thefts)?m.thefts.filter(theftKey).slice(0,128):[];}
      if(!send(r,'member',metadata(presence(state),state,r.rival))){reset();resolve(false);}
      return;
     }
+    if(m.type==='opg'&&r.opgEnabled){updateOpgTrack(r,m.data,performance.now());return;}
     if(m.type==='rival'&&rivalSample(m.data)){if(!r.rival||m.data[0]>=r.rival[0])r.rival=m.data;return;}
     if(m.type==='rival-theft'&&r.rival&&theftKey(m.data)){if(r.thefts.length>=128)r.thefts.shift();r.thefts.push(m.data);return;}
     if(m.type==='market'&&Number.isFinite(m.hour)){r.marketHour=Math.max(r.marketHour??0,m.hour);return;}
@@ -148,10 +170,34 @@ export function createRareCloudMultiplayer(presence,{url,key,Socket=globalThis.W
   });
   return opening;
  }
+ function syncOpg(r,state,now){
+  if(!r.opgEnabled)return;
+  const fresh=r.opg&&performance.now()-r.opgLast<7900;
+  const owner=!!fresh&&r.opg.id===r.id;
+  state.opgNet={room:r.code,owner,busy:!!fresh};
+  if(state.opgRequest===r.code){
+   if(peers.length&&!fresh)send(r,'opg-claim');
+   delete state.opgRequest;
+  }
+  if(owner){
+   const b=state.opgVessel;
+   if(b?.room===r.code&&now-(r.opgLastSent??-Infinity)>=470){
+    const pose=[b.x,b.y,Math.atan2(Math.sin(b.heading),Math.cos(b.heading))];
+    if(send(r,'opg-pose',pose)){r.opgSent=true;r.opgLastSent=now;}
+   }else if(!b&&r.opgSent){
+    if(send(r,'opg-release'))r.opgSent=false;
+   }
+  }else if(fresh){
+   const p=opgPoseAt(r.opgTrack,performance.now());
+   if(p)state.opgObserved={name:'OPG Watchkeeper',x:p[0],y:p[1],heading:p[2]};
+  }
+ }
  function tick(state,now){
-  if(!room){if(!opening&&now>=retryAt){retryAt=now+3000;void sync(state,state.worldId===state.ownWorldId);}return;}
+  state.opgNet=null;delete state.opgObserved;
+  if(!room||room.code!==state.worldId){if(!opening&&now>=retryAt){retryAt=now+3000;void sync(state,state.worldId===state.ownWorldId);}return;}
   const r=room;
   if(status!=='online')return;
+  syncOpg(r,state,now);
   const p=presence(state);
   const berth=p.berth?Math.round(p.berth.x/5)+'_'+Math.round(p.berth.y/5):null;
   if(berth!==r.berth&&!r.reservation&&send(r,'berth',berth)){

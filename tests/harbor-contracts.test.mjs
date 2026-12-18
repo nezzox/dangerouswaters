@@ -83,7 +83,8 @@ test('available offer matches what can be accepted in the current cycle',async()
  s.harborContract.completed=true;
  assert.equal(availableContract(s,'matthew'),null);
  s.hour=192;
- assert.deepEqual(availableContract(s,'matthew'),contractOffer(s,'matthew'));
+ assert.equal(availableContract(s,'matthew'),null);
+ assert.deepEqual(availableContract(s,'dutch'),contractOffer(s,'dutch'));
 });
 
 test('active contract countdown uses in-game time and disappears after expiration or completion',async()=>{
@@ -95,7 +96,17 @@ test('active contract countdown uses in-game time and disappears after expiratio
  s.hour=95.999;assert.equal(contractCountdown(s),'1m');
  s.hour=96;assert.equal(contractCountdown(s),'');
  s.hour=190;assert(acceptContract(s,'matthew')===false);
- s.hour=185;assert(acceptContract(s,'matthew'));
+ s.hour=185;assert(acceptContract(s,'dutch'));
  s.harborContract.completed=true;
  assert.equal(contractCountdown(s),'');
+});
+
+test('existing St Matthew orders keep progress and can be completed in Dutch Harbor',()=>{
+ const old=contractOffer({hour:26},'matthew');
+ const active=readContract({...old,delivered:old.target-1,basis:300});
+ assert.equal(active.delivered,old.target-1);
+ const s={hour:26,harborContract:active},cargo={[old.species]:{kg:1,value:20}};
+ assert.equal(creditContract(s,'matthew',cargo),0);
+ assert.equal(creditContract(s,'dutch',cargo),96);
+ assert.equal(creditContract(s,'dutch',cargo),0);
 });

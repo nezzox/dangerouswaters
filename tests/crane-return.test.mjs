@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {BOATS,STARTER,boatById} from '../catalog.mjs';
 import {createGame,handlePot,step} from '../simulation.mjs';
-import {beginCraneReturn,craneParkPose,CRANE_RETURN_SECONDS,deckWorkPose,returningCranePose} from '../deck-work.mjs?v=0.18.130';
+import {beginCraneReturn,craneParkPose,CRANE_RETURN_SECONDS,deckWorkPose,returningCranePose} from '../deck-work.mjs?v=0.18.131';
 import {deckCraneRig} from '../deck-crane-rig.mjs';
 import {createCrew,commandCrew,stepCrew,crewPose} from '../crew.mjs';
 import {hasRotaryCrane,cranePivotLocal,isDeepwell,workingCraneSide} from '../crane-style.mjs';

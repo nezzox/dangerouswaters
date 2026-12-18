@@ -1,6 +1,6 @@
-import {boatById} from './catalog.mjs?v=0.18.130';
-import {isLand,MATTHEW_QUAY,DUTCH_QUAY} from './world.mjs?v=0.18.130';
-import {planSeaRoute} from './navigation.mjs?v=0.18.130';
+import {boatById} from './catalog.mjs?v=0.18.131';
+import {isLand,DUTCH_QUAY} from './world.mjs?v=0.18.131';
+import {planSeaRoute} from './navigation.mjs?v=0.18.131';
 // Shared frame on the new geographic quay. Positive inland points onto its apron.
 export const QUAY=DUTCH_QUAY;
 export function quayPoint(along=0,inland=0,quay=QUAY){return{x:quay.x+quay.tx*along-quay.ty*inland,y:quay.y+quay.ty*along+quay.tx*inland};}
@@ -8,16 +8,15 @@ const berthOffsets=[0,68,-68,-136,-204,-272];
 const quayBerths=quay=>berthOffsets.map(along=>({...quayPoint(along,quay===QUAY&&along===68?-17:-12,quay),heading:quay.heading}));
 export const BERTHS=quayBerths(QUAY);
 export const BERTH=BERTHS[0];
-export const PORT_QUAYS=[QUAY,MATTHEW_QUAY];
-const matthewBerths=quayBerths(MATTHEW_QUAY);
-export const berthsAt=quay=>quay===QUAY?BERTHS:matthewBerths;
+export const PORT_QUAYS=[QUAY];
+export const berthsAt=quay=>quay===QUAY?BERTHS:[];
 const bowDock=boat=>boat.bowDock===true;
 const hullAt=s=>boatById(s.career?.boat??s.boat);
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const across=(p,q)=>(p.x-q.x)*q.ty-(p.y-q.y)*q.tx;
 const along=(p,q)=>(p.x-q.x)*q.tx+(p.y-q.y)*q.ty;
-export function nearestQuay(s){return distance(s,QUAY)<distance(s,MATTHEW_QUAY)?QUAY:MATTHEW_QUAY;}
+export function nearestQuay(){return QUAY;}
 
 function berthPose(boat,quay,index){
  const slot=berthsAt(quay)[index];

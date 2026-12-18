@@ -1,6 +1,6 @@
-import {hullWaterGLSL} from './deck-water.mjs?v=0.18.130';
-import {seaHeightGLSL} from './sea-spectrum.mjs?v=0.18.130';
-import {DUTCH_QUAY} from './world.mjs?v=0.18.130';
+import {hullWaterGLSL} from './deck-water.mjs?v=0.18.131';
+import {seaHeightGLSL} from './sea-spectrum.mjs?v=0.18.131';
+import {DUTCH_QUAY} from './world.mjs?v=0.18.131';
 // Shared atmosphere and ocean functions keep lighting and reflections consistent.
 export const common=`
 precision highp float;precision highp int;

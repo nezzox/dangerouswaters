@@ -172,3 +172,35 @@ class TransportTest(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(payload["rival"],common)
                 self.assertEqual(payload["thefts"],[pot])
         self.assertAlmostEqual(self.registry.db.execute("SELECT hours FROM rival_clock WHERE code='ABC123'").fetchone()[0],45.22)
+
+    async def test_opg_single_target_and_private_room_stream(self):
+        async with connect(self.url) as a, connect(self.url) as b, connect(self.url) as legacy, connect(self.url) as other:
+            async def join_opg(ws,code,token,wants,create):
+                await self.send(ws,"join",room=code,token=token*32,key=self.key,create=create,**({"opg":1} if wants else {}))
+                j=await self.read(ws,"joined")
+                self.assertEqual(j.get("opgVersion"),1 if wants else None)
+                await self.send(ws,"member",data=boat(token))
+                await self.read(ws,"member")
+                return j["id"]
+            alice=await join_opg(a,"ABC123","a",True,True)
+            bob=await join_opg(b,"ABC123","b",True,False)
+            await self.read(a,"member")
+            await join_opg(legacy,"ABC123","c",False,False)
+            await self.read(a,"member");await self.read(b,"member")
+            await join_opg(other,"XYZ987","d",True,True)
+            await asyncio.gather(self.send(a,"opg-claim",to=bob),self.send(b,"opg-claim",to=alice))
+            la,lb=await asyncio.gather(self.read(a,"opg"),self.read(b,"opg"))
+            self.assertEqual(la,lb)
+            owner,observer=(a,b) if la["data"]["id"]==alice else (b,a)
+            await self.send(observer,"opg-release")
+            await self.send(observer,"opg-pose",data=[31,22,.5])
+            await self.send(owner,"opg-pose",data=[40,22,1])
+            pa,pb=await asyncio.gather(self.read(a,"opg"),self.read(b,"opg"))
+            self.assertEqual(pa,pb)
+            self.assertEqual(pa["data"],{"id":la["data"]["id"],"pose":[40,22,1]})
+            for ws in (legacy,other):
+                with self.assertRaises(asyncio.TimeoutError):
+                    await asyncio.wait_for(ws.recv(),.08)
+            await owner.close()
+            self.assertIsNone((await self.read(observer,"opg"))["data"])
+            self.assertEqual((await self.read(observer,"left"))["id"],pa["data"]["id"])

@@ -48,6 +48,7 @@ async def start(host,port,registry,stage_key,origins=None,verify_owner=None,publ
     sockets={}
     market_sockets=set()
     rival_sockets=set()
+    opg_sockets=set()
     active=0
     async def send(ws,kind,**payload):
         try:
@@ -56,9 +57,9 @@ async def start(host,port,registry,stage_key,origins=None,verify_owner=None,publ
         except (ConnectionClosed,TimeoutError):
             return False
         return True
-    async def broadcast(code,kind,exclude=None,market_only=False,rival_only=False,**payload):
+    async def broadcast(code,kind,exclude=None,market_only=False,rival_only=False,opg_only=False,**payload):
         await asyncio.gather(*(send(ws,kind,**payload) for (c,uid),ws in tuple(sockets.items())
-                               if c==code and uid!=exclude and (not market_only or ws in market_sockets) and (not rival_only or ws in rival_sockets)))
+                               if c==code and uid!=exclude and (not market_only or ws in market_sockets) and (not rival_only or ws in rival_sockets) and (not opg_only or ws in opg_sockets)))
     async def session(ws):
         nonlocal active
         if active>=64 or ws.request.path!=path:
@@ -78,6 +79,7 @@ async def start(host,port,registry,stage_key,origins=None,verify_owner=None,publ
             credential=first.get("token")
             wants_market=first.get("market") is True
             wants_rival=first.get("rival") == 2
+            wants_opg=type(first.get("opg")) is int and first.get("opg")==1
             legacy_uid=None
             if create is True and registry.pending(code):
                 if verify_owner and isinstance(first.get("legacyToken"),str):
@@ -111,6 +113,12 @@ async def start(host,port,registry,stage_key,origins=None,verify_owner=None,publ
                 rival_sockets.add(ws)
                 room.rival_enabled.add(uid)
                 rival_join=dict(rival=room.rival.wire(room.market_hour),thefts=registry.stolen(code,uid))
+            if wants_opg:
+                opg_sockets.add(ws)
+                room.opg_enabled.add(uid)
+                if room.expire_opg(time.monotonic()):
+                    await broadcast(code,"opg",opg_only=True,data=None)
+                rival_join.update(opgVersion=1,opg=room.opg_wire())
             await send(ws,"joined",id=uid,host=room.host,members=room.snapshot(),positions=room.positions,marketHour=room.market_hour,**rival_join)
             throttle,size_allowance,last=36.0,1024*1024,time.monotonic()
             async for raw in ws:
@@ -123,6 +131,8 @@ async def start(host,port,registry,stage_key,origins=None,verify_owner=None,publ
                 if throttle<0 or size_allowance<0:
                     await ws.close(1008,"rate limit")
                     return
+                if room.expire_opg(now):
+                    await broadcast(code,"opg",opg_only=True,data=None)
                 packet=unpack(raw)
                 kind=packet.get("type")
                 data=packet.get("data")
@@ -142,6 +152,16 @@ async def start(host,port,registry,stage_key,origins=None,verify_owner=None,publ
                                     await send(target_ws,"rival-theft",data=pot)
                             await broadcast(code,"market",market_only=True,hour=room.market_hour)
                         await broadcast(code,"member",id=uid,data=value)
+                    elif kind in ("opg-claim","opg-pose","opg-release") and wants_opg:
+                        changed=False
+                        if kind=="opg-claim":
+                            changed=room.claim_opg(uid,now)
+                        elif kind=="opg-pose":
+                            changed=room.update_opg(uid,data,now)
+                        elif kind=="opg-release":
+                            changed=room.end_opg(uid,now)
+                        if changed:
+                            await broadcast(code,"opg",opg_only=True,data=room.opg_wire())
                     elif kind=="position":
                         value=room.set_position(uid,data)
                         await broadcast(code,"position",exclude=uid,id=uid,data=value)
@@ -176,9 +196,13 @@ async def start(host,port,registry,stage_key,origins=None,verify_owner=None,publ
         finally:
             market_sockets.discard(ws)
             rival_sockets.discard(ws)
+            opg_sockets.discard(ws)
             if uid is not None:
                 del sockets[(code,uid)]
+                held=room.opg is not None and room.opg["id"]==uid
                 registry.leave(code,uid)
+                if held:
+                    await broadcast(code,"opg",opg_only=True,data=None)
                 await broadcast(code,"left",id=uid)
             active-=1
     return await serve(session,host,port,origins=origins,compression=None,max_size=256*1024,max_queue=2,

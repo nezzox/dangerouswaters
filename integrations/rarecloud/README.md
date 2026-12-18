@@ -45,3 +45,11 @@ or fourth price-ranked ground for all clients. Older clients stay in the room
 but do not receive v2 rival poses or new theft events. Saved player seasons,
 room ownership, the rival theft cooldown and pending theft replay are preserved.
 One authoritative clock and theft ledger serve the upgraded players.
+
+The optional OPG v1 stream pairs the candidate client with this relay revision.
+The relay owns one temporary target slot per room and only accepts a pose or
+release from that authenticated player. Other upgraded players receive just the
+boat poses, not the radio lines or helm restriction. Legacy clients stay
+compatible. Active encounters are in memory, expire and clear on disconnect,
+and are not stored in SQLite. Test this on a staging relay before coordinated
+client and production relay rollout.

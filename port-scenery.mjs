@@ -1,10 +1,8 @@
-import {QUAY,quayPoint,berthsAt,canonicalBerth} from './harbor.mjs?v=0.18.130';
-import {geometry} from './geometry.mjs?v=0.18.130';
-import {WORLD_LAND,isLand,SERVICE_APRON} from './world.mjs?v=0.18.130';
+import {QUAY,quayPoint,berthsAt,canonicalBerth} from './harbor.mjs?v=0.18.131';
+import {geometry} from './geometry.mjs?v=0.18.131';
+import {WORLD_LAND,isLand,SERVICE_APRON} from './world.mjs?v=0.18.131';
 import {buildDutchYard,buildDutchYardProp} from './dutch-yard-visual.mjs';
-import {groundHeight} from './geography-mesh.mjs?v=0.18.130';
-import {buildMatthewDetails,buildMatthewCraneBase} from './st-matthew-scenery.mjs';
-export {MATTHEW_FLOODLIGHTS} from './st-matthew-scenery.mjs';
+import {groundHeight} from './geography-mesh.mjs?v=0.18.131';
 const asphalt=[.16,.18,.18],concrete=[.36,.37,.34],steel=[.29,.33,.33],dark=[.07,.09,.085];
 const alongQuay=({x,y})=>(x-QUAY.x)*QUAY.tx+(y-QUAY.y)*QUAY.ty;
 const dutchLampPosts=[-286,-223,-156,-89,-22,50];
@@ -236,7 +234,7 @@ function buildDutchBreakSpot(g){
 }
 // Interpreted Ballyhoo Road industrial frontage, fitted to the geographic shoreline.
 // No satellite imagery is shipped; the source coastline remains authoritative.
-export function buildPortScenery(selected=QUAY,local=false){const g=geometry();let index=0;
+export function buildPortScenery(selected=QUAY,local=false){if(selected!==QUAY)return new Float32Array(0);const g=geometry();let index=0;
  if(selected===QUAY)for(const land of WORLD_LAND){if(land.right< -1300||land.left>1100||land.bottom< -1500||land.top>650)continue;
  for(let i=1;i<land.outer.length;i++){const a=land.outer[i-1],b=land.outer[i],dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy);if(length<8)continue;
  const tx=dx/length,ty=dy/length,mx=(a.x+b.x)/2,my=(a.y+b.y)/2;let nx=-ty,ny=tx;
@@ -294,14 +292,12 @@ export function buildPortScenery(selected=QUAY,local=false){const g=geometry();l
    u=next;
   }
   if(quay===QUAY)buildDutchYard(g,at,top);
-  else buildMatthewDetails(g,at,top);
   for(const u of [start,end])g.quad(at(u,0,-2),at(u,depth,-2),at(u,depth,top),at(u,0,top),concrete,.95,-3);
   g.quad(at(start,depth,-2),at(end,depth,-2),at(end,depth,top),at(start,depth,top),concrete,.95,-3);
  }
  for(const berth of berthsAt(quay)){const along=(berth.x-quay.x)*quay.tx+(berth.y-quay.y)*quay.ty,bin=point(along-14,21),base=quay.deck;
  const craneAt=(u,v,h)=>{const p=point(along+u,8+v);return [p.x,h,p.y];};
  if(quay===QUAY)buildPortalCrane(g,craneAt,base);
- else buildMatthewCraneBase(g,craneAt,base);
  g.box(bin.x,base+1,bin.y,5,2,4,steel);g.box(bin.x,base+2.05,bin.y,4.5,.15,3.5,dark);}
  }
  if(selected===QUAY){buildDutchBreakSpot(g);buildDutchApronLights(g);}

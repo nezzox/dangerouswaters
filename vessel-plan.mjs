@@ -1,9 +1,9 @@
-import {hullWidthAt} from './fenders.mjs?v=0.18.130';
-import {craneParkPose} from './deck-work.mjs?v=0.18.130';
-import {cranePivotLocal,hasRotaryCrane,workingCraneSide} from './crane-style.mjs?v=0.18.130';
-import {CATAMARAN_HULL_STATIONS,fishingHullProfile,isNightglass,NIGHTGLASS_LIFT,NIGHTGLASS_WORK,LANDING_RAMP_HALF_WIDTH,FULL_CIRCLE_CABIN_OUTLINE,waterOpening,offshoreFittings,isSplitBow} from './vessel-profile.mjs?v=0.18.130';
-import {workLights} from './deck-effects.mjs?v=0.18.130';
-import {rackPositions} from './vessel-style.mjs?v=0.18.130';
+import {hullWidthAt} from './fenders.mjs?v=0.18.131';
+import {craneParkPose} from './deck-work.mjs?v=0.18.131';
+import {cranePivotLocal,hasRotaryCrane,workingCraneSide} from './crane-style.mjs?v=0.18.131';
+import {CATAMARAN_HULL_STATIONS,fishingHullProfile,isNightglass,NIGHTGLASS_LIFT,NIGHTGLASS_WORK,LANDING_RAMP_HALF_WIDTH,FULL_CIRCLE_CABIN_OUTLINE,waterOpening,offshoreFittings,isSplitBow} from './vessel-profile.mjs?v=0.18.131';
+import {workLights} from './deck-effects.mjs?v=0.18.131';
+import {rackPositions} from './vessel-style.mjs?v=0.18.131';
 
 const color=rgb=>`rgb(${rgb.map(v=>Math.round(v*255)).join(',')})`;
 function outline(ctx,stations,opening){

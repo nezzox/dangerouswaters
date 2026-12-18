@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createMarineLife, whalePose} from '../marine-life.mjs';
-import {BERTHS, PORT_QUAYS} from '../harbor.mjs';
+import {BERTHS} from '../harbor.mjs';
 import {clearWater, geoToWorld} from '../world.mjs';
 
 const see = (watch, boat, time, waves=1) => watch(boat,{waves},time);
@@ -24,7 +24,7 @@ test('otters drift in water beside every Dutch Harbor berth, then disappear', ()
  }
 });
 
-test('humpback travels through open water and does not spawn at St Matthew quay or in heavy weather', () => {
+test('humpback travels through open water and does not spawn in heavy weather', () => {
  const watch=createMarineLife(fixed);
  assert.equal(see(watch,offshore,0),null);
  const first=see(watch,offshore,34);
@@ -34,7 +34,7 @@ test('humpback travels through open water and does not spawn at St Matthew quay 
  assert.ok(clearWater(next.x,next.y,20));
  assert.equal(see(watch,offshore,52),null);
  assert.equal(see(watch,offshore,53),null);
- for(const [boat,waves] of [[{...PORT_QUAYS[1]},1],[offshore,6]]){
+ for(const [boat,waves] of [[offshore,6]]){
   const nearby=createMarineLife(fixed);
   see(nearby,boat,0,waves);
   assert.equal(see(nearby,boat,34,waves),null);

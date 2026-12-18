@@ -17,6 +17,9 @@ ID = re.compile(r"[A-Za-z0-9_-]{1,64}\Z")
 UUID = re.compile(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\Z")
 RADIO_MS = 600_000
 MARKET_PERIOD = 240
+OPG_LEASE_MAX = 420
+OPG_HEARTBEAT = 8
+OPG_REST = 360
 GEAR_KEY = re.compile(f"{KEY}/{KEY}/{KEY}\\Z")
 
 
@@ -231,6 +234,42 @@ class Room:
         self.last_rival_save = self.rival.hours if saved_rival else None
         self.rival_enabled = set()
         self.rival_gear = {}
+        self.opg_enabled=set()
+        self.opg=None
+        self.opg_rest=0
+    def opg_wire(self):
+        return None if self.opg is None else {k:self.opg[k] for k in ("id","pose")}
+    def end_opg(self,uid,now):
+        if self.opg is None or self.opg["id"] != uid:
+            return False
+        self.opg=None
+        self.opg_rest=now+OPG_REST
+        return True
+    def expire_opg(self,now):
+        e=self.opg
+        if e and (now>=e["expires"] or now>=e["heartbeat"]):
+            return self.end_opg(e["id"],now)
+        return False
+    def claim_opg(self,uid,now):
+        self.ready(uid)
+        self.expire_opg(now)
+        if (self.opg is not None or now<self.opg_rest or uid not in self.opg_enabled
+                or len(self.opg_enabled & self.snapshot().keys())<2):
+            return False
+        self.opg={"id":uid,"pose":None,"expires":now+OPG_LEASE_MAX,"heartbeat":now+OPG_HEARTBEAT,"last":-1e9}
+        return True
+    def update_opg(self,uid,data,now):
+        e=self.opg
+        if self.expire_opg(now) or not e or e["id"]!=uid or now-e["last"]<.20:
+            return False
+        if (not point(data,3) or abs(data[0])>1_000_000 or abs(data[1])>1_000_000
+                or abs(data[2])>2*math.pi):
+            return False
+        m=self.ready(uid)
+        if math.hypot(m["x"]-data[0],m["y"]-data[1])>3600:
+            return False
+        e.update(pose=data,last=now,heartbeat=now+OPG_HEARTBEAT)
+        return True
     def join(self,uid):
         if len(self.members) >= 31 or uid in self.members:
             raise LookupError("room full or credential already connected")
@@ -239,6 +278,8 @@ class Room:
         del self.members[uid]
         self.rival_gear.pop(uid,None)
         self.rival_enabled.discard(uid)
+        self.opg_enabled.discard(uid)
+        self.end_opg(uid,time.monotonic())
         if self.market_leader == uid:
             self.market_leader = self.last_leader_hour = None
         self.positions.pop(uid,None)

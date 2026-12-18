@@ -255,3 +255,8 @@
 .dock-service-actions button:not(.primary){border:1px solid var(--line);background:#192d33}
 #dock-service-list label:focus-within{outline:2px solid var(--amber);outline-offset:2px}
 .longwake-tools{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:7px;border-top:1px solid var(--line);padding-top:8px}.longwake-tools small{grid-column:1/-1;color:var(--muted);line-height:1.35}.longwake-tools #longwake-stop{grid-column:1/-1}
+
+/* Passive VHF message; does not capture input or move the helm HUD. */
+#opg-radio{pointer-events:none;position:fixed;z-index:7;top:clamp(72px,12vh,116px);left:50%;transform:translateX(-50%);width:min(35rem,calc(100vw - 24px));padding:.75rem 1rem;border:1px solid #6baca9;border-left:4px solid #ffb669;border-radius:4px;background:#0b2329f2;color:#edf1de;box-shadow:0 6px 25px #0006;font-size:.95rem;line-height:1.35}
+#opg-radio strong{font:700 .72rem monospace;letter-spacing:.09em;color:#ffcb98}
+#opg-radio p{margin:.33rem 0 0}

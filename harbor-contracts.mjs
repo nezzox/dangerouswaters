@@ -1,4 +1,4 @@
-import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.130';
+import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.131';
 
 const species=Object.keys(CRAB_SPECIES), ports=['dutch','matthew'];
 const cycleHours=96, premium=.30;
@@ -26,6 +26,7 @@ export function contractCountdown(state){
  return hours?`${hours}h ${String(minutes).padStart(2,'0')}m`:`${minutes}m`;
 }
 export function availableContract(state,port){
+ if(port!=='dutch')return null;
  const offer=contractOffer(state,port),current=state.harborContract;
  if(!offer||activeContract(state)||current?.completed&&current.cycle===offer.cycle||offer.deadline-state.hour<6)return null;
  return offer;
@@ -37,7 +38,7 @@ export function acceptContract(state,port){
 }
 export function creditContract(state,port,landing,quality=1){
  const order=activeContract(state);
- if(!order||order.port!==port)return 0;
+ if(!order||port!=='dutch')return 0; // Legacy St. Matthew orders are accepted here too.
  const lot=landing?.[order.species],kg=Math.min(order.target-order.delivered,lot?.kg||0);
  if(!(kg>0))return 0;
  order.delivered+=kg;

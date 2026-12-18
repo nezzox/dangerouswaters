@@ -1,9 +1,9 @@
-import {harborElevation} from './harbor-elevation.mjs?v=0.18.130';
-import {TERRAIN_DATA as data} from './terrain-data.mjs?v=0.18.130';
-import {PORT_BUILDINGS,PORT_ROADS,PORT_PIERS} from './port-data.mjs?v=0.18.130';
-import {geoToWorld,WORLD_LAND,isLand,MATTHEW_QUAY,DUTCH_QUAY,ST_PAUL_DIESEL,SERVICE_APRON} from './world.mjs?v=0.18.130';
-import {geometry} from './geometry.mjs?v=0.18.130';
-import {RIPRAP} from './dutch-riprap-data.mjs?v=0.18.130';
+import {harborElevation} from './harbor-elevation.mjs?v=0.18.131';
+import {TERRAIN_DATA as data} from './terrain-data.mjs?v=0.18.131';
+import {PORT_BUILDINGS,PORT_ROADS,PORT_PIERS} from './port-data.mjs?v=0.18.131';
+import {geoToWorld,WORLD_LAND,isLand,MATTHEW_QUAY,DUTCH_QUAY,ST_PAUL_DIESEL,SERVICE_APRON} from './world.mjs?v=0.18.131';
+import {geometry} from './geometry.mjs?v=0.18.131';
+import {RIPRAP} from './dutch-riprap-data.mjs?v=0.18.131';
 const bounds=[];for(let i=0;i<data.length;i+=9)bounds.push([Math.min(data[i],data[i+3],data[i+6]),Math.max(data[i],data[i+3],data[i+6]),Math.min(data[i+1],data[i+4],data[i+7]),Math.max(data[i+1],data[i+4],data[i+7])]);
 export function groundHeight(x,y){for(let n=0;n<bounds.length;n++){const b=bounds[n];if(x<b[0]||x>b[1]||y<b[2]||y>b[3])continue;const i=n*9,ax=data[i],ay=data[i+1],bx=data[i+3],by=data[i+4],cx=data[i+6],cy=data[i+7],det=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);if(Math.abs(det)<.001)continue;const a=((by-cy)*(x-cx)+(cx-bx)*(y-cy))/det,c=((cy-ay)*(x-cx)+(ax-cx)*(y-cy))/det,d=1-a-c;if(a>=-.0001&&c>=-.0001&&d>=-.0001)return harborElevation(x,y,a*data[i+2]+c*data[i+5]+d*data[i+8]);}return 6;}
 const city=PORT_BUILDINGS.map(b=>({...b,points:b.ring.map(([a,b])=>geoToWorld(a,b))})),roads=PORT_ROADS.map(r=>r.map(([a,b])=>geoToWorld(a,b))),piers=PORT_PIERS.map(r=>r.map(([a,b])=>geoToWorld(a,b)));
@@ -123,7 +123,7 @@ function pileShoreRocks(g,x,y,radius){
    const [u,v]=quayUV({x:sx,y:sy});
    // Allow the continuation of the rocky bank to meet the outer concrete tip.
    const beyondDutchTip=u>=quayEnd+3.1&&v>=-14&&v<0;
-   if(Math.hypot(sx-MATTHEW_QUAY.x,sy-MATTHEW_QUAY.y)<260||!beyondDutchTip&&(Math.hypot(sx-47,sy+70)<230||u>quayStart-5&&u<quayEnd+5&&v>bankSeaEdge-5&&v<quayDepth+5))continue;
+   if(!beyondDutchTip&&(Math.hypot(sx-47,sy+70)<230||u>quayStart-5&&u<quayEnd+5&&v>bankSeaEdge-5&&v<quayDepth+5))continue;
    const landSide=isLand(sx-ty*4,sy+tx*4)?1:-1;
    const seed=i*113+d+sx*.013+sy*.011;
    const bankHeight=startHeight+(endHeight-startHeight)*d/length;
@@ -151,7 +151,7 @@ function pileShoreRocks(g,x,y,radius){
   }
  }
 }
-// Small non-blocking tundra rocks only near the regional ports. This is
+// Small non-blocking tundra rocks only near the regional shores. This is
 // dressing on the existing low-relief geography, never new navigable land.
 function regionalTundraStones(g,x,y){
  const place=[MATTHEW_QUAY,ST_PAUL_DIESEL].find(p=>Math.hypot(p.x-x,p.y-y)<1700);
