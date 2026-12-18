@@ -1,6 +1,6 @@
-import {geometry} from './geometry.mjs?v=0.18.131';
-import {deckSign} from './vessel-profile.mjs?v=0.18.131';
-import {hullWidthAt} from './fenders.mjs?v=0.18.131';
+import {geometry} from './geometry.mjs?v=0.18.132';
+import {deckSign} from './vessel-profile.mjs?v=0.18.132';
+import {hullWidthAt} from './fenders.mjs?v=0.18.132';
 
 const clamp=(n,lo=0,hi=1)=>Math.min(hi,Math.max(lo,n));
 export function winterDepositLevels(weather,ice){

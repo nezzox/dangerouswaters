@@ -5,15 +5,15 @@ import {positions as searchlightPositions,skin as searchlightSkin} from './vesse
 import {positions as worklightPositions,skin as worklightSkin} from './vessel-worklight-data.mjs';
 import {positions as iceboundPositions,skin as iceboundSkin} from './icebound-blender-data.mjs';
 import {positions as nordvindPositions,skin as nordvindSkin} from './nordvind-blender-data.mjs';
-import {cargoHatchAperture,cargoHatchLocal,HATCH_HALF,HATCH_DECK_Y,HATCH_LEAF_SIZE,HATCH_TRAVEL} from './cargo-hatch.mjs?v=0.18.131';
-import {deckSign,hullPaint,vesselExterior,workX,HIGHWATER_SEARCHLIGHT,fishingHullProfile,CATAMARAN_HULL_STATIONS,offshoreFittings,waterOpening,FULL_CIRCLE_CABIN_OUTLINE,isNightglass,NIGHTGLASS_LIFT,NIGHTGLASS_WORK,isSkybridge,isLongwake,LONGWAKE_GEAR,SKYBRIDGE_TOWERS,SKYBRIDGE_FEED,SKYBRIDGE_BAY,LANDING_RAMP_HALF_WIDTH,LANDING_RAMP_HINGE,isSplitBow,SPLIT_BOW} from './vessel-profile.mjs?v=0.18.131';
-import {bridgeHeights,exhaustOutlets,workLights} from './deck-effects.mjs?v=0.18.131';
-import {craneColor,craneControlLocal,cranePivotLocal,isDeepwell} from './crane-style.mjs?v=0.18.131';
-import {crewStations} from './crew-stations.mjs?v=0.18.131';
-import {canStand} from './deck-layout.mjs?v=0.18.131';
-import {lineHaulerMounts} from './line-hauler.mjs?v=0.18.131';
-import {vesselStyle,rackPositions,rackFrames,gantryPlacement} from './vessel-style.mjs?v=0.18.131';
-import {HULL_STATIONS,hullWidthAt,splineStation} from './fenders.mjs?v=0.18.131';
+import {cargoHatchAperture,cargoHatchLocal,HATCH_HALF,HATCH_DECK_Y,HATCH_LEAF_SIZE,HATCH_TRAVEL} from './cargo-hatch.mjs?v=0.18.132';
+import {deckSign,hullPaint,vesselExterior,workX,HIGHWATER_SEARCHLIGHT,fishingHullProfile,CATAMARAN_HULL_STATIONS,offshoreFittings,waterOpening,FULL_CIRCLE_CABIN_OUTLINE,isNightglass,NIGHTGLASS_LIFT,NIGHTGLASS_WORK,isSkybridge,isLongwake,LONGWAKE_GEAR,SKYBRIDGE_TOWERS,SKYBRIDGE_FEED,SKYBRIDGE_BAY,LANDING_RAMP_HALF_WIDTH,LANDING_RAMP_HINGE,isSplitBow,SPLIT_BOW} from './vessel-profile.mjs?v=0.18.132';
+import {bridgeHeights,exhaustOutlets,workLights} from './deck-effects.mjs?v=0.18.132';
+import {craneColor,craneControlLocal,cranePivotLocal,isDeepwell} from './crane-style.mjs?v=0.18.132';
+import {crewStations} from './crew-stations.mjs?v=0.18.132';
+import {canStand} from './deck-layout.mjs?v=0.18.132';
+import {lineHaulerMounts} from './line-hauler.mjs?v=0.18.132';
+import {vesselStyle,rackPositions,rackFrames,gantryPlacement} from './vessel-style.mjs?v=0.18.132';
+import {HULL_STATIONS,hullWidthAt,splineStation} from './fenders.mjs?v=0.18.132';
 import {appendKingCrab} from './crab-render-mesh.mjs';
 import {appendPotSupportRack} from './pot-support-rack.mjs';
 const steel=[.19,.24,.25],paint=[.68,.7,.64],dark=[.045,.08,.1],glass=[.055,.13,.17],brass=[.43,.31,.13],orange=[.72,.29,.065];
@@ -467,6 +467,11 @@ function addBlenderBoat(g,positions,skin,place,tint){
  }
 }
 export function buildOpgWatchkeeper(positions,skin){const g=geometry();addBlenderBoat(g,positions,skin);return g.array();}
+export function buildBlenderSiteMesh(group,scale,eastStretch=1){
+ const g=geometry(),m=scale*1000;
+ addBlenderBoat(g,group.positions,group.skin,([x,y,z])=>[x*m*eastStretch,y*m,z*m]);
+ return g.array();
+}
 function addServiceModule(g,center,scale,trim){
  addBlenderBoat(g,servicePositions,serviceSkin,p=>p.map((axis,i)=>center[i]+axis*scale[i]),
   color=>color[0]>.24&&color[0]<.35?color.map((v,i)=>.54*v+.46*trim[i]):color);

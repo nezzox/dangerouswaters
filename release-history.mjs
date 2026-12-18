@@ -1,6 +1,21 @@
 // Published history. Add each new release here alongside release-notes.json.
 export const releases=[
  {
+  "version": "0.18.132",
+  "notes": {
+   "en": [
+    "The chart now reaches into the Gulf of Alaska, with ten additional fishing grounds, boat-local live weather and occasional offshore cruise traffic.",
+    "New Blender scenery at St. Paul and Old Harbor Ferry Dock: dock for fuel and repairs. Dutch Harbor is still the only port where you can land fish or crab.",
+    "Dutch Harbor has a rebuilt industrial waterfront and Christmas, Midsummer and Halloween decorations that follow the real local calendar."
+   ],
+   "sv": [
+    "Sjökarteområdet sträcker sig nu in i Alaskagolfen med tio nya fiskeställen, lokalt liveväder vid båten och kryssningsfartyg som passerar ibland.",
+    "Ny Blender-grafik i St. Paul och Old Harbor Ferry Dock. Lägg till för att tanka och reparera. Dutch Harbor är fortfarande enda hamnen där du kan lossa fisk och krabba.",
+    "Dutch Harbor har fått nya verkstäder och kylhus. Jul, midsommar och Halloween följer hamnens verkliga kalender."
+   ]
+  }
+ },
+ {
   "version": "0.18.131",
   "notes": {
    "en": [

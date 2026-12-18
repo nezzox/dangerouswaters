@@ -1,11 +1,113 @@
-import {harborElevation} from './harbor-elevation.mjs?v=0.18.131';
-import {TERRAIN_DATA as data} from './terrain-data.mjs?v=0.18.131';
-import {PORT_BUILDINGS,PORT_ROADS,PORT_PIERS} from './port-data.mjs?v=0.18.131';
-import {geoToWorld,WORLD_LAND,isLand,MATTHEW_QUAY,DUTCH_QUAY,ST_PAUL_DIESEL,SERVICE_APRON} from './world.mjs?v=0.18.131';
-import {geometry} from './geometry.mjs?v=0.18.131';
-import {RIPRAP} from './dutch-riprap-data.mjs?v=0.18.131';
+import {OLD_HARBOR_COAST_MERGED} from './old-harbor-coast-merged.mjs';
+import {OLD_HARBOR_DEM} from './old-harbor-dem.mjs';
+import {OLD_HARBOR_ROADS} from './old-harbor-roads.mjs';
+import {ST_PAUL_APRONS} from './st-paul-aprons.mjs';
+import {ST_PAUL_DEM} from './st-paul-dem.mjs';
+import {ST_PAUL_ROADS} from './st-paul-roads.mjs';
+import {makeChartDem} from './chart-dem.mjs';
+import {ST_PAUL_TERRAIN} from './st-paul-terrain-data.mjs';
+import {ST_PAUL_ORIGIN,ST_PAUL_EAST_SCALE,stPaulGrade,outsideTerrainTile} from './st-paul-grade.mjs';
+import {harborElevation} from './harbor-elevation.mjs?v=0.18.132';
+import {TERRAIN_DATA} from './terrain-data.mjs?v=0.18.132';
+import {GULF_TERRAIN_DATA} from './gulf-terrain-data.mjs?v=0.18.132';
+import {PORT_BUILDINGS,PORT_ROADS,PORT_PIERS} from './port-data.mjs?v=0.18.132';
+import {geoToWorld,worldToGeo,pointInRing,WORLD_LAND,isCoastEdge,isLand,MATTHEW_QUAY,DUTCH_QUAY,ST_PAUL_DIESEL,OLD_HARBOR_QUAY,SERVICE_APRON} from './world.mjs?v=0.18.132';
+import {geometry} from './geometry.mjs?v=0.18.132';
+import {RIPRAP} from './dutch-riprap-data.mjs?v=0.18.132';
+const data=new Float32Array(TERRAIN_DATA.length+GULF_TERRAIN_DATA.length);
+data.set(TERRAIN_DATA);data.set(GULF_TERRAIN_DATA,TERRAIN_DATA.length);
 const bounds=[];for(let i=0;i<data.length;i+=9)bounds.push([Math.min(data[i],data[i+3],data[i+6]),Math.max(data[i],data[i+3],data[i+6]),Math.min(data[i+1],data[i+4],data[i+7]),Math.max(data[i+1],data[i+4],data[i+7])]);
-export function groundHeight(x,y){for(let n=0;n<bounds.length;n++){const b=bounds[n];if(x<b[0]||x>b[1]||y<b[2]||y>b[3])continue;const i=n*9,ax=data[i],ay=data[i+1],bx=data[i+3],by=data[i+4],cx=data[i+6],cy=data[i+7],det=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);if(Math.abs(det)<.001)continue;const a=((by-cy)*(x-cx)+(cx-bx)*(y-cy))/det,c=((cy-ay)*(x-cx)+(ax-cx)*(y-cy))/det,d=1-a-c;if(a>=-.0001&&c>=-.0001&&d>=-.0001)return harborElevation(x,y,a*data[i+2]+c*data[i+5]+d*data[i+8]);}return 6;}
+function regionalCoarseHeight(x,y){for(let n=0;n<bounds.length;n++){const b=bounds[n];if(x<b[0]||x>b[1]||y<b[2]||y>b[3])continue;const i=n*9,ax=data[i],ay=data[i+1],bx=data[i+3],by=data[i+4],cx=data[i+6],cy=data[i+7],det=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);if(Math.abs(det)<.001)continue;const a=((by-cy)*(x-cx)+(cx-bx)*(y-cy))/det,c=((cy-ay)*(x-cx)+(ax-cx)*(y-cy))/det,d=1-a-c;if(a>=-.0001&&c>=-.0001&&d>=-.0001)return harborElevation(x,y,a*data[i+2]+c*data[i+5]+d*data[i+8]);}return 6;}
+const paulAnchor=geoToWorld(ST_PAUL_ORIGIN.lon,ST_PAUL_ORIGIN.lat);
+const paulNW=geoToWorld(ST_PAUL_TERRAIN.islandBounds[0],ST_PAUL_TERRAIN.islandBounds[3]);
+const paulSE=geoToWorld(ST_PAUL_TERRAIN.islandBounds[2],ST_PAUL_TERRAIN.islandBounds[1]);
+const paulTile={left:paulNW.x,right:paulSE.x,top:paulNW.y,bottom:paulSE.y};
+const paulDem=makeChartDem(ST_PAUL_DEM);
+const paulPads=ST_PAUL_APRONS.map(r=>r.map(([x,y])=>({x,y})));
+const oldDem=makeChartDem(OLD_HARBOR_DEM);
+const [oldWest,oldSouth,oldEast,oldNorth]=OLD_HARBOR_COAST_MERGED.bbox;
+const oldNW=geoToWorld(oldWest,oldNorth),oldSE=geoToWorld(oldEast,oldSouth);
+const oldTile={left:oldNW.x,right:oldSE.x,top:oldNW.y,bottom:oldSE.y};
+export function groundHeight(x,y){
+ if(x>=paulTile.left&&x<=paulTile.right&&y>=paulTile.top&&y<=paulTile.bottom){
+  const dx=x-paulAnchor.x,dy=y-paulAnchor.y,r=Math.hypot(dx,dy),grade=stPaulGrade(dx,dy);
+  if(r<=600&&paulPads.some(p=>pointInRing(dx/ST_PAUL_EAST_SCALE,-dy,p)))return 3.8;
+  if(r<=125)return Math.min(3.96,grade);
+  const {lon,lat}=worldToGeo(x,y),sample=paulDem(lon,lat);
+  if(sample!==null){
+   const t=Math.max(0,Math.min(1,(r-125)/165)),w=t*t*(3-2*t);
+   return grade*(1-w)+Math.max(4.2,sample)*w;
+  }
+ }
+ if(x>=oldTile.left&&x<=oldTile.right&&y>=oldTile.top&&y<=oldTile.bottom){
+  const {lon,lat}=worldToGeo(x,y),real=oldDem(lon,lat);
+  if(real!==null){
+   const inland=Math.min(x-oldTile.left,oldTile.right-x,y-oldTile.top,oldTile.bottom-y);
+   const p=Math.max(0,Math.min(1,inland/165)),q=p*p*(3-2*p),h=Math.max(3.9,real);
+   return q>=1?h:h*q+regionalCoarseHeight(x,y)*(1-q);
+  }
+ }
+ return regionalCoarseHeight(x,y);
+}
+const paulTriangle=(tri,h)=>tri.map(([lon,lat])=>{
+ const p=geoToWorld(lon,lat);
+ return [p.x,h(p.x,p.y),p.y];
+});
+function refinePaulFace(points,level=0){
+ if(level>=10)return [points];
+ const x0=Math.min(...points.map(p=>p[0])),x1=Math.max(...points.map(p=>p[0]));
+ const y0=Math.min(...points.map(p=>p[2])),y1=Math.max(...points.map(p=>p[2]));
+ const d=Math.hypot(Math.max(x0-paulAnchor.x,0,paulAnchor.x-x1),Math.max(y0-paulAnchor.y,0,paulAnchor.y-y1));
+ const lengths=points.map((a,i)=>Math.hypot(a[0]-points[(i+1)%3][0],a[2]-points[(i+1)%3][2]));
+ const max=Math.max(...lengths);
+ if(d>700||max<=(d<460?11:35))return [points];
+ const i=lengths.indexOf(max),a=points[i],b=points[(i+1)%3],c=points[(i+2)%3],x=(a[0]+b[0])/2,y=(a[2]+b[2])/2;
+ const mid=[x,groundHeight(x,y),y];
+ return [...refinePaulFace([a,mid,c],level+1),...refinePaulFace([mid,b,c],level+1)];
+}
+const paulLand=ST_PAUL_TERRAIN.islandTriangles.flatMap(t=>refinePaulFace(paulTriangle(t,groundHeight)));
+const paulBreakwaters=ST_PAUL_TERRAIN.detached.flatMap(b=>b.triangles.map(t=>paulTriangle(t,()=>2)));
+const oldLand=OLD_HARBOR_COAST_MERGED.tileTriangles.map(t=>paulTriangle(t,groundHeight));
+function addPaulTop(g,x,y,radius){
+ if(x+radius<paulTile.left||x-radius>paulTile.right||y+radius<paulTile.top||y-radius>paulTile.bottom)return;
+ for(const [tris,isBreakwater] of [[paulLand,false],[paulBreakwaters,true]]){
+  for(const t of tris){
+   if(t.every(p=>p[0]<x-radius)||t.every(p=>p[0]>x+radius)||
+    t.every(p=>p[2]<y-radius)||t.every(p=>p[2]>y+radius))continue;
+   const [a,b,c]=t,cross=(b[0]-a[0])*(c[2]-a[2])-(b[2]-a[2])*(c[0]-a[0]);
+   const h=(a[1]+b[1]+c[1])/3;
+   g.tri(a,cross>0?c:b,cross>0?b:c,isBreakwater?[.27,.28,.26]:h<6?[.26,.27,.15]:[.21,.26,.15],.96,isBreakwater?-.3:-1);
+  }
+ }
+}
+const paulRoads=ST_PAUL_ROADS.map(({kind,points})=>({width:kind==='S1400'?2.7:1.75,points:points.map(p=>geoToWorld(...p))}));
+function addRegionalRoads(g,x,y,radius,anchor,roads,skipNear){
+ if(Math.hypot(x-anchor.x,y-anchor.y)>radius+2800)return;
+ for(const {width,points} of roads)for(let i=1;i<points.length;i++){
+  const a=points[i-1],b=points[i],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
+  if(len<.1||Math.hypot(a.x-x,a.y-y)>radius+len)continue;
+  const nx=-dy/len*width,ny=dx/len*width,hops=Math.max(1,Math.ceil(len/13));
+  for(let n=0;n<hops;n++){
+   const f=n/hops,t=(n+1)/hops,p=[a.x+dx*f,a.y+dy*f],q=[a.x+dx*t,a.y+dy*t];
+   const center=[(p[0]+q[0])/2,(p[1]+q[1])/2];
+   if(Math.hypot(center[0]-anchor.x,center[1]-anchor.y)<skipNear||!isLand(...center))continue;
+   const at=(z,d)=>{const x=z[0]+nx*d,y=z[1]+ny*d;return [x,groundHeight(x,y)+.52,y];};
+   g.quad(at(p,1),at(q,1),at(q,-1),at(p,-1),[.28,.29,.26],.96);
+  }
+ }
+}
+const oldRoads=OLD_HARBOR_ROADS.map(({kind,points})=>({width:kind==='S1400'?2.7:1.75,points:points.map(p=>geoToWorld(...p))}));
+function addOldHarborTop(g,x,y,radius){
+ if(x+radius<oldTile.left||x-radius>oldTile.right||y+radius<oldTile.top||y-radius>oldTile.bottom)return;
+ for(const t of oldLand){
+  if(t.every(p=>p[0]<x-radius)||t.every(p=>p[0]>x+radius)||
+   t.every(p=>p[2]<y-radius)||t.every(p=>p[2]>y+radius))continue;
+  const [a,b,c]=t,cross=(b[0]-a[0])*(c[2]-a[2])-(b[2]-a[2])*(c[0]-a[0]);
+  const h=(a[1]+b[1]+c[1])/3;
+  g.tri(a,cross>0?c:b,cross>0?b:c,h<8?[.27,.28,.18]:h>230?[.32,.34,.29]:[.18,.27,.15],.96,-1);
+ }
+}
+
 const city=PORT_BUILDINGS.map(b=>({...b,points:b.ring.map(([a,b])=>geoToWorld(a,b))})),roads=PORT_ROADS.map(r=>r.map(([a,b])=>geoToWorld(a,b))),piers=PORT_PIERS.map(r=>r.map(([a,b])=>geoToWorld(a,b)));
 const cross=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
 export function pierTopTriangles(ring){
@@ -211,11 +313,15 @@ function smoothTerrainNormals(data){
 export function buildGeography(x,y,radius=2200,local=false){if(Math.hypot(x,y)<2400)radius=Math.max(radius,3700);const g=geometry();for(let n=0;n<bounds.length;n++){const b=bounds[n];if(b[0]>x+radius||b[1]<x-radius||b[2]>y+radius||b[3]<y-radius)continue;const i=n*9,points=[0,3,6].map(j=>[data[i+j],data[i+j+2],data[i+j+1]]);
  const inHarborRegion=b[0]>-3650&&b[1]<2900&&b[2]>-7700&&b[3]<4900;
  const edge=Math.max(b[1]-b[0],b[3]-b[2]);
- subdivideTerrain(g,points,inHarborRegion&&edge<225?2:0);
+ const overlapsPaul=b[1]>paulTile.left&&b[0]<paulTile.right&&b[3]>paulTile.top&&b[2]<paulTile.bottom;
+ const overlapsOld=b[1]>oldTile.left&&b[0]<oldTile.right&&b[3]>oldTile.top&&b[2]<oldTile.bottom;
+ for(const face of overlapsPaul?outsideTerrainTile(points,paulTile):overlapsOld?outsideTerrainTile(points,oldTile):[points])subdivideTerrain(g,face,inHarborRegion&&edge<225?2:0);
  }
+ addPaulTop(g,x,y,radius);addOldHarborTop(g,x,y,radius);
+ addRegionalRoads(g,x,y,radius,paulAnchor,paulRoads,195);addRegionalRoads(g,x,y,radius,OLD_HARBOR_QUAY,oldRoads,125);
  smoothTerrainNormals(g.data);
  // Give the shoreline a solid bank instead of a floating paper-thin surface.
- for(const land of WORLD_LAND){for(const ring of [land.outer,...land.holes])for(let i=1;i<ring.length;i++){const a=ring[i-1],b=ring[i];if(Math.min(a.x,b.x)>x+radius||Math.max(a.x,b.x)<x-radius||Math.min(a.y,b.y)>y+radius||Math.max(a.y,b.y)<y-radius)continue;for(const [l,r] of bankSegments(a,b)){const lh=Math.max(6,groundHeight(l.x,l.y)),rh=Math.max(6,groundHeight(r.x,r.y));g.quad([l.x,-8,l.y],[r.x,-8,r.y],[r.x,rh,r.y],[l.x,lh,l.y],[.25,.27,.24],.98,-1);}}}
+ for(const land of WORLD_LAND){for(const ring of [land.outer,...land.holes])for(let i=1;i<ring.length;i++){const a=ring[i-1],b=ring[i];if(!isCoastEdge(a,b)||Math.min(a.x,b.x)>x+radius||Math.max(a.x,b.x)<x-radius||Math.min(a.y,b.y)>y+radius||Math.max(a.y,b.y)<y-radius)continue;for(const [l,r] of bankSegments(a,b)){const floor=Math.hypot(l.x-paulAnchor.x,l.y-paulAnchor.y)<1950?3.5:6,lh=Math.max(floor,groundHeight(l.x,l.y)),rh=Math.max(floor,groundHeight(r.x,r.y));g.quad([l.x,-8,l.y],[r.x,-8,r.y],[r.x,rh,r.y],[l.x,lh,l.y],[.25,.27,.24],.98,-1);}}}
  // Buildings on the coastal slope keep a level roof; walls extend into the sampled terrain.
  for(const building of city){
   const points=building.points,at=points[0];

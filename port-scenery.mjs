@@ -1,8 +1,8 @@
-import {QUAY,quayPoint,berthsAt,canonicalBerth} from './harbor.mjs?v=0.18.131';
-import {geometry} from './geometry.mjs?v=0.18.131';
-import {WORLD_LAND,isLand,SERVICE_APRON} from './world.mjs?v=0.18.131';
+import {QUAY,quayPoint,berthsAt,canonicalBerth} from './harbor.mjs?v=0.18.132';
+import {geometry} from './geometry.mjs?v=0.18.132';
+import {WORLD_LAND,isLand,SERVICE_APRON} from './world.mjs?v=0.18.132';
 import {buildDutchYard,buildDutchYardProp} from './dutch-yard-visual.mjs';
-import {groundHeight} from './geography-mesh.mjs?v=0.18.131';
+import {groundHeight} from './geography-mesh.mjs?v=0.18.132';
 const asphalt=[.16,.18,.18],concrete=[.36,.37,.34],steel=[.29,.33,.33],dark=[.07,.09,.085];
 const alongQuay=({x,y})=>(x-QUAY.x)*QUAY.tx+(y-QUAY.y)*QUAY.ty;
 const dutchLampPosts=[-286,-223,-156,-89,-22,50];
@@ -234,7 +234,7 @@ function buildDutchBreakSpot(g){
 }
 // Interpreted Ballyhoo Road industrial frontage, fitted to the geographic shoreline.
 // No satellite imagery is shipped; the source coastline remains authoritative.
-export function buildPortScenery(selected=QUAY,local=false){if(selected!==QUAY)return new Float32Array(0);const g=geometry();let index=0;
+export function buildPortScenery(selected=QUAY,local=false,authoredYard=false){if(selected!==QUAY)return new Float32Array(0);const g=geometry();let index=0;
  if(selected===QUAY)for(const land of WORLD_LAND){if(land.right< -1300||land.left>1100||land.bottom< -1500||land.top>650)continue;
  for(let i=1;i<land.outer.length;i++){const a=land.outer[i-1],b=land.outer[i],dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy);if(length<8)continue;
  const tx=dx/length,ty=dy/length,mx=(a.x+b.x)/2,my=(a.y+b.y)/2;let nx=-ty,ny=tx;
@@ -253,7 +253,7 @@ export function buildPortScenery(selected=QUAY,local=false){if(selected!==QUAY)r
  for(let u=-span/2+4;u<span/2;u+=28){slab(u,43,3,.16,.09,[.66,.64,.49]);const pole=p(u,32);g.tube(p(u,32),p(u,32,base+9),.11,steel,6);g.box(pole[0],base+9,pole[2],.8,.25,.65,[.77,.70,.46],.6,.5);}
  // Heavy mooring bollards and dark tire fenders break up the sheer shoreline.
  for(let u=-span/2+3;u<span/2;u+=9){g.tube(p(u,2,base+.35),p(u,2,base+1),.23,dark,6);g.tube(p(u-.5,2,base+.9),p(u+.5,2,base+.9),.16,dark,6);g.tube(p(u,-.5,base-2),p(u,-.5,base-.6),.6,dark,8);}
- if(Math.hypot(x-QUAY.x,y-QUAY.y)<72)continue;
+ if(Math.hypot(x-QUAY.x,y-QUAY.y)<72||(authoredYard&&u>-332&&u<120&&v>-28&&v<74))continue;
  if(seed%3===0){for(let k=0;k<3;k++){const q=p(k*6-6,20);g.tube([q[0],base,q[2]],[q[0],base+7+(k%2),q[2]],2.5,[.57,.60,.56],16);g.tube([q[0],base+7.2+(k%2),q[2]],[q[0],base+7.4+(k%2),q[2]],2.55,steel,16);}}
  else if(seed%3===1&&span>=23&&Math.hypot(x-QUAY.x,y-QUAY.y)<310){
   const handedness=Math.sign(tx*ny-ty*nx);
@@ -291,7 +291,7 @@ export function buildPortScenery(selected=QUAY,local=false){if(selected!==QUAY)r
    deck(u+.04,Math.min(u+2.4,next),3.75,3.89,top+.018,[.60,.48,.22]);
    u=next;
   }
-  if(quay===QUAY)buildDutchYard(g,at,top);
+  if(quay===QUAY)buildDutchYard(g,at,top,authoredYard);
   for(const u of [start,end])g.quad(at(u,0,-2),at(u,depth,-2),at(u,depth,top),at(u,0,top),concrete,.95,-3);
   g.quad(at(start,depth,-2),at(end,depth,-2),at(end,depth,top),at(start,depth,top),concrete,.95,-3);
  }

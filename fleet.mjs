@@ -1,38 +1,38 @@
-import {isSkybridge,isNightglass,isSplitBow} from './vessel-profile.mjs?v=0.18.131';
-import {beginCraneReturn} from './deck-work.mjs?v=0.18.131';
-import {recordCompanyLanding} from './leaderboard.mjs?v=0.18.131';
-import {isIronline,stagedRigTime,advanceIronlineStage,deployDuration,hasDualCranes,hasRotaryCrane,isDeepwell,nextDeployCrane,potDropLocal,potReleasePoint,recordDeployCrane,rotaryBuoySide,bowPotReach} from './crane-style.mjs?v=0.18.131';
-import {markSeaFindPot} from './sea-finds.mjs?v=0.18.131';
-import {reserveDeckPot,returnDeckPot} from './volkov-pots.mjs?v=0.18.131';
-import {RIVAL_DESIGN} from './rival.mjs?v=0.18.131';
-import {landSpecies,creditContract} from './harbor-contracts.mjs?v=0.18.131';
-import {STORM_SYSTEMS,tickStormSystems,systemStage,engineLimit,patchSystem,systemServiceCost,deckWorkRate} from './storm-systems.mjs?v=0.18.131';
-import {recordCrabCondition,tickCrabCondition,crabCondition} from './crab-condition.mjs?v=0.18.131';
-import {potSetPoint} from './storm-buoys.mjs?v=0.18.131';
-import {CAPTAIN_FEE,captainOffer,captainStyle,finishCaptainHire,useCaptain} from './captains.mjs?v=0.18.131';
-import {recordHeraldLanding} from './herald.mjs?v=0.18.131';
-import {addSalmonCatch,salmonHoldRate,salmonCatch,isTowedNet,towNetLimit,salmonTowPoint,growSalmonTow} from './salmon-market.mjs?v=0.18.131';
-import {crabHoldValue,addCrabCatch,captureCrabSpecies} from './catch-value.mjs?v=0.18.131';
-import {PARTS,boatById} from './catalog.mjs?v=0.18.131';
-import {solarCharge,electricBurn,energyPrice} from './energy.mjs?v=0.18.131';
-import {recoverFleetContact} from './fleet-recovery.mjs?v=0.18.131';
-import {nearbyGreeting} from './fleet-greetings.mjs?v=0.18.131';
-import {potCatchAt} from './pot-soak.mjs?v=0.18.131';
-import {prepareRareCatch,awardRareCatch,rareValue} from './rare-catch.mjs?v=0.18.131';
-import {FUEL_SCALE,SEA_WEAR_SCALE} from './balance.mjs?v=0.18.131';
-import {groundsAt,crabHotspots} from './fishing-grounds.mjs?v=0.18.131';
-import {nearestWater,clearWater,inWorld} from './world.mjs?v=0.18.131';
-import {planSeaRoute,seaLane} from './navigation.mjs?v=0.18.131';
-import {vesselStats,settleLanding,tradeValue,inHarbor,skillRank,shopReady,commissionFleetVessel} from './career.mjs?v=0.18.131';
-import {nextPotNumber} from './pot-numbers.mjs?v=0.18.131';
-import {iceLevel} from './vessel-ice.mjs?v=0.18.131';
-import {buildCastOffRoute,buildDockRoute,chooseBerth,dockRouteDuration,dockingPose,restoreBerth,nearestQuay} from './harbor.mjs?v=0.18.131';
-import {scanSounderTargets} from './fleet-sounder.mjs?v=0.18.131';
-import {fishingPressureMultiplier,recordFishingPressure,syncFishingPressureMarket} from './fishing-log.mjs?v=0.18.131';
-import {intelligentSetSignal} from './sonar-signal.mjs?v=0.18.131';
-import {buyFleetOrders,fleetOrderBlock,fleetUpgradeItem,normalizeFleetOrders} from './fleet-orders.mjs?v=0.18.131';
-import {hullContact} from './vessel-collision.mjs?v=0.18.131';
-import {isHarborhand,harborhandQuote,applyHarborhandRepair} from './harborhand.mjs?v=0.18.131';
+import {isSkybridge,isNightglass,isSplitBow} from './vessel-profile.mjs?v=0.18.132';
+import {beginCraneReturn} from './deck-work.mjs?v=0.18.132';
+import {recordCompanyLanding} from './leaderboard.mjs?v=0.18.132';
+import {isIronline,stagedRigTime,advanceIronlineStage,deployDuration,hasDualCranes,hasRotaryCrane,isDeepwell,nextDeployCrane,potDropLocal,potReleasePoint,recordDeployCrane,rotaryBuoySide,bowPotReach} from './crane-style.mjs?v=0.18.132';
+import {markSeaFindPot} from './sea-finds.mjs?v=0.18.132';
+import {reserveDeckPot,returnDeckPot} from './volkov-pots.mjs?v=0.18.132';
+import {RIVAL_DESIGN} from './rival.mjs?v=0.18.132';
+import {landSpecies,creditContract} from './harbor-contracts.mjs?v=0.18.132';
+import {STORM_SYSTEMS,tickStormSystems,systemStage,engineLimit,patchSystem,systemServiceCost,deckWorkRate} from './storm-systems.mjs?v=0.18.132';
+import {recordCrabCondition,tickCrabCondition,crabCondition} from './crab-condition.mjs?v=0.18.132';
+import {potSetPoint} from './storm-buoys.mjs?v=0.18.132';
+import {CAPTAIN_FEE,captainOffer,captainStyle,finishCaptainHire,useCaptain} from './captains.mjs?v=0.18.132';
+import {recordHeraldLanding} from './herald.mjs?v=0.18.132';
+import {addSalmonCatch,salmonHoldRate,salmonCatch,isTowedNet,towNetLimit,salmonTowPoint,growSalmonTow} from './salmon-market.mjs?v=0.18.132';
+import {crabHoldValue,addCrabCatch,captureCrabSpecies} from './catch-value.mjs?v=0.18.132';
+import {PARTS,boatById} from './catalog.mjs?v=0.18.132';
+import {solarCharge,electricBurn,energyPrice} from './energy.mjs?v=0.18.132';
+import {recoverFleetContact} from './fleet-recovery.mjs?v=0.18.132';
+import {nearbyGreeting} from './fleet-greetings.mjs?v=0.18.132';
+import {potCatchAt} from './pot-soak.mjs?v=0.18.132';
+import {prepareRareCatch,awardRareCatch,rareValue} from './rare-catch.mjs?v=0.18.132';
+import {FUEL_SCALE,SEA_WEAR_SCALE} from './balance.mjs?v=0.18.132';
+import {groundsAt,crabHotspots} from './fishing-grounds.mjs?v=0.18.132';
+import {nearestWater,clearWater,inWorld} from './world.mjs?v=0.18.132';
+import {planSeaRoute,seaLane} from './navigation.mjs?v=0.18.132';
+import {vesselStats,settleLanding,tradeValue,inHarbor,skillRank,shopReady,commissionFleetVessel} from './career.mjs?v=0.18.132';
+import {nextPotNumber} from './pot-numbers.mjs?v=0.18.132';
+import {iceLevel} from './vessel-ice.mjs?v=0.18.132';
+import {buildCastOffRoute,buildDockRoute,chooseBerth,dockRouteDuration,dockingPose,restoreBerth,nearestQuay,serviceOnlyQuayAt} from './harbor.mjs?v=0.18.132';
+import {scanSounderTargets} from './fleet-sounder.mjs?v=0.18.132';
+import {fishingPressureMultiplier,recordFishingPressure,syncFishingPressureMarket} from './fishing-log.mjs?v=0.18.132';
+import {intelligentSetSignal} from './sonar-signal.mjs?v=0.18.132';
+import {buyFleetOrders,fleetOrderBlock,fleetUpgradeItem,normalizeFleetOrders} from './fleet-orders.mjs?v=0.18.132';
+import {hullContact} from './vessel-collision.mjs?v=0.18.132';
+import {isHarborhand,harborhandQuote,applyHarborhandRepair} from './harborhand.mjs?v=0.18.132';
 
 const hullFields=['x','y','heading','engine','hold','gear','capacity','deck','nextDeploySide','volkovDeck','fuel','hull','ice','lostPots',
  'pots','nets','cargo','crabValue','crabSpeciesCargo','crabAges','crabTankHours','systemDamage','buoyStormExposure','salmon','salmonRate','rareHold','moored','lights'];
@@ -201,7 +201,7 @@ export function useHarborhand(s,id,weather,approvedKey,approvedCost){
  if(quote.target!==s)quote.target.expenses=(quote.target.expenses||0)+quote.cost;
  return {ok:true,message:`${quote.targetName}: ${STORM_SYSTEMS[quote.key].name} temporarily repaired. Permanent repair requires port service.`};
 }
-const atFleetBerth=b=>b.moored&&Math.hypot(b.x-b.moored.x,b.y-b.moored.y)<.5&&!!restoreBerth(b.moored,b.career?.boat??b.boat);
+const atFleetBerth=b=>b.moored&&!serviceOnlyQuayAt(b)&&Math.hypot(b.x-b.moored.x,b.y-b.moored.y)<.5&&!!restoreBerth(b.moored,b.career?.boat??b.boat);
 export const fleetUpgradePort=b=>!b.castOff&&(atFleetBerth(b)||b.phase==='service'&&inHarbor(b));
 function completeFleetOrders(s,b){
  const bought=buyFleetOrders(s,b);
@@ -553,6 +553,7 @@ export function tickFleet(s,dt,w){
    setPhase(b,'landing');b.unloadingPoint=null;
   }
  }
+ else if(b.phase==='landing'&&serviceOnlyQuayAt(b))setPhase(b,'return');
  else if(b.phase==='landing'&&b.timer>=40/(stats.work*stats.unload)){const quality=crabCondition(b,s.hour),crabRevenue=crabHoldValue(b)*quality,contractBonus=creditContract(s,'dutch',landSpecies(b,b.cargo),quality),bonus=rareValue(b),gross=(crabRevenue+b.salmon*salmonHoldRate(b))*stats.priceBonus+bonus+contractBonus,crew=Math.max(0,gross-b.expenses)*stats.crewShare,receipt=settleLanding(s,gross-crew);b.lastLanding={gross,crew,expenses:b.expenses,repaid:receipt.repaid,profit:gross-crew-b.expenses};
   recordHeraldLanding(s,{boat:b.boat,port:'dutch',fleet:true,crew,crab:b.cargo,salmon:b.salmon,
    ...(b.cargo+b.salmon<=stats.capacity?{capacity:stats.capacity}:{}),crabRate:b.cargo?crabRevenue/b.cargo:0,gross,net:receipt.net,bonus,...(contractBonus?{contractBonus}:{})});

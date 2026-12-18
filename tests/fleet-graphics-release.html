@@ -5,12 +5,12 @@
 </style>
 <output id="result">Starting actual WebGL2 renderer…</output><main id="cards"></main>
 <script type="module">
-import {MATTHEW_QUAY} from '../world.mjs?v=0.18.131';
-import {createScene} from '../scene.mjs?v=0.18.131';
-import {createGame} from '../simulation.mjs?v=0.18.131';
-import {BOATS,STARTER} from '../catalog.mjs?v=0.18.131';
-import {QUAY,PORT_QUAYS,quayPoint} from '../harbor.mjs?v=0.18.131';
-import {workingCraneSide} from '../crane-style.mjs?v=0.18.131';
+import {MATTHEW_QUAY} from '../world.mjs?v=0.18.132';
+import {createScene} from '../scene.mjs?v=0.18.132';
+import {createGame} from '../simulation.mjs?v=0.18.132';
+import {BOATS,STARTER} from '../catalog.mjs?v=0.18.132';
+import {QUAY,PORT_QUAYS,quayPoint} from '../harbor.mjs?v=0.18.132';
+import {workingCraneSide} from '../crane-style.mjs?v=0.18.132';
 const p=new URLSearchParams(location.search),ids=p.get('ids')?.split(',')??[];
 const all=[STARTER,...BOATS],start=Math.max(0,Number(p.get('start'))||0),limit=Math.max(1,Math.min(all.length,Number(p.get('count'))||24));
 const entries=ids.length?ids.map(id=>{const b=all.find(b=>b.id===id);if(!b)throw Error('Unknown hull '+id);return b;}):all.slice(start,start+limit);

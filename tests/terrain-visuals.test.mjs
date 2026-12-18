@@ -2,15 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {buildGeography} from '../geography-mesh.mjs';
-import {DUTCH_QUAY,MATTHEW_QUAY,ST_PAUL_DIESEL} from '../world.mjs';
+import {DUTCH_QUAY,MATTHEW_QUAY,ST_PAUL_QUAY,isLand,geoToWorld} from '../world.mjs';
 import {meshFragment} from '../scene-shaders.mjs';
 
 const targets=[
  [DUTCH_QUAY,193356,'127cd24944b45013a3649a5083f93a89e0a2105212c92044c6ed14d0fb2c9ed4'],
  [MATTHEW_QUAY,6,'3618e7090baa4f99f97daca847d30167e1f12cb24129fac424c2077e8c294d84'],
- [ST_PAUL_DIESEL,21,'42d17ad22cbcee21d3e202cebf17419b24380ebcdd7935d039a40e34379bb106'],
 ];
-test('terrain rendering at three coastal locations keeps the original geographic vertices',()=>{
+test('terrain rendering at unrelated coastal locations keeps the original geographic vertices',()=>{
  for(const [p,count,sha] of targets){
   const data=buildGeography(p.x,p.y),hash=createHash('sha256'),tmp=new Float32Array(3);
   let actual=0;
@@ -33,4 +32,11 @@ test('terrain has wet rocky shore and regional vegetation shader branches',()=>{
  assert.match(meshFragment,/terrainWaterline/);
  assert.match(meshFragment,/regionalLichen/);
  assert.match(meshFragment,/terrainRockBeds/);
+});
+
+test('St Paul terrain represents charted village land and open harbor water',()=>{
+ const land=geoToWorld(-170.2804,57.1219),water=geoToWorld(-170.284,57.126);
+ assert.equal(isLand(land.x,land.y),true);assert.equal(isLand(water.x,water.y),false);
+ const mesh=buildGeography(ST_PAUL_QUAY.x,ST_PAUL_QUAY.y,1400,true);
+ assert.ok(mesh.length>22000&&mesh.every(Number.isFinite));
 });

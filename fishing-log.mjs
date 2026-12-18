@@ -1,7 +1,7 @@
-import {crabMarketClockHour,marketCycle} from './crab-market-clock.mjs?v=0.18.131';
-import {SOUNDER_MEMORY_CELLS} from './balance.mjs?v=0.18.131';
-import {crabSounderBand,SONAR_BAND_COLORS} from './sonar-bands.mjs?v=0.18.131';
-import {inWorld,isLand} from './world.mjs?v=0.18.131';
+import {crabMarketClockHour,marketCycle} from './crab-market-clock.mjs?v=0.18.132';
+import {SOUNDER_MEMORY_CELLS} from './balance.mjs?v=0.18.132';
+import {crabSounderBand,SONAR_BAND_COLORS} from './sonar-bands.mjs?v=0.18.132';
+import {inWorld,isLand} from './world.mjs?v=0.18.132';
 
 export const SOUNDER_CELL=32,SOUNDER_REFRESH_HOURS=.15;
 export const FISHING_PRESSURE_RECOVERY_HOURS=6*24;

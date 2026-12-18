@@ -1,14 +1,14 @@
 // RareCloud room state; fast human vessel positions can travel peer-to-peer.
-import {rivalGear} from './rival.mjs?v=0.18.131';
-import {createHeraldInbox} from './herald.mjs?v=0.18.131';
-import {positionInterval,vesselPosition} from './multiplayer-pacing.mjs?v=0.18.131';
+import {rivalGear} from './rival.mjs?v=0.18.132';
+import {createHeraldInbox} from './herald.mjs?v=0.18.132';
+import {positionInterval,vesselPosition} from './multiplayer-pacing.mjs?v=0.18.132';
 
 const unpack=(sample,member,sentAt)=>Array.isArray(sample)&&sample.length===3&&sample.every(Number.isFinite)?
  {...member,x:sample[0],y:sample[1],heading:sample[2],positionSample:sample,sentAt}:member;
 const rivalSample=data=>Array.isArray(data)&&data.length===3&&data.every(Number.isFinite)&&data[0]>=0&&data[0]<=1e8&&Math.abs(data[1])<=300&&Math.abs(data[2])<=300;
 const validOpg=m=>m&&typeof m.id==='string'&&/^[a-zA-Z0-9_-]{1,64}$/.test(m.id)&&
  (m.pose===null||Array.isArray(m.pose)&&m.pose.length===3&&m.pose.every(Number.isFinite)&&
- Math.abs(m.pose[0])<=1e6&&Math.abs(m.pose[1])<=1e6&&Math.abs(m.pose[2])<=2*Math.PI);
+ Math.abs(m.pose[0])<=4e6&&Math.abs(m.pose[1])<=4e6&&Math.abs(m.pose[2])<=2*Math.PI);
 function updateOpgTrack(r,packet,now){
  if(packet!==null&&!validOpg(packet))return;
  const prev=r.opg;

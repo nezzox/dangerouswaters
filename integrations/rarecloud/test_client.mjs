@@ -47,7 +47,7 @@ test('game transport preserves world clock, fallback, berth, private radio, and 
 });
 
 test('OPG is one shared passing boat, one target, no leakage and no observer helm lock',{skip:!url||!key},async t=>{
- const {tickOpg,opgMovementBlocked,visibleOpg}=await import('../../opg-encounter.mjs?v=0.18.131');
+ const {tickOpg,opgMovementBlocked,visibleOpg}=await import('../../opg-encounter.mjs?v=0.18.132');
  const clients=Array.from({length:3},()=>createRareCloudMultiplayer(presence,{url,key,Peer:null}));
  const [a,b,c]=clients;t.after(()=>clients.forEach(c=>c.reset()));
  const code=crypto.randomUUID().slice(0,6).toUpperCase(),other=crypto.randomUUID().slice(0,6).toUpperCase();

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {clearWater,isLand} from '../world.mjs';
 import {seaLane} from '../navigation.mjs';
 import {groundsAt} from '../fishing-grounds.mjs';
+import {LEGACY_GROUND_COUNT} from '../crab-ground-data.mjs';
 import {crabGroundQuote} from '../catch-value.mjs';
 import {AUTOMATION_MIN_BAND} from '../sonar-bands.mjs';
 import {autologCrabContact} from '../sonar-signal.mjs';
@@ -118,10 +119,10 @@ test('Volkov works the extra pots individually and brings home substantially lar
  }
 });
 
-test('the rival departs for the third or fourth highest live ground quote and locks the choice for that voyage',()=>{
+test('the rival departs for the third or fourth highest live Bering ground quote and locks the choice for that voyage',()=>{
  for(const slot of [0,1,2,7,18,102,319,1009,2019,3029,3030,3031,3032,3033,6062,10265,31909]){
   const hour=slot*route.slotHours;
-  const ranked=groundsAt(hour).map(g=>({id:g.id,rate:crabGroundQuote({hour},g)})).sort((a,b)=>b.rate-a.rate||a.id-b.id);
+  const ranked=groundsAt(hour).slice(0,LEGACY_GROUND_COUNT).map(g=>({id:g.id,rate:crabGroundQuote({hour},g)})).sort((a,b)=>b.rate-a.rate||a.id-b.id);
   const a=rivalTrip(hour),b=rivalTrip(hour+route.slotHours-.001);
   assert.equal(a.rank,3+slot%2);
   assert.equal(a.trip.id,ranked[a.rank-1].id);

@@ -45,8 +45,12 @@ export function buildDutchYardProp(g,at,top,[id,u,v,rotation=0,scale=1,tint=1,h=
   g.tri(vertices[f[i]],vertices[f[i+1]],vertices[f[i+2]],...colors[f[i+3]]);
  }
 }
-export function buildDutchYard(g,at,top){
- for(const prop of DUTCH_YARD_LAYOUT)buildDutchYardProp(g,at,top,prop);
+export function buildDutchYard(g,at,top,authoredYard=false){
+ const oldLandside=new Set(['shed','repairShop','tank']);
+ for(const prop of DUTCH_YARD_LAYOUT){
+  if(authoredYard&&(oldLandside.has(prop[0])||prop[2]>=24&&['pallet','pickup'].includes(prop[0])))continue;
+  buildDutchYardProp(g,at,top,prop);
+ }
  // Structural timber caps and steel battered piles on the existing concrete
  // sea wall. The apron and the collision edge are not shifted out to match.
  const parapet=[.37,.35,.29],piled=[.21,.23,.195],bolts=[.40,.38,.30];

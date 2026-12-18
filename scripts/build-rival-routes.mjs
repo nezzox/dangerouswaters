@@ -4,13 +4,16 @@ import {clearWater,inWorld} from '../world.mjs';
 import {crabAbundance,crabHotspots,groundsAt} from '../fishing-grounds.mjs';
 import {crabGroundQuote,crabMarketRate,crabGroundPriceFactor} from '../catch-value.mjs';
 import {QUAY,quayPoint} from '../harbor.mjs';
+import {LEGACY_GROUND_COUNT} from '../crab-ground-data.mjs';
 const port=[[300,80],[150,170],[210,430],[330,670],[530,850],[780,750],[1000,350],[1600,-1050],[2250,-3500]],gate=port.at(-1);
 const point=offset=>Object.values(quayPoint(180,offset)).map(v=>Math.round(v*100)/100);
 const start=point(-23),off=point(-92),slotHours=120;
 // Price rotation repeats every 505 market periods. Ground coordinates
 // repeat every 360 hours (10 migration legs), so store the combined repeat.
 const groundPeriod=360;
-const phases=Array.from({length:30},(_,i)=>groundsAt(i*12).map(g=>({...g,factor:crabGroundQuote({hour:0},g)/crabMarketRate(g.species,0)})));
+// Volkov’s authored Bering Sea schedule is shared with the relay; do not
+// silently replan it when a new player fishing region opens.
+const phases=Array.from({length:30},(_,i)=>groundsAt(i*12).slice(0,LEGACY_GROUND_COUNT).map(g=>({...g,factor:crabGroundQuote({hour:0},g)/crabMarketRate(g.species,0)})));
 const slots=Array.from({length:3032},(_,i)=>{
  const hour=i*slotHours,rank=3+i%2;
  const {id,rate}=phases[(hour%groundPeriod)/12].map(g=>({

@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame,step} from '../simulation.mjs?v=0.18.131';
-import {tickOpg,opgMovementBlocked,OPG_HOLD_SECONDS} from '../opg-encounter.mjs?v=0.18.131';
+import {createGame,step} from '../simulation.mjs?v=0.18.132';
+import {tickOpg,opgMovementBlocked,OPG_HOLD_SECONDS} from '../opg-encounter.mjs?v=0.18.132';
 import {advanceVoyage} from '../voyage.mjs';
 import {createWake} from '../wake.mjs';
-import {opgRadio,opgRadioVariant,OPG_RADIO_COUNT} from '../opg-radio.mjs?v=0.18.131';
+import {opgRadio,opgRadioVariant,OPG_RADIO_COUNT} from '../opg-radio.mjs?v=0.18.132';
 import {restoreSeason,seasonJSON} from '../saves.mjs';
 const water=()=>true;
 const settings={water,random:()=>0};
@@ -52,8 +52,8 @@ test('radio has 2400 unique variants and does not repeat a statement within a vi
 });
 
 test('replacement pots use the actual $2,500 harbor price and debit the ledger only once',async()=>{
- const {BERTH,dockServiceOptions,buyDockServices,LOST_POT_PRICE}=await import('../simulation.mjs?v=0.18.131');
- const {formatMoney}=await import('../i18n.mjs?v=0.18.131');
+ const {BERTH,dockServiceOptions,buyDockServices,LOST_POT_PRICE}=await import('../simulation.mjs?v=0.18.132');
+ const {formatMoney}=await import('../i18n.mjs?v=0.18.132');
  const s={...createGame(),...BERTH,moored:{...BERTH},lostPots:2,money:66000};
  const q=dockServiceOptions(s).find(x=>x.id==='pots');
  assert.ok(q);assert.equal(formatMoney(LOST_POT_PRICE,'en'),'$2,500');assert.equal(formatMoney(q.cost,'en'),'$5,000');

@@ -1,5 +1,5 @@
-import {MORE_SPECIAL_CATCHES} from './special-catch-variants.mjs?v=0.18.131';
-import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.131';
+import {MORE_SPECIAL_CATCHES} from './special-catch-variants.mjs?v=0.18.132';
+import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.132';
 // Saved money/prices remain in legacy SEK units. Fixed game conversion: 10 SEK = 1 USD.
 // Translation is applied at the presentation boundary; save data and simulation never change language.
 let language='en';
@@ -8,6 +8,20 @@ export function setLanguage(value){language=value==='sv'?'sv':'en';return langua
 export const toInternalMoney=amount=>amount*10;
 export function formatMoney(amount,locale=language){const sv=locale==='sv',n=amount/10,fraction=Math.abs(n-Math.round(n))>.000001;return new Intl.NumberFormat(sv?'sv-SE':'en-US',{style:'currency',currency:'USD',currencyDisplay:'narrowSymbol',minimumFractionDigits:fraction?2:0,maximumFractionDigits:2}).format(n);}
 const sv={
+ "DOCKING FOR SERVICE":"LÄGGER TILL FÖR SERVICE",
+ "DOCK FOR SERVICES":"LÄGG TILL FÖR SERVICE",
+ "ST. PAUL HARBOR / SERVICE ONLY":"ST. PAULS HAMN / ENDAST SERVICE",
+ "OLD HARBOR FERRY DOCK / SERVICE ONLY":"OLD HARBOR FÄRJEKAJ / ENDAST SERVICE",
+ "FUEL & REPAIRS":"BRÄNSLE OCH REPARATION",
+ "Fuel and repairs only. Catch stays aboard.":"Endast bränsle och reparationer. Fångsten stannar ombord.",
+ "Dock for fuel and repairs. No catch unloading.":"Lägg till för bränsle och reparationer. Ingen lossning av fångst.",
+ "Harbor pilot aboard. Approaching the service berth.":"Hamnlots ombord. Går in mot servicekajen.",
+ "Secured at the service berth. Fuel and repairs available; catch stays aboard.":"Förtöjd vid servicekajen. Bränsle och reparationer finns. Fångsten stannar ombord.",
+ "This port is service-only. Take your catch to Dutch Harbor.":"Hamnen erbjuder endast service. Lossa fångsten i Dutch Harbor.",
+ "DOCK / UNLOAD":"LÄGG TILL / LOSSA",
+ "Your vessel is too long for this service berth.":"Båten är för lång för den här servicekajen.",
+ "Berth unavailable. Docking stopped.":"Kajplatsen är upptagen. Tilläggningen avbröts.",
+
  "SHOW BUOY ON CHART":"VISA BOJ PÅ SJÖKORTET",
  "SHOW SECRET GROUND ON CHART":"VISA HEMLIGT KRABBGRUND PÅ SJÖKORTET",
  "Heavy lift: wait for calmer seas or use a Deepwell vessel.":"Tung bärgning: vänta på lugnare sjö eller använd ett Deepwell-skepp.",
@@ -267,7 +281,7 @@ const sv={
 
  'Dutch Harbor':'Dutch Harbor',
 
- 'BERING SEA':'BERINGS HAV','ISLANDS':'ÖAR','Chart area':'Kartområde','Preview of':'Förhandsvisning av','Preview unavailable':'Förhandsvisning saknas','No navigable route to destination. Choose a point in open water.':'Ingen farbar rutt till destinationen. Välj en punkt på öppet vatten.','Geographic chart updated. Fishing gear preserved; positions on land moved to nearby water.':'Det geografiska sjökortet är uppdaterat. Redskapen är bevarade; positioner på land har flyttats till närliggande vatten.',
+ 'BERING SEA':'BERINGS HAV','GULF OF ALASKA':'ALASKAGOLFEN','Gulf of Alaska':'Alaskagolfen','FULL CHART':'HELA SJÖKORTET','NORTH PACIFIC':'NORRA STILLA HAVET','ISLANDS':'ÖAR','Chart area':'Kartområde','Preview of':'Förhandsvisning av','Preview unavailable':'Förhandsvisning saknas','No navigable route to destination. Choose a point in open water.':'Ingen farbar rutt till destinationen. Välj en punkt på öppet vatten.','Geographic chart updated. Fishing gear preserved; positions on land moved to nearby water.':'Det geografiska sjökortet är uppdaterat. Redskapen är bevarade; positioner på land har flyttats till närliggande vatten.',
 
  'All amounts are shown in US dollars.':'Alla belopp visas i amerikanska dollar.',
  'Moored alongside':'Förtöjd vid kaj',

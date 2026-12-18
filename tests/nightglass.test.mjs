@@ -1,16 +1,16 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {boatById} from '../catalog.mjs?v=0.18.131';
-import {createGame,handlePot,releasePoint,step} from '../simulation.mjs?v=0.18.131';
-import {deckWorkPose,nightglassLiftY} from '../deck-work.mjs?v=0.18.131';
-import {cargoHatchAperture,cargoHatchLocal} from '../cargo-hatch.mjs?v=0.18.131';
-import {vesselStats} from '../career.mjs?v=0.18.131';
-import {NIGHTGLASS_LIFT,NIGHTGLASS_WORK,fishingHullProfile} from '../vessel-profile.mjs?v=0.18.131';
-import {seasonJSON,restoreSeason} from '../saves.mjs?v=0.18.131';
-import {buildVessel,buildDeckEquipment} from '../geometry.mjs?v=0.18.131';
-import {canStand,crewCabin,routeOnDeck} from '../deck-layout.mjs?v=0.18.131';
-import {crewStations} from '../crew-stations.mjs?v=0.18.131';
-import {rackPositions} from '../vessel-style.mjs?v=0.18.131';
+import {boatById} from '../catalog.mjs?v=0.18.132';
+import {createGame,handlePot,releasePoint,step} from '../simulation.mjs?v=0.18.132';
+import {deckWorkPose,nightglassLiftY} from '../deck-work.mjs?v=0.18.132';
+import {cargoHatchAperture,cargoHatchLocal} from '../cargo-hatch.mjs?v=0.18.132';
+import {vesselStats} from '../career.mjs?v=0.18.132';
+import {NIGHTGLASS_LIFT,NIGHTGLASS_WORK,fishingHullProfile} from '../vessel-profile.mjs?v=0.18.132';
+import {seasonJSON,restoreSeason} from '../saves.mjs?v=0.18.132';
+import {buildVessel,buildDeckEquipment} from '../geometry.mjs?v=0.18.132';
+import {canStand,crewCabin,routeOnDeck} from '../deck-layout.mjs?v=0.18.132';
+import {crewStations} from '../crew-stations.mjs?v=0.18.132';
+import {rackPositions} from '../vessel-style.mjs?v=0.18.132';
 
 const design=boatById('boat-25-1'),lift=NIGHTGLASS_LIFT;
 const actual=()=>Object.assign(createGame(),{x:4300,y:-5500,heading:0,paused:false,hour:50,deck:8,

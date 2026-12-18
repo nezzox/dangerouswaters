@@ -1,5 +1,5 @@
-import {boatPreview} from './boat-preview.mjs?v=0.18.131';
-import {buildHerald} from './herald.mjs?v=0.18.131';
+import {boatPreview} from './boat-preview.mjs?v=0.18.132';
+import {buildHerald} from './herald.mjs?v=0.18.132';
 
 function element(tag,text='',cls=''){
  const el=document.createElement(tag);

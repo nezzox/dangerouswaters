@@ -11,12 +11,12 @@ class Preview(SimpleHTTPRequestHandler):
             html = (ROOT / "index.html").read_text()
             html = html.replace("<body>", '<body data-sandbox="true">', 1)
             assert 'data-sandbox="true"' in html
-            html = html.replace('src="game.mjs?v=0.18.131"', 'src="/opg-preview-game.mjs"')
+            html = html.replace('src="game.mjs?v=0.18.132"', 'src="/opg-preview-game.mjs"')
             return self.send_data(html, "text/html; charset=utf-8")
         if pathname == "/opg-preview-game.mjs":
             return self.send_data((ROOT / "game.mjs").read_text()+'''
-import {tickOpg as reviewTick} from './opg-encounter.mjs?v=0.18.131';
-import {clearWater as reviewWater} from './world.mjs?v=0.18.131';
+import {tickOpg as reviewTick} from './opg-encounter.mjs?v=0.18.132';
+import {clearWater as reviewWater} from './world.mjs?v=0.18.132';
 $('start').textContent='TEST THE OPG ENCOUNTER →';
 $('start').onclick=()=>{
  const spots=[[-17000,16000],[-15000,12000],[40000,50000],[-40000,-50000]];

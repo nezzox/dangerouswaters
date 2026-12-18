@@ -262,7 +262,7 @@ class Room:
         e=self.opg
         if self.expire_opg(now) or not e or e["id"]!=uid or now-e["last"]<.20:
             return False
-        if (not point(data,3) or abs(data[0])>1_000_000 or abs(data[1])>1_000_000
+        if (not point(data,3) or abs(data[0])>4_000_000 or abs(data[1])>4_000_000
                 or abs(data[2])>2*math.pi):
             return False
         m=self.ready(uid)

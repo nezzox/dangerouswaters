@@ -1,39 +1,47 @@
-import {boatById} from './catalog.mjs?v=0.18.131';
-import {isLand,DUTCH_QUAY} from './world.mjs?v=0.18.131';
-import {planSeaRoute} from './navigation.mjs?v=0.18.131';
+import {boatById} from './catalog.mjs?v=0.18.132';
+import {isLand,DUTCH_QUAY,SERVICE_ONLY_QUAYS} from './world.mjs?v=0.18.132';
+import {planSeaRoute} from './navigation.mjs?v=0.18.132';
 // Shared frame on the new geographic quay. Positive inland points onto its apron.
 export const QUAY=DUTCH_QUAY;
 export function quayPoint(along=0,inland=0,quay=QUAY){return{x:quay.x+quay.tx*along-quay.ty*inland,y:quay.y+quay.ty*along+quay.tx*inland};}
 const berthOffsets=[0,68,-68,-136,-204,-272];
-const quayBerths=quay=>berthOffsets.map(along=>({...quayPoint(along,quay===QUAY&&along===68?-17:-12,quay),heading:quay.heading}));
+const slotsAt=quay=>quay.berthOffsets||berthOffsets;
+const slotInset=(quay,offset)=>quay===QUAY&&offset===68?17:quay.inset||12;
+const quayBerths=quay=>slotsAt(quay).map(along=>({...quayPoint(along,-slotInset(quay,along),quay),heading:quay.heading}));
 export const BERTHS=quayBerths(QUAY);
 export const BERTH=BERTHS[0];
 export const PORT_QUAYS=[QUAY];
-export const berthsAt=quay=>quay===QUAY?BERTHS:[];
+const serviceBerths=new Map(SERVICE_ONLY_QUAYS.map(q=>[q.id,quayBerths(q)]));
+export const berthsAt=quay=>quay===QUAY?BERTHS:serviceBerths.get(quay?.id)||[];
 const bowDock=boat=>boat.bowDock===true;
 const hullAt=s=>boatById(s.career?.boat??s.boat);
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const across=(p,q)=>(p.x-q.x)*q.ty-(p.y-q.y)*q.tx;
 const along=(p,q)=>(p.x-q.x)*q.tx+(p.y-q.y)*q.ty;
+// Keep landing/fleet/home/rescue at Dutch. Only player service-berthing uses the second area.
 export function nearestQuay(){return QUAY;}
+export const nearestServiceQuay=s=>SERVICE_ONLY_QUAYS.reduce((nearest,q)=>distance(s,q)<distance(s,nearest)?q:nearest,QUAY);
+export const serviceOnlyQuayAt=s=>s?SERVICE_ONLY_QUAYS.find(q=>distance(s,q)<=q.range):undefined;
+export const serviceApproach=quay=>quayPoint(0,-95,quay);
+export const isDockingJob=job=>job?.kind==='unload'||job?.kind==='serviceDock';
 
 function berthPose(boat,quay,index){
- const slot=berthsAt(quay)[index];
+ const slot=berthsAt(quay)[index],offset=slotsAt(quay)[index];
  if(!bowDock(boat)){
   if(!boat.offshore)return slot;
-  const inland=(quay===QUAY&&index===1?-17:-12)-Math.max(0,boat.beam*.55-7.5);
-  return {...quayPoint(berthOffsets[index],inland,quay),heading:quay.heading};
+  const inland=-slotInset(quay,offset)-Math.max(0,boat.beam*.55-7.5);
+  return {...quayPoint(offset,inland,quay),heading:quay.heading};
  }
  // Keep the entire conservative hull just outside the original slot's working edge.
  const bowClearance=(quay===QUAY&&index===1?10:4);
- return {...quayPoint(berthOffsets[index],-boat.length*.55-bowClearance,quay),heading:quay.heading+Math.PI/2};
+ return {...quayPoint(offset,-boat.length*.55-bowClearance,quay),heading:quay.heading+Math.PI/2};
 }
 
 function berthSlot(saved,boat){
  if(!saved)return null;
- const quay=nearestQuay(saved);
- if(distance(saved,quay)>350)return null;
+ const quay=nearestServiceQuay(saved);
+ if(distance(saved,quay)>350||quay.maxLength&&boat.length>quay.maxLength)return null;
  const slots=berthsAt(quay);
  const index=slots.findIndex((slot,i)=>distance(saved,slot)<.1||(bowDock(boat)||boat.offshore)&&distance(saved,berthPose(boat,quay,i))<.1);
  return index<0?null:{quay,index};
@@ -57,8 +65,9 @@ export function restoreBerth(saved,boatId){
  return null;
 }
 
-export function chooseBerth(s,boats=[]){
- const quay=nearestQuay(s),boat=hullAt(s),slots=berthsAt(quay),preferred=berthSlot(s.moored,boat);
+export function chooseBerth(s,boats=[],quay=QUAY){
+ const boat=hullAt(s),slots=berthsAt(quay),preferred=berthSlot(s.moored,boat);
+ if(quay.maxLength&&boat.length>quay.maxLength)return null;
  const order=slots.map((_,i)=>i);
  if(preferred?.quay===quay)order.unshift(...order.splice(preferred.index,1));
  const occupied=boats.map(o=>({o,hull:hullAt(o),claim:canonicalBerth(o.berth||o.moored||o.dockApproach?.berth,o.boat)}));
@@ -87,15 +96,15 @@ function clearDockLeg(s,from,to){
 
 export function buildDockRoute(s,berth){
  const boat=hullAt(s),bow=bowDock(boat);
- const quay=nearestQuay(berth||(bow?s:BERTH));
- if(!berth)berth=bow||boat.offshore?berthPose(boat,quay,0):BERTH;
+ const quay=nearestServiceQuay(berth||(bow?s:BERTH));
+ if(!berth)berth=berthPose(boat,quay,0);
  else if(bow||boat.offshore)berth=restoreBerth(berth,boat.id)||berth;
  const legs=[];let at={x:s.x,y:s.y,heading:s.heading},safe=true;
  const add=(x,y,h,label)=>{
   const d=Math.hypot(x-at.x,y-at.y),turn=angle(h-at.heading);
   if(d<.01&&Math.abs(turn)<.01)return;
   const to={x,y,heading:at.heading+turn},duration=Math.max(1.5*d/1.7,Math.abs(turn)/.23,1)/DOCK_PACE;
-  if((bow||boat.offshore)&&safe&&!clearDockLeg(s,at,to))safe=false;
+  if((quay.serviceOnly||bow||boat.offshore)&&safe&&!clearDockLeg(s,at,to))safe=false;
   legs.push({from:{...at},to,duration,label});at=to;
  };
  const opening=bow?'Lining up bow-first':'Aligning alongside the quay',
@@ -123,14 +132,14 @@ export function dockingStage(route,elapsed){let time=elapsed;for(const leg of ro
 
 // Pilot/thruster assist: move broadside offshore before allowing a turn.
 export function castOffPosition(s){
- const quay=nearestQuay(s);
+ const quay=nearestServiceQuay(s);
  const boat=hullAt(s),offshore=across(s,quay);
  if(!berthSlot(s,boat)&&(Math.min(...berthsAt(quay).map(b=>distance(s,b)))>120||offshore>Math.max(25,boat.length*.7)))return null;
  for(let d=12;d<=140;d+=2){const at={...s,x:s.x+quay.ty*d,y:s.y-quay.tx*d};let clear=true;
   for(let a=0;a<Math.PI*2;a+=Math.PI/24)if(vesselIntersectsHarbor({...at,heading:a})){clear=false;break;}
   if(clear){
    const target={x:at.x,y:at.y,heading:Math.atan2(-quay.tx,quay.ty)};
-   if(!bowDock(boat)&&!boat.offshore||clearDockLeg(s,s,{...target,heading:s.heading})&&clearDockLeg(s,{...target,heading:s.heading},target))return target;
+   if(!quay.serviceOnly&&!bowDock(boat)&&!boat.offshore||clearDockLeg(s,s,{...target,heading:s.heading})&&clearDockLeg(s,{...target,heading:s.heading},target))return target;
   }
  }
  return null;

@@ -1,6 +1,6 @@
-import {hullWidthAt} from './fenders.mjs?v=0.18.131';
-import {deckSign,fishingHullProfile,isSkybridge,SKYBRIDGE_FEED,SKYBRIDGE_BAY,isNightglass,NIGHTGLASS_WORK,workX,isSplitBow} from './vessel-profile.mjs?v=0.18.131';
-import {rackPositions,rackFootprints,rackFootprintKey,potBounds,rackFrames,rackScale,deckHardware} from './vessel-style.mjs?v=0.18.131';
+import {hullWidthAt} from './fenders.mjs?v=0.18.132';
+import {deckSign,fishingHullProfile,isSkybridge,SKYBRIDGE_FEED,SKYBRIDGE_BAY,isNightglass,NIGHTGLASS_WORK,workX,isSplitBow} from './vessel-profile.mjs?v=0.18.132';
+import {rackPositions,rackFootprints,rackFootprintKey,potBounds,rackFrames,rackScale,deckHardware} from './vessel-style.mjs?v=0.18.132';
 export const CREW_RADIUS=.26,CREW_SPACING=.62;
 export const CABIN_DOOR={x:.18,z:1.65};
 export function potPositions(count,design={}){return rackPositions(count,design);}

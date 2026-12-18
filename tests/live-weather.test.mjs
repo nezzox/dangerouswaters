@@ -11,3 +11,28 @@ test('live weather is never trusted from a season save',async()=>{const {restore
 test('malformed browser cache cannot break the weather loop',async()=>{const s=createGame(),c=createLiveWeather({now:()=>now,storage:{getItem:()=>JSON.stringify({x:s.x,y:s.y,data:{fetchedAt:now,weather:[null,{time:t}],marine:[],geo:{lat:54,lon:-166}}})},fetchImpl:async()=>{throw Error('offline');}});await c.update(s);assert.equal(s.realWeather,null);});
 
 test('live weather never changes the game clock or controls day and night',async()=>{const s=createGame();s.hour=16;const c=createLiveWeather({now:()=>now,fetchImpl:async u=>({ok:true,json:async()=>u.includes('marine-api')?sea:air})});await c.update(s);assert.equal(s.hour,16);assert(!Object.hasOwn(conditions(s),'daylight'));});
+
+test('actual vessel coordinates across Gulf ports feed air and sea forecasts and sea data gaps stay estimates',async()=>{
+ const {geoToWorld}=await import('../world.mjs?v=0.18.132');
+ const locations=[[57.19972,-153.30681],[56.8,-151.4],[59.18,-149.43],[60,-147.75],[59,-143.6],[57.3,-137.5]];
+ for(const [lat,lon] of locations){
+  const wanted=[];
+  const ctl=createLiveWeather({now:()=>now,fetchImpl:async url=>{
+   const u=new URL(url);wanted.push(u);
+   return {ok:true,json:async()=>u.hostname.startsWith('marine')?sea:air};
+  }});
+  const boat={...createGame(),...geoToWorld(lon,lat)};
+  await ctl.update(boat);
+  assert.equal(wanted.length,2);
+  assert.ok(wanted.every(u=>Math.abs(Number(u.searchParams.get('latitude'))-lat)<.006&&Math.abs(Number(u.searchParams.get('longitude'))-lon)<.006));
+  assert.equal(boat.weatherStatus,'live');
+  assert.equal(wanted.find(u=>u.hostname.startsWith('marine')).searchParams.get('cell_selection'),'sea');
+ }
+ const {weatherSample}=await import('../live-weather.mjs?v=0.18.132');
+ const d=decodeWeather(air,sea,{lat:59,lon:-143.6},now);
+ const existing=d.marine[0];
+ d.marine=[{...existing,time:now/1000-7200},{...existing,time:now/1000+7200}];
+ assert.equal(weatherSample(d,now).marineEstimated,true);
+ d.marine.splice(1,0,{...existing,time:now/1000});
+ assert.equal(weatherSample(d,now).marineEstimated,false);
+});
