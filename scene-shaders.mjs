@@ -239,7 +239,7 @@ layout(location=4) in vec3 aInstance;uniform float uInstanced;uniform vec3 uRack
 void main(){vec4 local=vec4(aPosition*mix(vec3(1.),uRackScale,uInstanced)+aInstance*uInstanced,1.);vec4 p=uModel*local;vWorld=p.xyz;vNormal=transpose(inverse(mat3(uModel)))*(aNormal/mix(vec3(1.),uRackScale,uInstanced));vColor=aColor;vSurface=aSurface;vLocal=aPosition;vRelative=mat3(uModel)*local.xyz;vShadow=uShadowMVP*local;gl_Position=uMVP*local;}`;
 export const meshFragment=`#version 300 es
 ${common}
-in vec3 vWorld;in vec3 vNormal;in vec3 vColor;in vec2 vSurface;in vec3 vLocal;in vec3 vRelative;in vec4 vShadow;uniform sampler2D uShadow;uniform float uVesselIce;uniform vec2 uSurfaceWinter;out vec4 outColor;
+in vec3 vWorld;in vec3 vNormal;in vec3 vColor;in vec2 vSurface;in vec3 vLocal;in vec3 vRelative;in vec4 vShadow;uniform sampler2D uShadow;uniform float uVesselIce;uniform float uHullCasualty;uniform vec2 uSurfaceWinter;out vec4 outColor;
 const float PI=3.14159265;
 vec3 brdf(vec3 base,vec3 f0,float rough,vec3 n,vec3 v,vec3 l){vec3 h=normalize(l+v);float nv=max(.02,dot(n,v)),nl=max(0.,dot(n,l)),nh=max(0.,dot(n,h)),vh=max(0.,dot(v,h)),a=rough*rough,a2=a*a,d=a2/(PI*pow(nh*nh*(a2-1.)+1.,2.)+.00001),k=pow(rough+1.,2.)/8.,g=nv/(nv*(1.-k)+k)*nl/(nl*(1.-k)+k);vec3 F=f0+(1.-f0)*pow(1.-vh,5.);return ((1.-F)*base/PI+F*d*g/max(.08,4.*nv*nl))*nl;}
 float filteredGrain(vec2 p){float footprint=max(length(dFdx(p)),length(dFdy(p)));return mix(noise(p),.5,smoothstep(.35,1.2,footprint));}
@@ -263,6 +263,17 @@ void main(){if(uReflectionPass>.5&&vWorld.y<.04)discard;
   base*=.69+.56*large+.18*pores-.22*tide;
   base+=vec3(.11,.095,.064)*vein*.22+vec3(.047,.056,.031)*salt;
   rough=mix(.93,.52,tide);height=(pores-.5)*.009+large*.014+vein*.004;
+ }else if(uKind>8.5&&uKind<9.5){
+  vec2 p=vLocal.xz;
+  float drift=fbm(p*.37),crust=filteredGrain(p*9.);
+  float trace=abs(fract(p.x*.31+p.y*.19+2.6*fbm(p*.34)+.5*fbm(p*1.6))-.5);
+  float fracture=(1.-smoothstep(.012,.012+max(.018,fwidth(trace)),trace))*smoothstep(.42,.69,drift);
+  float snow=smoothstep(.35,.68,fbm(p*.55+vec2(4.,15.)));
+  float bands=noise(vec2(uv.x*2.7,uv.y*23.+noise(uv*1.7)*3.));
+  vec3 snowIce=mix(vec3(.71,.86,.92),vec3(.99,1.,1.),snow);
+  base*=mix(vec3(.66,.84,.91)*(.77+bands*.29),snowIce*(.77+.22*drift+.11*crust),localN.y);
+  base=mix(base,base*vec3(.52,.76,.83),fracture*localN.y*.76);
+  rough=mix(.70,.97,localN.y*snow);
  }else if(vSurface.y< -1.5){base=pow(vColor,vec3(2.2))*(.82+.28*noise(vWorld.xz*8.));rough=.98;height=(grain-.5)*.001;
  }else if(uKind>.5&&uKind<1.5){
   float drip=noise(vec2(uv.x*5.8,uv.y*.42))*noise(vec2(uv.x*18.,uv.y*.15)),salt=smoothstep(.53,.8,fbm(uv*vec2(1.8,5.)));
@@ -281,6 +292,27 @@ void main(){if(uReflectionPass>.5&&vWorld.y<.04)discard;
   if(localN.y>.8&&vLocal.y>1.65&&vLocal.y<1.8){float tread=abs(sin((uv.x+uv.y)*35.)*sin((uv.x-uv.y)*35.));seam=max(seam,tread*.12*(1.-smoothstep(.35,1.2,length(fwidth(uv*35.)))));base*=.78+macro*.27;}
   if(localN.y>.72&&vLocal.y>5.7&&vLocal.y<6.12)base*=.74+smoothstep(.27,.71,plating)*.26;
   height=(grain-.5)*.003+rust*.005-seam*.004+chipped*.014;
+  if(abs(uHullCasualty)>.01){
+   // Scored paint, dirty torn enamel, exposed metal and a broken crease in
+   // the outer plating. Local coordinates keep damage attached to the hull.
+   float side=sign(uHullCasualty),severity=abs(uHullCasualty);
+   float outer=smoothstep(.35,.8,localN.z)*smoothstep(.85,1.9,abs(vLocal.z));
+   vec2 local=vec2(vLocal.x+(side*1.35),vLocal.y);
+   float pattern=fbm(local*vec2(2.2,5.1)),width=length(fwidth(local));
+   float raking=local.y-1.61+(local.x-2.)*.034+(pattern-.5)*.21;
+   float scrape=(1.-smoothstep(.12,.38+width*.15,abs(raking)))*
+      (1.-smoothstep(3.1,7.5,abs(local.x-2.)))*smoothstep(.23,.59,pattern);
+   float spall=(1.-smoothstep(.04,.19,abs(raking-.31)))*(1.-smoothstep(1.7,4.9,abs(local.x+3.1)))*pattern;
+   float lowSide=.34+.66*step(0.,vLocal.z*side);
+   float bite=outer*(1.-glass)*(1.-smoothstep(1.76,1.96,vLocal.y))*lowSide*severity;
+   float crease=(1.-smoothstep(.014,.067+width*.08,abs(raking+.079)))*smoothstep(.31,.52,pattern)*scrape;
+   base=mix(base,mix(vec3(.24,.135,.075),vec3(.423,.456,.415),smoothstep(.45,.75,pattern))*(.63+pattern*.55),bite*min(1.,scrape*1.12+spall*.76));
+   base=mix(base,vec3(.020,.022,.021),bite*crease*.92);
+   base+=vec3(.30,.29,.26)*bite*scrape*smoothstep(.64,.83,pattern)*.6;
+   height+=bite*(scrape*.019-crease*.066);
+   rough=mix(rough,.94,bite*scrape);
+  }
+
  }else if(uKind>1.5&&uKind<2.5){
   float plank=hash(floor(uv*vec2(.45,3.)));base*=.7+macro*.3+grain*.12;
   if(n.y>.8&&vLocal.x> -220.&&vLocal.y<2.5){base*=.8+plank*.28;float fibers=noise(uv*vec2(3.,75.));base*=.86+fibers*.18;height=fibers*.008;}

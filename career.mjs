@@ -1,3 +1,4 @@
+import {hullCondition,recordHullCasualty} from './hull-casualty.mjs?v=0.18.137';
 import {POT_LAUNCHER_PRICE,POT_LAUNCHER_SLOTS,normalizePotLauncher,potLauncherActive,readPotLauncher} from './pot-launcher.mjs?v=0.18.136';
 import {dualCraneCompatible,dualCraneInstalled} from './dual-deck-crane.mjs?v=0.18.136';
 import {isIronline} from './crane-style.mjs?v=0.18.132';
@@ -23,10 +24,10 @@ export function ensureCareer(s){
   hull:clamp(b.hull,0,100),ice:iceLevel(b.ice),capacity:clamp(b.capacity,900,1e6),
   lostPots:clamp(Math.floor(finite(b.lostPots)),0,200),
  })):[];
- for(const b of c.storedBoats)normalizePotLauncher(b,boatById(b.boat));
+ for(const b of c.storedBoats){normalizePotLauncher(b,boatById(b.boat));recordHullCasualty(b);}
  c.skills=ranks(c.skills,SKILL_SYSTEMS);c.vesselSkills=ranks(c.vesselSkills,SKILL_SYSTEMS);c.parts=ranks(c.parts,PART_SYSTEMS);c.boat=boatById(c.boat).id;c.debt=clamp(finite(c.debt),0,1e9);c.borrowed=clamp(finite(c.borrowed),0,1e9);c.repaid=clamp(finite(c.repaid),0,1e9);c.autoDeploy=!!c.autoDeploy&&!!skillRank(c,'autoDeploy');c.autoHaul=!!c.autoHaul&&!!skillRank(c,'autoHaul');c.intelligentAutoSet=!!c.intelligentAutoSet&&!!skillRank(c,'intelligentAutoSet')&&!!skillRank(c,'autoDeploy');if(c.intelligentAutoSet)c.autoDeploy=false;c.potSpacing=[80,160,220].includes(c.potSpacing)?c.potSpacing:80;c.fishing=c.fishing==='salmon'&&boatById(c.boat).salmon?'salmon':'crab';c.seed=(finite(c.seed,7319281)>>>0)||7319281;c.nextIncident=Math.max(0,finite(c.nextIncident,360));if(c.incidentScheduleVersion!==INCIDENT_SCHEDULE_VERSION){c.nextIncident=c.incidentScheduleVersion===2?c.nextIncident/2:Math.max(270,c.nextIncident)*INCIDENT_INTERVAL_SCALE;c.incidentScheduleVersion=INCIDENT_SCHEDULE_VERSION;}c.fleet=Array.isArray(c.fleet)?c.fleet.filter(b=>b&&typeof b.id==='string'&&['x','y','fuel','hull'].every(k=>Number.isFinite(b[k]))).slice(0,100):[];c.nextFleet=Math.max(1,Math.floor(finite(c.nextFleet,1)));c.fleet=c.fleet.map((b,i)=>{const hull=boatById(b.boat);return {...b,boat:hull.id,name:hull.name,parts:ranks(b.parts,PART_SYSTEMS),skills:ranks(b.skills,SKILL_SYSTEMS),engine:clamp(finite(b.engine),0,3),hold:clamp(finite(b.hold),0,3),gear:clamp(finite(b.gear),0,3),capacity:clamp(finite(b.capacity,hull.capacity),900,1000000),fishing:b.fishing==='salmon'&&hull.salmon?'salmon':'crab',heading:finite(b.heading),fuel:clamp(b.fuel,0,Math.max(10000,hull.tank+750)),hull:clamp(b.hull,0,100),phase:['outbound','deploy','soak','haul','net','netHaul','return','landing','service'].includes(b.phase)?b.phase:'service',timer:Math.max(0,finite(b.timer)),waypoint:clamp(Math.floor(finite(b.waypoint)),0,b.phase==='outbound'?1:2),pots:Array.isArray(b.pots)?b.pots.filter(p=>p&&['id','x','y','setAt'].every(k=>Number.isFinite(p[k]))).slice(0,200):[],cargo:Math.max(0,finite(b.cargo)),salmon:Math.max(0,finite(b.salmon)),expenses:Math.max(0,finite(b.expenses)),earnings:finite(b.earnings),trips:Math.max(0,finite(b.trips)),color:['#70c9df','#cda0ed','#ea859d','#91c97a'][i%4],autoService:!!b.autoService,salePending:!!b.salePending,upgradeRequest:PARTS.some(p=>p.id===b.upgradeRequest?.itemId&&p.rank===((b.parts?.[p.key]||0)+1))?{itemId:b.upgradeRequest.itemId,status:b.upgradeRequest.status==='approved'?'approved':'pending'}:null,nextUpgradeTrip:Math.max(0,finite(b.nextUpgradeTrip,3)),request:b.request&&['cost','fuel','repair','bait'].every(k=>Number.isFinite(b.request[k])&&b.request[k]>=0)?{...b.request,status:b.request.status==='declined'?'declined':'pending'}:null};});if(!['ready','pending','claimed','legacy'].includes(c.firstBoatReward))c.firstBoatReward=c.boat==='nordvind'&&!c.fleet.length&&c.nextFleet===1?'ready':'legacy';restoreCaptainMarket(c);
- for(const boat of c.fleet){normalizePotLauncher(boat,boatById(boat.boat));boat.captain=normalizeCaptain(boat.captain,boat.id);boat.pausedByCompany=!!boat.pausedByCompany;if(!boat.captain){boat.skills={};boat.request=null;boat.autoService=false;}}
- s.career=c;normalizePotLauncher(s,boatById(c.boat));s.salmon=clamp(finite(s.salmon),0,1e6);s.nets=Array.isArray(s.nets)?s.nets.filter(n=>n&&['id','x','y','setAt'].every(k=>Number.isFinite(n[k]))).slice(0,1):[];return ensureRareState(s);
+ for(const boat of c.fleet){recordHullCasualty(boat);normalizePotLauncher(boat,boatById(boat.boat));boat.captain=normalizeCaptain(boat.captain,boat.id);boat.pausedByCompany=!!boat.pausedByCompany;if(!boat.captain){boat.skills={};boat.request=null;boat.autoService=false;}}
+ s.career=c;recordHullCasualty(s);normalizePotLauncher(s,boatById(c.boat));s.salmon=clamp(finite(s.salmon),0,1e6);s.nets=Array.isArray(s.nets)?s.nets.filter(n=>n&&['id','x','y','setAt'].every(k=>Number.isFinite(n[k]))).slice(0,1):[];return ensureRareState(s);
 }
 export function vesselStats(s){
  const c=s.career||{},b=boatById(c.boat),p=c.parts||{},crew=b.crew+(p.quarters||0),v=key=>skillRank(c,key),part=key=>(p[key]||0);
@@ -62,7 +63,7 @@ export function tradeValue(s){
 }
 function vesselSnapshot(s){
  return {boat:s.career.boat,parts:{...s.career.parts},engine:s.engine,hold:s.hold,gear:s.gear,
-  capacity:s.capacity,deck:s.deck,potLauncher:readPotLauncher(s.potLauncher),dualDeckCrane:s.dualDeckCrane===true,nextDeploySide:s.nextDeploySide,volkovDeck:volkovPotsOnDeck(s),fuel:s.fuel,hull:s.hull,ice:iceLevel(s.ice),lostPots:s.lostPots||0,systemDamage:s.systemDamage,fishing:s.career.fishing};
+  capacity:s.capacity,deck:s.deck,potLauncher:readPotLauncher(s.potLauncher),dualDeckCrane:s.dualDeckCrane===true,nextDeploySide:s.nextDeploySide,volkovDeck:volkovPotsOnDeck(s),fuel:s.fuel,hull:s.hull,hullCasualty:hullCondition(s)||undefined,ice:iceLevel(s.ice),lostPots:s.lostPots||0,systemDamage:s.systemDamage,fishing:s.career.fishing};
 }
 function emptyVessel(s){
  return !s.cargo&&!s.salmon&&!rareCount(s)&&!s.pots.length&&!s.nets.length;
@@ -72,7 +73,7 @@ function activateVessel(s,vessel,berth){
  const harbor=nearestQuay(s);
  const position=berth||{...quayPoint(0,-110,harbor),heading:harbor.heading};
  const {boat,parts={},skills={},engine=0,hold=0,gear=0,capacity,deck,nextDeploySide=1,fuel,hull,ice,lostPots=0,systemDamage={}}=vessel;
- Object.assign(s,position,{engine,hold,gear,capacity,deck,potLauncher:readPotLauncher(vessel.potLauncher),secondaryDeckJob:null,dualDeckCrane:vessel.dualDeckCrane===true&&dualCraneCompatible(boatById(boat)),nextDeploySide,volkovDeck:volkovPotsOnDeck(vessel),fuel,hull,ice:iceLevel(ice),lostPots,systemDamage,buoyStormExposure:0,crabAges:[],crabTankHours:0,
+ Object.assign(s,position,{engine,hold,gear,capacity,deck,potLauncher:readPotLauncher(vessel.potLauncher),secondaryDeckJob:null,dualDeckCrane:vessel.dualDeckCrane===true&&dualCraneCompatible(boatById(boat)),nextDeploySide,volkovDeck:volkovPotsOnDeck(vessel),fuel,hull,hullCasualty:hullCondition(vessel)||undefined,ice:iceLevel(ice),lostPots,systemDamage,buoyStormExposure:0,crabAges:[],crabTankHours:0,
   speed:0,desiredKnots:0,throttle:0,rudder:0,autopilot:null,skipperMission:null,
   intelligentSetRunout:0,moored:berth?{...berth}:null});
  const personal=s.career.vesselSkills;

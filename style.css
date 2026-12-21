@@ -104,6 +104,7 @@
 #leaderboard-sort{font:var(--type-8-11,0.6875rem) monospace;padding:4px}
 #watch-temperature{white-space:nowrap;color:#c7d6d4}
 #watch-temperature[data-freezing="true"],.weather-ice{color:#a9d9ee}
+#drift-ice{color:#f4cd8d}
 .weather-ice{font:var(--type-8-11,0.6875rem)/1.5 monospace;margin:2px 0}
 
 

@@ -1,6 +1,6 @@
 import {ST_PAUL_QUAY,OLD_HARBOR_QUAY,clearWater,geoToWorld,inWorld} from './world.mjs?v=0.18.132';
 import {QUAY,restoreBerth,serviceApproach} from './harbor.mjs?v=0.18.132';
-import {vesselStats} from './career.mjs?v=0.18.136';
+import {vesselStats} from './career.mjs?v=0.18.137';
 import {SONAR_GRADES} from './sonar-bands.mjs?v=0.18.132';
 import {travelBoost} from './speed-curve.mjs?v=0.18.132';
 import {fuelBurnRate} from './fuel-economy.mjs?v=0.18.132';

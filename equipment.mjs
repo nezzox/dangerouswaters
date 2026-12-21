@@ -1,6 +1,6 @@
 import {DUAL_CRANE_PRICE,dualCraneInstalled,dualCranePurchaseBlock} from './dual-deck-crane.mjs?v=0.18.136';
 import {POT_LAUNCHER_PRICE,POT_LAUNCHER_SLOTS,potLauncherActive,potLauncherCompatible,changePotLauncherFit,potLauncherStored} from './pot-launcher.mjs?v=0.18.136';
-import {shopReady,vesselStats} from './career.mjs?v=0.18.136';
+import {shopReady,vesselStats} from './career.mjs?v=0.18.137';
 
 const buoys=[
  ['Harbor Stripe','Hamnrand','spar','#e38d37','#f8e9ba','amber','double'],

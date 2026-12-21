@@ -1,9 +1,9 @@
-import {voyageAnimationSpeed} from './harbor-voyages.mjs?v=0.18.136';
+import {voyageAnimationSpeed} from './harbor-voyages.mjs?v=0.18.137';
 import {tickOpg,opgNeedsStep} from './opg-encounter.mjs?v=0.18.132';
-import {vesselStats} from './career.mjs?v=0.18.136';
+import {vesselStats} from './career.mjs?v=0.18.137';
 import {recordSounderTransit} from './fishing-log.mjs?v=0.18.132';
-import {autologCrabContact,sonarRadius} from './sonar-signal.mjs?v=0.18.136';
-import {nearPort,step} from './simulation.mjs?v=0.18.136';
+import {autologCrabContact,sonarRadius} from './sonar-signal.mjs?v=0.18.137';
+import {nearPort,step} from './simulation.mjs?v=0.18.137';
 import {replacementSpeed} from './man-overboard.mjs?v=0.18.135';
 import {stepWake} from './wake.mjs?v=0.18.132';
 // One scaled clock for movement, fishing, weather, wake and visual animation.

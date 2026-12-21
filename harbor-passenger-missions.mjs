@@ -1,4 +1,4 @@
-import {vesselStats} from './career.mjs?v=0.18.136';
+import {vesselStats} from './career.mjs?v=0.18.137';
 import {crabGroundAt} from './fishing-grounds.mjs?v=0.18.132';
 import {BERTH} from './harbor.mjs?v=0.18.132';
 import {overboardRisk} from './man-overboard.mjs?v=0.18.135';

@@ -1,5 +1,5 @@
-import {buildHerald} from './herald.mjs?v=0.18.136';
-import {getLanguage} from './i18n.mjs?v=0.18.136';
+import {buildHerald} from './herald.mjs?v=0.18.137';
+import {getLanguage} from './i18n.mjs?v=0.18.137';
 
 export const HERALD_DISPLAY_MS=30_000;
 
