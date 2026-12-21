@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Dangerous Waters · Stacked Dual Deck Crane render check</title>
+<style>body{margin:0;background:#0a1a22;color:#e2eceb;font:14px system-ui}canvas{display:block;width:100%;height:auto}.deck{position:fixed;right:9px;bottom:9px;width:320px;border:1px solid #879997}output{position:fixed;top:10px;left:10px;background:#102630eb;padding:6px 10px}</style>
+<canvas id="scene"></canvas><canvas id="deck" class="deck" width="320" height="180"></canvas><output id="ready">Starting…</output>
+<script type="module">
+import {createScene} from '../scene.mjs';
+import {createGame,startDualCraneSet} from '../simulation.mjs';
+import {vesselStats} from '../career.mjs';
+
+const q=new URLSearchParams(location.search),canvas=document.querySelector('#scene'),deck=document.querySelector('#deck');
+const state=createGame(),kind=q.get('mode')||'parallel',side=q.get('side')==='-1'?-1:1;
+state.career.boat=q.get('boat')||'boat-3-1';
+const b=vesselStats(state);
+Object.assign(state,{x:-32000,y:-44000,hour:15,heading:0,paused:false,speed:0,deck:Math.min(b.potCapacity-2,12),dualDeckCrane:kind!=='stock'});
+const weather={waves:.8,wind:10,windDirection:255,wavePeriod:7,front:.08,fog:.015,rain:0,temperature:5,snow:0};
+state.weatherOverride='calm';
+const support=state.dualDeckCrane&&vesselStats(state).dualDeckCrane;
+if(!support&&kind!=='stock')throw Error('Use an eligible hull and the integrated equipment build');
+if(kind==='parallel'||kind==='released'){
+ state.pots=[{id:1,x:state.x,y:state.y+34*side,setAt:7}];
+ state.deckJob={kind:'haul',layout:b.hauler,side,elapsed:0,duration:28,catchKg:32,x:state.pots[0].x,y:state.pots[0].y,potId:1};
+ if(!startDualCraneSet(state))throw Error(state.message);
+ state.deckJob.elapsed=28*.13;
+ state.secondaryDeckJob.elapsed=state.secondaryDeckJob.duration*.63;
+ if(kind==='released'){
+  state.secondaryDeckJob.elapsed=state.secondaryDeckJob.duration*.94;
+  state.secondaryDeckJob.released={x:state.x-3,y:state.y-8*side,at:state.hour};
+ }
+}else if(kind==='set'||kind==='stock'){
+ state.deckJob={kind:'deploy',layout:b.hauler,side,elapsed:3.2,duration:7,x:state.x,y:state.y};
+}
+const scene=createScene(canvas,{preview:true,reviewCamera:s=>{
+ return {eye:[s.x-16,16,s.y+19*side],target:[s.x-2,4.0,s.y]};
+}});
+if(!scene)throw Error('WebGL2 unavailable');
+scene.setZoom(.34);
+const gl=canvas.getContext('webgl2');
+let frames=0;
+function frame(){
+ frames++;
+ scene.presentDeckMonitor();
+ scene.draw(state,weather,0,1200,800,1,null,null,frames%3===0?deck:null);
+ window.dualCraneRenderTest={kind,gl:gl.getError(),rig:scene.dualCraneDiagnostics,frames};
+ if(frames>5){const box=document.querySelector('#ready'); box.dataset.ready='true';box.textContent=b.name+' · '+kind;}
+ if(frames<8)requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>

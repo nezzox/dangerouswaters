@@ -1,29 +1,31 @@
-import {readVoyage,normalizeVoyageHistory,readVoyageRelics} from './harbor-voyages.mjs?v=0.18.135';
+import {potLauncherActive,potLauncherSide} from './pot-launcher.mjs?v=0.18.136';
+import {dualCraneCompatible} from './dual-deck-crane.mjs?v=0.18.136';
+import {readVoyage,normalizeVoyageHistory,readVoyageRelics} from './harbor-voyages.mjs?v=0.18.136';
 import {readCrawler} from './crawler-pots.mjs?v=0.18.134';
 import {readRepellentIntervals,readRivalRepellent} from './repellent.mjs?v=0.18.134';
-import {readEquipment,normalizePotEquipment,potProfile} from './equipment.mjs?v=0.18.134';
+import {readEquipment,normalizePotEquipment,potProfile} from './equipment.mjs?v=0.18.136';
 import {readLongwakePot,readLongwakeWork} from './longwake.mjs?v=0.18.132';
 import {isLongwake} from './vessel-profile.mjs?v=0.18.132';
-import {readSeaFinds} from './sea-finds.mjs?v=0.18.132';
-import {volkovPotsOnDeck,returnDeckPot} from './volkov-pots.mjs?v=0.18.132';
-import {readSoloRival} from './rival.mjs?v=0.18.132';
+import {readSeaFinds} from './sea-finds.mjs?v=0.18.136';
+import {volkovPotsOnDeck,returnDeckPot} from './volkov-pots.mjs?v=0.18.136';
+import {readSoloRival} from './rival.mjs?v=0.18.136';
 import {readContract,readSpeciesCargo} from './harbor-contracts.mjs?v=0.18.132';
 import {STORM_SYSTEMS,normalizeSystemDamage,systemStage} from './storm-systems.mjs?v=0.18.132';
 import {normalizeCrabCondition} from './crab-condition.mjs?v=0.18.132';
 import {normalizePotDrift} from './storm-buoys.mjs?v=0.18.132';
 import {readSounderPlan} from './fleet-sounder.mjs?v=0.18.132';
 import {retiredDroneRefund,clearRetiredDrone,restoreFishingLog} from './fishing-log.mjs?v=0.18.132';
-import {DEICE_SECONDS,iceLevel} from './vessel-ice.mjs?v=0.18.132';
-import {normalizePotNumbers} from './pot-numbers.mjs?v=0.18.132';
+import {DEICE_SECONDS,iceLevel} from './vessel-ice.mjs?v=0.18.136';
+import {normalizePotNumbers} from './pot-numbers.mjs?v=0.18.136';
 import {boatById} from './catalog.mjs?v=0.18.132';
 import {BERTH,restoreBerth,vesselIntersectsHarbor,chooseBerth,quayPoint,serviceOnlyQuayAt,buildDockRoute,dockRouteDuration} from './harbor.mjs?v=0.18.132';
 import {migrateWorld,MATTHEW_QUAY,clearWater} from './world.mjs?v=0.18.132';
-import {createGame,normalizeCruiseKnots} from './simulation.mjs?v=0.18.135';
-import {ensureCareer,vesselStats,installedVesselValue} from './career.mjs?v=0.18.132';
-import {normalizeFleetOrders} from './fleet-orders.mjs?v=0.18.132';
-import {INCIDENTS} from './incidents.mjs?v=0.18.132';
+import {createGame,normalizeCruiseKnots,restoreDualCraneSet} from './simulation.mjs?v=0.18.136';
+import {ensureCareer,vesselStats,installedVesselValue} from './career.mjs?v=0.18.136';
+import {normalizeFleetOrders} from './fleet-orders.mjs?v=0.18.136';
+import {INCIDENTS} from './incidents.mjs?v=0.18.136';
 const numbers=(obj,keys)=>keys.every(k=>Number.isFinite(obj?.[k]));
-export function validJob(j){if(!j||!['deploy','haul','unload','serviceDock','undock','netSet','netHaul','deice','damageRepair'].includes(j.kind)||!numbers(j,['elapsed','duration','x','y'])||j.elapsed<0||j.duration<=0||j.elapsed>=j.duration)return null;if(j.kind==='unload'&&(!numbers(j,['startHeading','cargoKg','approach'])||j.approach<=0||j.approach>=j.duration))return null;if(j.kind==='haul'&&!numbers(j,['potId','catchKg']))return null;if(j.kind==='netHaul'&&!numbers(j,['netId','catchKg']))return null;if(j.kind==='undock'&&(!numbers(j,['startHeading','targetX','targetY','targetHeading'])||Math.hypot(j.targetX-j.x,j.targetY-j.y)>141||j.duration>300))return null;if(j.kind==='deice'&&(!Number.isFinite(j.initialIce)||j.initialIce<=0||j.initialIce>1||j.duration!==DEICE_SECONDS))return null;if(j.kind==='damageRepair'&&(!Object.hasOwn(STORM_SYSTEMS,j.component)||j.duration!==STORM_SYSTEMS[j.component].repair))return null;const job={...j};if(job.kind!=='deploy'||job.volkov!==true)delete job.volkov;if(job.kind==='deploy')normalizePotEquipment(job);else {delete job.potModel;delete job.fillSensor;delete job.buoyStyle;}const line=readLongwakePot(job.longwake);if(job.kind==='deploy'&&line)job.longwake=line;else delete job.longwake;if(job.kind==='undock')delete job.route;if(['cargoKg','salmonKg','catchKg'].some(k=>job[k]!==undefined&&(!Number.isFinite(job[k])||job[k]<0)))return null;if(job.released&&!numbers(job.released,['x','y','at']))delete job.released;if(job.surveyTarget&&!numbers(job.surveyTarget,['x','y']))delete job.surveyTarget;if(job.kind==='unload'){delete job.route;if(!Number.isFinite(job.unloadSeconds))delete job.unloadSeconds;}return job;}
+export function validJob(j){if(!j||!['deploy','haul','unload','serviceDock','undock','netSet','netHaul','deice','damageRepair'].includes(j.kind)||!numbers(j,['elapsed','duration','x','y'])||j.elapsed<0||j.duration<=0||j.elapsed>=j.duration)return null;if(j.kind==='unload'&&(!numbers(j,['startHeading','cargoKg','approach'])||j.approach<=0||j.approach>=j.duration))return null;if(j.kind==='haul'&&!numbers(j,['potId','catchKg']))return null;if(j.kind==='netHaul'&&!numbers(j,['netId','catchKg']))return null;if(j.kind==='undock'&&(!numbers(j,['startHeading','targetX','targetY','targetHeading'])||Math.hypot(j.targetX-j.x,j.targetY-j.y)>141||j.duration>300))return null;if(j.kind==='deice'&&(!Number.isFinite(j.initialIce)||j.initialIce<=0||j.initialIce>1||j.duration!==DEICE_SECONDS))return null;if(j.kind==='damageRepair'&&(!Object.hasOwn(STORM_SYSTEMS,j.component)||j.duration!==STORM_SYSTEMS[j.component].repair))return null;const job={...j};if(job.kind!=='deploy'||job.launcher!==true||job.longwake)delete job.launcher;if(job.kind!=='deploy'||job.volkov!==true)delete job.volkov;if(job.kind==='deploy')normalizePotEquipment(job);else {delete job.potModel;delete job.fillSensor;delete job.buoyStyle;}const line=readLongwakePot(job.longwake);if(job.kind==='deploy'&&line)job.longwake=line;else delete job.longwake;if(job.kind==='undock')delete job.route;if(['cargoKg','salmonKg','catchKg'].some(k=>job[k]!==undefined&&(!Number.isFinite(job[k])||job[k]<0)))return null;if(job.released&&!numbers(job.released,['x','y','at']))delete job.released;if(job.surveyTarget&&!numbers(job.surveyTarget,['x','y']))delete job.surveyTarget;if(job.kind==='unload'){delete job.route;if(!Number.isFinite(job.unloadSeconds))delete job.unloadSeconds;}return job;}
 const formerMatthew=p=>numbers(p,['x','y'])&&Math.hypot(p.x-MATTHEW_QUAY.x,p.y-MATTHEW_QUAY.y)<500;
 function freeHarborHull(v){
  if(!vesselIntersectsHarbor(v))return;
@@ -97,6 +99,7 @@ export function restoreSeason(raw){if(!raw||raw.version!==1||!numbers(raw,['x','
  for(const b of [s,...s.career.fleet,...s.career.storedBoats]){
   b.systemDamage=normalizeSystemDamage(b.systemDamage);normalizeCrabCondition(b,s.hour);
   b.buoyStormExposure=Number.isFinite(b.buoyStormExposure)?Math.max(0,Math.min(125,b.buoyStormExposure)):0;
+  b.dualDeckCrane=b.dualDeckCrane===true&&dualCraneCompatible(boatById(b.career?.boat??b.boat));
   b.volkovDeck=volkovPotsOnDeck(b);
   for(const p of b.pots||[]){const tag=readLongwakePot(p.longwake);if(tag)p.longwake=tag;else delete p.longwake;normalizePotDrift(p);if(p.volkov!==true)delete p.volkov;}
   const repair=b.fieldRepair;
@@ -110,6 +113,11 @@ export function restoreSeason(raw){if(!raw||raw.version!==1||!numbers(raw,['x','
  }
  clearRetiredDrone(s);restoreFishingLog(s,raw);readSeaFinds(s,raw.seaFinds);
  if(droneRefund){s.money+=droneRefund;s.message=`Drone Survey retired. Refunded ${droneRefund.toLocaleString('en-US')} kr.`;s.log.push({hour:s.hour,text:s.message});}
+ const launcherDesign=boatById(s.career.boat);
+ for(const job of [s.deckJob,s.suspendedDeckWork])if(job?.launcher){
+  if(!potLauncherActive(s,launcherDesign))delete job.launcher;
+  else job.side=potLauncherSide(launcherDesign);
+ }
  if(s.deckJob?.kind==='deploy'&&(s.deckJob.surveyPrep||s.deckJob.surveyTarget)){
   if(!s.deckJob.released){returnDeckPot(s,s.deckJob);s.money+=Math.max(0,Number.isFinite(s.deckJob.baitCost)?s.deckJob.baitCost:150);s.deckJob=null;}
   else {delete s.deckJob.surveyPrep;delete s.deckJob.surveyTarget;delete s.deckJob.surveyLimit;}
@@ -148,6 +156,6 @@ export function restoreSeason(raw){if(!raw||raw.version!==1||!numbers(raw,['x','
   if(valid)pot.crawler=valid;else delete pot.crawler;
  }
  if(pot.repellent){const clean=readRepellentIntervals(pot.repellent,pot.setAt,potProfile(pot.potModel).soak);if(clean.length)pot.repellent=clean;else delete pot.repellent;}
- }s.capacity=stats.capacity;s.fuel=Math.min(s.fuel,stats.tank);return migrateWorld(normalizePotNumbers(s));
+ }s.capacity=stats.capacity;s.fuel=Math.min(s.fuel,stats.tank);migrateWorld(normalizePotNumbers(s));restoreDualCraneSet(s,s.secondaryDeckJob);return s;
 }
 export function seasonJSON(s){const {remotePlayers,rivalVessel,opgVessel,opgSignal,opgBoatLength,opgNet,opgRequest,opgObserved,worldHour,lightHour,crabMarketHour,lastLanding,fleetLandings,soloLandings,multiplayerHasPeers,...local}=s;return JSON.stringify({...local,lastHaul:null,popupEvents:[],log:[],weatherOverride:null,realWeather:null,weatherStatus:null,activity:null},null,2);}

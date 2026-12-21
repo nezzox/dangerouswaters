@@ -1,6 +1,23 @@
 // Published history. Add each new release here alongside release-notes.json.
 export const releases=[
 {
+ "version": "0.18.136",
+ "notes": {
+  "en": [
+   "New in Equipment: Heated Deck. It runs automatically below freezing, prevents fresh deck ice and gently melts existing ice while power is available. The vessel panel shows its diesel or electric draw.",
+   "The Highwater Exchange floating auction has a new Blender-built ship, with an open receiving deck, working lights, and three cargo cranes.",
+   "Pot Launcher: fit it to compatible hulls in Dutch Harbor to set pots 2.1× faster at the cost of three deck slots. Hauling is unchanged. Not compatible with Longwake or the Dual Deck Crane.",
+   "Dual Deck Crane: fit two independent arms to compatible twin-hauler vessels. Start a haul, then use the second arm to set another pot at the same time."
+  ],
+  "sv": [
+   "Nyhet i Equipment: Däckvärme. Den startar automatiskt under noll, hindrar ny däckis och smälter befintlig is gradvis när ström eller bränsle räcker. Fartygspanelen visar förbrukningen.",
+   "Auktionsfartyget Highwater Exchange är ombyggt i Blender med öppet lastdäck, arbetsbelysning och tre lastkranar.",
+   "Pot Launcher: montera på kompatibla båtar i Dutch Harbor för 2,1 gånger snabbare utsättning. Den tar tre platser på däck och påverkar inte halningen. Passar inte Longwake eller dubbelkranen.",
+   "Dubbelkran: på kompatibla båtar med två arbetsstationer kan du börja hala en tina och sätta en annan samtidigt med den andra armen."
+  ]
+ }
+},
+{
  "version": "0.18.135",
  "notes": {
   "en": [

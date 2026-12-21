@@ -1,4 +1,4 @@
-import {landCrab} from './catch-value.mjs?v=0.18.132';
+import {landCrab} from './catch-value.mjs?v=0.18.136';
 import {landedCrabCondition} from './crab-condition.mjs?v=0.18.132';
 import {INCIDENT_INTERVAL_SCALE} from './balance.mjs?v=0.18.132';
 const types=[

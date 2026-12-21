@@ -1,15 +1,15 @@
 import {isHarborhand} from './harborhand.mjs?v=0.18.132';
 import {STORM_SYSTEMS} from './storm-systems.mjs?v=0.18.132';
-import {conditions} from './simulation.mjs?v=0.18.135';
+import {conditions} from './simulation.mjs?v=0.18.136';
 import {CAPTAIN_FEE,captainCandidates,captainStyle} from './captains.mjs?v=0.18.132';
 import {RARE_CATCHES,rareValue,rareCount} from './rare-catch.mjs?v=0.18.132';
-import {boatPreview} from './boat-preview.mjs?v=0.18.132';
-import {translateText,localizeTree,toInternalMoney,getLanguage} from './i18n.mjs?v=0.18.135';
+import {boatPreview} from './boat-preview.mjs?v=0.18.136';
+import {translateText,localizeTree,toInternalMoney,getLanguage} from './i18n.mjs?v=0.18.136';
 import {SKILLS,PARTS,SHOP_BOATS,boatById} from './catalog.mjs?v=0.18.132';
-import {buyItem,buyBoat,switchOwnedBoat,vesselStats,tradeValue,inHarbor,shopReady,upgradePrerequisite,takeLoan,creditLimit} from './career.mjs?v=0.18.132';
-import {answerCaptain,answerFleetUpgrade,toggleFleetService,sellFleetVessel,fleetSaleValue,fleetStats,readFleetMessages,takeFleetCommand,fleetCommandBlock,queueFleetUpgrade,cancelFleetUpgrade,fleetUpgradePort,captainManagementBlock,dismissFleetCaptain,hireFleetCaptain,replaceFleetCaptain,transferFleetCaptain,recallFleetCaptain,releaseFleetCaptain,harborhandFleetOffer,useHarborhand} from './fleet.mjs?v=0.18.134';
-import {fleetUpgradeItem,fleetOrderPlans,fleetOrderBlock,vesselUpgradeRank} from './fleet-orders.mjs?v=0.18.132';
-import {EQUIPMENT,equipmentStatus,useEquipmentPurchase} from './equipment.mjs?v=0.18.134';
+import {buyItem,buyBoat,switchOwnedBoat,vesselStats,tradeValue,inHarbor,shopReady,upgradePrerequisite,takeLoan,creditLimit} from './career.mjs?v=0.18.136';
+import {answerCaptain,answerFleetUpgrade,toggleFleetService,sellFleetVessel,fleetSaleValue,fleetStats,readFleetMessages,takeFleetCommand,fleetCommandBlock,queueFleetUpgrade,cancelFleetUpgrade,fleetUpgradePort,captainManagementBlock,dismissFleetCaptain,hireFleetCaptain,replaceFleetCaptain,transferFleetCaptain,recallFleetCaptain,releaseFleetCaptain,harborhandFleetOffer,useHarborhand} from './fleet.mjs?v=0.18.136';
+import {fleetUpgradeItem,fleetOrderPlans,fleetOrderBlock,vesselUpgradeRank} from './fleet-orders.mjs?v=0.18.136';
+import {EQUIPMENT,equipmentStatus,useEquipmentPurchase} from './equipment.mjs?v=0.18.136';
 const kr=n=>`${Math.round(n).toLocaleString('en-US')} kr`;
 const lampPaint={amber:'#ffb852',blue:'#66b6ff',red:'#f36664',white:'#f1ece1',green:'#66d792',purple:'#c58bf0'};
 const benefit=item=>getLanguage()==='sv'&&item.descriptionSv?item.descriptionSv:item.description;
@@ -81,8 +81,9 @@ export function createShop(getState,onChange,commandBlock=()=>''){
   for(const item of EQUIPMENT){
    if((group.value&&item.group!==group.value)||!searchCatalog(item,q))continue;
    const state=equipmentStatus(s,item.id),consumable=Number.isInteger(state.count);
-   const equippable=item.kind==='pot'||item.kind==='buoy';
-   const buy=consumable||!state.owned,done=!consumable&&(equippable?state.equipped:state.owned);
+   const mount=item.kind==='mount';
+   const equippable=mount||item.kind==='pot'||item.kind==='buoy';
+   const buy=consumable||!state.owned,done=!mount&&!consumable&&(equippable?state.equipped:state.owned);
    const card=node('article',undefined,'catalog-card');card.dataset.equipmentId=item.id;card.dataset.equipmentKind=item.kind;
    const heading=node('h3',getLanguage()==='sv'&&item.nameSv?item.nameSv:item.name);
    if(item.nameSv)heading.translate=false;
@@ -96,13 +97,20 @@ export function createShop(getState,onChange,commandBlock=()=>''){
     if(swatches.childElementCount)card.append(swatches);
    }
    card.append(benefitLine(item));
+   if(mount){
+    const detail=!state.compatible?'Pot Launcher will not fit this vessel.':state.craneConflict&&!state.equipped?
+     'The Dual Deck Crane occupies this vessel’s equipment bay.':state.equipped?
+     'MOUNTED · 3 POT SLOTS RESERVED':state.owned?'OWNED · NOT MOUNTED':'Requires a berth and all gear recovered.';
+    card.append(node('small',detail));
+   }
+   if(state.blocked&&!state.owned)card.append(node('small',state.blocked));
    if(consumable)card.append(node('small','Canisters aboard: '+state.count),node('small','Use near a competitor’s pot at sea. Each use consumes one canister.'));
    if(buy&&item.price>0)card.append(node('strong',kr(item.price),'catalog-price'));
    else if(!item.price&&equippable)card.append(node('strong','Standard kit','catalog-price'));
    const full=consumable&&Number.isInteger(item.maxStock)&&state.count>=item.maxStock;
-   const action=full?'STORAGE FULL':done?(equippable?'EQUIPPED':'INSTALLED'):buy?(equippable?'BUY & EQUIP':'BUY'):'EQUIP';
+   const action=mount?!state.compatible?'INCOMPATIBLE':state.equipped?'REMOVE':state.owned?'MOUNT':'BUY & MOUNT':full?'STORAGE FULL':done?(equippable?'EQUIPPED':'INSTALLED'):buy?(equippable?'BUY & EQUIP':'BUY'):'EQUIP';
    card.append(button(!full&&buy&&item.price>0?action+' · '+kr(item.price):action,()=>apply(useEquipmentPurchase(s,item.id)),
-    !ready||done||full||buy&&s.money<item.price));
+    !ready||done||full||!!state.blocked||buy&&s.money<item.price||mount&&(!state.compatible||state.craneConflict&&!state.equipped||!s.moored||s.pots.length>0||s.nets?.length>0||!!s.longwakeWork)));
    grid.append(card);
   }
   content.append(grid);if(!grid.childElementCount)content.append(node('p','No matching items. Try another search.'));

@@ -1,4 +1,6 @@
-import {shopReady} from './career.mjs?v=0.18.132';
+import {DUAL_CRANE_PRICE,dualCraneInstalled,dualCranePurchaseBlock} from './dual-deck-crane.mjs?v=0.18.136';
+import {POT_LAUNCHER_PRICE,POT_LAUNCHER_SLOTS,potLauncherActive,potLauncherCompatible,changePotLauncherFit,potLauncherStored} from './pot-launcher.mjs?v=0.18.136';
+import {shopReady,vesselStats} from './career.mjs?v=0.18.136';
 
 const buoys=[
  ['Harbor Stripe','Hamnrand','spar','#e38d37','#f8e9ba','amber','double'],
@@ -41,6 +43,15 @@ export const EQUIPMENT=Object.freeze([
   descriptionSv:'En fristående tina vandrar till en närliggande plats med mer krabba i samma fiskezon. Bojen följer med och betet verkar när tinan stannat. Sammanlänkade tinor ligger kvar.'},
  {id:'fill-sensor',kind:'addon',name:'Pot Fill Sensor',nameSv:'Fyllnadssensor',group:'Add-ons',price:95000,
   description:'Automatically fits newly set pots. Read the catch weight and capacity above the buoy before hauling.',descriptionSv:'Monteras på nya tinor. Se fångstvikt och kapacitet vid bojen innan du drar upp tinan.'},
+ {id:'pot-launcher',kind:'mount',name:'Pot Launcher',nameSv:'Tinutläggare',group:'Add-ons',price:POT_LAUNCHER_PRICE,
+  description:'Sets individual pots about twice as fast as the crane. Hauling is unchanged. Takes three pot slots while mounted. Fits conventional crab decks, not linked lines.',
+  descriptionSv:'Sätter enskilda tinor ungefär dubbelt så snabbt som kranen. Halningen är oförändrad. Tar tre tinplatser när den är monterad. Passar vanliga krabbdäck, inte sammanlänkade tinor.'},
+ {id:'heated-deck',kind:'addon',name:'Heated Deck',nameSv:'Däckvärme',group:'Add-ons',price:175000,
+  description:'Heats automatically below freezing to prevent new deck ice and slowly melt existing ice. Runs on diesel or battery electricity.',
+  descriptionSv:'Värmer automatiskt i minusgrader så att ny is inte bildas och befintlig is smälter gradvis. Drivs med diesel eller batteri.'},
+ {id:'dual-deck-crane',kind:'addon',name:'Dual Deck Crane',nameSv:'Dubbel däckskran',group:'Add-ons',price:DUAL_CRANE_PRICE,
+  description:'Permanent fit on this conventional twin-hauler hull. Start hauling, then use Set with second crane to lower one separate pot from the opposite side.',
+  descriptionSv:'Fast montering på en konventionell båt med två kransidor. Börja hala och använd Sätt med andra kranen för att sätta en separat tina på motsatt sida.'},
  {id:'repellent',kind:'consumable',maxStock:20,name:'Crab Repellent',nameSv:'Krabbskrämma',group:'Consumables',price:20000000,
   description:'One use. Halves an opponent’s pot filling within 120 m of their nearest eligible buoy for up to eight game hours. It does not remove existing catch.',descriptionSv:'Engångsbehållare. Halverar fyllnadstakten i konkurrentens tinor inom 120 m från närmaste tillgängliga boj i upp till åtta speltimmar, utan att ta bort befintlig fångst.'},
  {id:'standard-buoy',kind:'buoy',name:'Standard Buoy',nameSv:'Standardboj',group:'Buoy Styles',price:0,shape:'spar',color:'#e38d37',lamp:'amber',
@@ -55,15 +66,22 @@ export function readEquipment(raw){
  return {
   quickfill,deepbasket,crawler,ownedBuoys,buoy:ownedBuoys.includes(raw?.buoy)?raw.buoy:null,
   pot:raw?.pot==='quickfill'&&quickfill?'quickfill':raw?.pot==='deepbasket'&&deepbasket?'deepbasket':raw?.pot==='crawler'&&crawler?'crawler':'standard',
-  sensor:raw?.sensor===true,
+  sensor:raw?.sensor===true,heatedDeck:raw?.heatedDeck===true,
   repellent:Number.isSafeInteger(raw?.repellent)?Math.max(0,Math.min(20,raw.repellent)):0
  };
 }
 export function equipmentStatus(s,id){
+ if(id==='pot-launcher'){
+  const stats=vesselStats(s);
+  return {owned:s.potLauncher?.owned===true,equipped:potLauncherActive(s,stats),compatible:potLauncherCompatible(stats),
+   stored:potLauncherStored(s),craneConflict:s.dualDeckCrane===true,count:null};
+ }
  const e=readEquipment(s.equipment);
  if(id==='repellent')return {owned:e.repellent>0,equipped:false,count:e.repellent};
  if(id==='standard-buoy')return {owned:true,equipped:e.buoy===null,count:null};
  if(buoyById.has(id))return {owned:e.ownedBuoys.includes(id),equipped:e.buoy===id,count:null};
+ if(id==='dual-deck-crane')return {owned:s.dualDeckCrane===true,equipped:dualCraneInstalled(s),count:null,blocked:s.dualDeckCrane===true?'':dualCranePurchaseBlock(s)};
+ if(id==='heated-deck')return {owned:e.heatedDeck,equipped:e.heatedDeck,count:null};
  if(id==='fill-sensor')return {owned:e.sensor,equipped:e.sensor,count:null};
  return {owned:id==='standard'||id==='quickfill'&&e.quickfill||id==='deepbasket'&&e.deepbasket||id==='crawler'&&e.crawler,equipped:id===e.pot,count:null};
 }
@@ -72,6 +90,24 @@ export function useEquipmentPurchase(s,id){
  if(!item)return {ok:false,message:'Unknown equipment.'};
  if(!shopReady(s))return {ok:false,message:'Equipment is only available while secured at Dutch Harbor.'};
  const e=readEquipment(s.equipment),status=equipmentStatus(s,id);
+ if(id==='pot-launcher'){
+  if(!status.compatible)return {ok:false,message:'Pot Launcher will not fit this vessel.'};
+  if(status.craneConflict&&!status.equipped)return {ok:false,message:'The Dual Deck Crane occupies this vessel’s equipment bay.'};
+  if(!s.moored||s.pots.length||s.nets?.length||s.longwakeWork)return {ok:false,message:'Dock and retrieve all deployed gear before changing the Pot Launcher.'};
+  if(!status.owned&&(!Number.isFinite(s.money)||s.money<item.price))return {ok:false,message:'Not enough cash for this equipment.'};
+  if(!changePotLauncherFit(s,!status.equipped))
+   return {ok:false,message:status.equipped?'Not enough deck space to restore the stored pots.':'Keep at least four pots aboard before mounting the Pot Launcher.'};
+  if(!status.owned)s.money-=item.price;
+  return {ok:true,message:status.equipped?'Pot Launcher removed. Stored pots are back aboard.':
+   `Pot Launcher fitted. ${POT_LAUNCHER_SLOTS} pots secured in harbor storage for this hull.`};
+ }
+ if(id==='dual-deck-crane'){
+  if(status.owned)return {ok:false,message:'Equipment already owned.'};
+  if(status.blocked)return {ok:false,message:status.blocked};
+  if(!Number.isFinite(s.money)||s.money<item.price)return {ok:false,message:'Not enough cash for this equipment.'};
+  s.money-=item.price;s.dualDeckCrane=true;return {ok:true,message:'Dual crane fitted to this vessel.'};
+ }
+
  if(item.kind==='pot'&&status.owned){e.pot=id;s.equipment=e;return {ok:true,message:'Pot selected for future sets.'};}
  if(item.kind==='buoy'&&status.owned){e.buoy=id==='standard-buoy'?null:id;s.equipment=e;return {ok:true,message:'Buoy style selected for future sets.'};}
  if(item.kind==='addon'&&status.owned)return {ok:false,message:'Equipment already owned.'};
@@ -79,7 +115,8 @@ export function useEquipmentPurchase(s,id){
  if(!Number.isFinite(s.money)||s.money<item.price)return {ok:false,message:'Not enough cash for this equipment.'};
  if(item.kind==='pot'){e[id]=true;e.pot=id;}
  else if(item.kind==='buoy'){e.ownedBuoys.push(id);e.buoy=id;}
- else if(item.kind==='addon')e.sensor=true;
+ else if(id==='fill-sensor')e.sensor=true;
+ else if(id==='heated-deck')e.heatedDeck=true;
  else e.repellent++;
  s.money-=item.price;s.equipment=e;return {ok:true,message:'Equipment purchased.'};
 }

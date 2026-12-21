@@ -1,14 +1,14 @@
 // Display rig only: the existing deck choreography still supplies the sheave position.
 const distance=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
 const offset=(a,axis,d)=>a.map((v,i)=>v+axis[i]*d);
-export function deckCraneRig(base,tip,heavy=false,compact=false){
+export function deckCraneRig(base,tip,heavy=false,compact=false,{minPitch=-Infinity,maxPitch=Infinity,yawOffset=0}={}){
  const dx=tip[0]-base[0],dy=tip[1]-base[1],dz=tip[2]-base[2];
- const run=Math.hypot(dx,dz),heading=Math.atan2(dz,dx),line=Math.atan2(dy,run),d=Math.hypot(run,dy);
+ const run=Math.hypot(dx,dz),heading=Math.atan2(dz,dx)+yawOffset,line=Math.atan2(dy,run),d=Math.hypot(run,dy);
  const primary=compact?1.38:heavy?3.15:2.55, sleeve=compact?.88:heavy?1.95:1.55;
  // Fixed length main boom; keep enough room to fold the smallest sleeve.
  const want=Math.atan2(Math.max(compact?.86:1.9,dy+(compact?.55:1.35))+run*.08,run*.43);
  const minAngle=d>.0001?Math.acos(Math.max(-1,Math.min(1,(d*d+primary*primary-sleeve*sleeve)/(2*d*primary)))):0;
- const pitch=Math.max(want,line+minAngle);
+ const pitch=Math.max(minPitch,Math.min(maxPitch,Math.max(want,line+minAngle)));
  const flat=[Math.cos(heading),0,Math.sin(heading)],side=[-flat[2],0,flat[0]];
  const main=[flat[0]*Math.cos(pitch),Math.sin(pitch),flat[2]*Math.cos(pitch)];
  const elbow=offset(base,main,primary);

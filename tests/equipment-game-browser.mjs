@@ -1,3 +1,4 @@
+import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {createGame} from '../simulation.mjs';
 import {seasonJSON} from '../saves.mjs';
@@ -5,6 +6,7 @@ import {rivalPose} from '../rival.mjs';
 
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=new URL(process.env.DW_TEST_URL||'http://127.0.0.1:8782/');
+const {version}=JSON.parse(await readFile(new URL('../package.json',import.meta.url)));
 const browser=await chromium.launch({args:['--enable-gpu','--use-gl=angle','--use-angle=gl','--ozone-platform=headless']});
 try {
  const errors=[];
@@ -16,9 +18,9 @@ try {
    r.fulfill({status:200,body:'{}',headers:{'Content-Type':'application/json','Access-Control-Allow-Origin':'*'}}));
   await page.routeWebSocket('**/*',ws=>ws.close());
   s.career.nextIncident=1e9;s.career.firstBoatReward='claimed';
-  await page.addInitScript(saved=>{
+  await page.addInitScript(({saved,version})=>{
    localStorage.setItem('dangerous-waters-v1',saved);
-   localStorage.setItem('dangerous-waters-last-seen-release','0.18.134');
+   localStorage.setItem('dangerous-waters-last-seen-release',version);
    window.dwSensorReadings=[];
    const fill=CanvasRenderingContext2D.prototype.fillText;
    CanvasRenderingContext2D.prototype.fillText=function(text,...args){
@@ -28,7 +30,7 @@ try {
     }
     return fill.call(this,text,...args);
    };
-  },seasonJSON(s));
+  },{saved:seasonJSON(s),version});
   await page.goto(root.href);await page.locator('#start').click();
   return page;
  }

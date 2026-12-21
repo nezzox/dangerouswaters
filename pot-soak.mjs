@@ -1,5 +1,5 @@
 import {readRepellentIntervals} from './repellent.mjs?v=0.18.134';
-import {potProfile} from './equipment.mjs?v=0.18.134';
+import {potProfile} from './equipment.mjs?v=0.18.136';
 import {crabAbundance} from './fishing-grounds.mjs?v=0.18.132';
 import {isLand} from './world.mjs?v=0.18.132';
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));

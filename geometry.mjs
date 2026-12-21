@@ -695,7 +695,7 @@ export function buildVessel(potCount=8,design={},blenderNordvind=false,blenderIc
   box(.85,1.76,1.42,.34,.10,.38,steel,.8);
   box(.85,2.26,1.42,.20,1.00,.24,steel,.65);
  }
- const layouts=design.hauler==='rotary'||design.hullStyle==='harborhand'?[]:design.hauler==='both'?['starboard','port']:[design.hauler||'starboard'];for(const layout of layouts){const side=layout==='port'?-1:1,[x,y,z]=cranePivotLocal(design,side);tube([x,1.8,z],[x,y,z],isDeepwell(design)?.24:.18,orange,10);}
+ const layouts=design.dualDeckCrane||design.hauler==='rotary'||design.hullStyle==='harborhand'?[]:design.hauler==='both'?['starboard','port']:[design.hauler||'starboard'];for(const layout of layouts){const side=layout==='port'?-1:1,[x,y,z]=cranePivotLocal(design,side);tube([x,1.8,z],[x,y,z],isDeepwell(design)?.24:.18,orange,10);}
  for(const [x,y,z] of (design.hullStyle==='harborhand'?[]:lineHaulerMounts(design))){
  const rubber=[.035,.045,.042];for(const side of [-1,1]){for(let i=0;i<32;i++){const a=i*Math.PI/16,b=(i+1)*Math.PI/16,point=(t,r,d)=>[x+Math.cos(t)*r,y+Math.sin(t)*r,z+d];quad(point(a,.42,side*.16),point(b,.42,side*.16),point(b,.24,side*.025),point(a,.24,side*.025),rubber,.88);quad(point(a,.42,side*.16),point(a,.36,side*.21),point(b,.36,side*.21),point(b,.42,side*.16),rubber,.88);}tube([x,y,z+side*.2],[x,y,z+side*.23],.12,steel,16);}
  for(const dx of [-.3,.3])tube([x+dx,1.85,z-.27],[x+dx,y+.05,z-.27],.045,paint,8);tube([x-.34,y+.05,z-.27],[x+.34,y+.05,z-.27],.045,paint,8);tube([x,y,z-.4],[x,y,z-.23],.15,orange,12);tube([x+.33,y-.22,z-.12],[x+.33,y-.22,z+.12],.12,rubber,16);tube([x+.33,y-.22,z-.23],[x+.33,y-.22,z-.13],.045,steel,8);

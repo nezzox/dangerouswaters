@@ -1,40 +1,41 @@
+import {POT_LAUNCHER_SPEED,potLauncherForSet,potLauncherSide} from './pot-launcher.mjs?v=0.18.136';
 import {isSkybridge,isNightglass,isSplitBow} from './vessel-profile.mjs?v=0.18.132';
 import {beginCraneReturn} from './deck-work.mjs?v=0.18.132';
 import {recordCompanyLanding} from './leaderboard.mjs?v=0.18.132';
 import {isIronline,stagedRigTime,advanceIronlineStage,deployDuration,hasDualCranes,hasRotaryCrane,isDeepwell,nextDeployCrane,potDropLocal,potReleasePoint,recordDeployCrane,rotaryBuoySide,bowPotReach} from './crane-style.mjs?v=0.18.132';
-import {markSeaFindPot} from './sea-finds.mjs?v=0.18.132';
-import {reserveDeckPot,returnDeckPot} from './volkov-pots.mjs?v=0.18.132';
-import {RIVAL_DESIGN} from './rival.mjs?v=0.18.132';
+import {markSeaFindPot} from './sea-finds.mjs?v=0.18.136';
+import {reserveDeckPot,returnDeckPot} from './volkov-pots.mjs?v=0.18.136';
+import {RIVAL_DESIGN} from './rival.mjs?v=0.18.136';
 import {landSpecies,creditContract} from './harbor-contracts.mjs?v=0.18.132';
 import {STORM_SYSTEMS,tickStormSystems,systemStage,engineLimit,patchSystem,systemServiceCost,deckWorkRate} from './storm-systems.mjs?v=0.18.132';
 import {recordCrabCondition,tickCrabCondition,crabCondition} from './crab-condition.mjs?v=0.18.132';
 import {potSetPoint} from './storm-buoys.mjs?v=0.18.132';
 import {CAPTAIN_FEE,captainOffer,captainStyle,finishCaptainHire,useCaptain} from './captains.mjs?v=0.18.132';
-import {recordHeraldLanding} from './herald.mjs?v=0.18.132';
+import {recordHeraldLanding} from './herald.mjs?v=0.18.136';
 import {addSalmonCatch,salmonHoldRate,salmonCatch,isTowedNet,towNetLimit,salmonTowPoint,growSalmonTow} from './salmon-market.mjs?v=0.18.132';
-import {crabHoldValue,addCrabCatch,captureCrabSpecies} from './catch-value.mjs?v=0.18.132';
+import {crabHoldValue,addCrabCatch,captureCrabSpecies} from './catch-value.mjs?v=0.18.136';
 import {PARTS,boatById} from './catalog.mjs?v=0.18.132';
 import {solarCharge,electricBurn,energyPrice} from './energy.mjs?v=0.18.132';
-import {recoverFleetContact} from './fleet-recovery.mjs?v=0.18.132';
+import {recoverFleetContact} from './fleet-recovery.mjs?v=0.18.136';
 import {nearbyGreeting} from './fleet-greetings.mjs?v=0.18.132';
-import {potCatchAt} from './pot-soak.mjs?v=0.18.134';
+import {potCatchAt} from './pot-soak.mjs?v=0.18.136';
 import {prepareRareCatch,awardRareCatch,rareValue} from './rare-catch.mjs?v=0.18.132';
 import {FUEL_SCALE,SEA_WEAR_SCALE} from './balance.mjs?v=0.18.132';
 import {groundsAt,crabHotspots} from './fishing-grounds.mjs?v=0.18.132';
 import {nearestWater,clearWater,inWorld} from './world.mjs?v=0.18.132';
 import {planSeaRoute,seaLane} from './navigation.mjs?v=0.18.132';
-import {vesselStats,settleLanding,tradeValue,inHarbor,skillRank,shopReady,commissionFleetVessel} from './career.mjs?v=0.18.132';
-import {nextPotNumber} from './pot-numbers.mjs?v=0.18.132';
-import {iceLevel} from './vessel-ice.mjs?v=0.18.132';
+import {vesselStats,settleLanding,tradeValue,inHarbor,skillRank,shopReady,commissionFleetVessel} from './career.mjs?v=0.18.136';
+import {nextPotNumber} from './pot-numbers.mjs?v=0.18.136';
+import {iceLevel} from './vessel-ice.mjs?v=0.18.136';
 import {buildCastOffRoute,buildDockRoute,chooseBerth,dockRouteDuration,dockingPose,restoreBerth,nearestQuay,serviceOnlyQuayAt} from './harbor.mjs?v=0.18.132';
 import {scanSounderTargets} from './fleet-sounder.mjs?v=0.18.132';
 import {fishingPressureMultiplier,recordFishingPressure,syncFishingPressureMarket} from './fishing-log.mjs?v=0.18.132';
-import {intelligentSetSignal} from './sonar-signal.mjs?v=0.18.132';
-import {buyFleetOrders,fleetOrderBlock,fleetUpgradeItem,normalizeFleetOrders} from './fleet-orders.mjs?v=0.18.132';
-import {hullContact} from './vessel-collision.mjs?v=0.18.132';
+import {intelligentSetSignal} from './sonar-signal.mjs?v=0.18.136';
+import {buyFleetOrders,fleetOrderBlock,fleetUpgradeItem,normalizeFleetOrders} from './fleet-orders.mjs?v=0.18.136';
+import {hullContact} from './vessel-collision.mjs?v=0.18.136';
 import {isHarborhand,harborhandQuote,applyHarborhandRepair} from './harborhand.mjs?v=0.18.132';
 
-const hullFields=['x','y','heading','engine','hold','gear','capacity','deck','nextDeploySide','volkovDeck','fuel','hull','ice','lostPots',
+const hullFields=['x','y','heading','engine','hold','gear','capacity','deck','potLauncher','dualDeckCrane','nextDeploySide','volkovDeck','fuel','hull','ice','lostPots',
  'pots','nets','cargo','crabValue','crabSpeciesCargo','crabAges','crabTankHours','systemDamage','buoyStormExposure','salmon','salmonRate','rareHold','moored','lights'];
 const tripFields=['id','color','phase','timer','waypoint','groundTarget','groundId','groundName',
  'expenses','earnings','trips','lastLanding','upgradeRequest','upgradeOrders','nextUpgradeTrip','fleetSurvey','fleetSetIndex','fleetTowTarget'];
@@ -133,7 +134,7 @@ export function releaseFleetCaptain(s,id){
 }
 export function fleetCommandBlock(s,b){
  if(!b||b.salePending)return 'Vessel is unavailable or being sold.';
- if(s.deckJob||s.tow||s.overboard||s.incident)return 'Finish deck work, repairs or the emergency before changing vessels.';
+ if(s.deckJob||s.secondaryDeckJob||s.tow||s.overboard||s.incident)return 'Finish deck work, repairs or the emergency before changing vessels.';
  if(b.fieldRepair)return 'Wait until the captain finishes the temporary repair.';
  if(b.castOff)return 'Wait until the captain is clear of the quay.';
  if(b.captain===null&&(!shopReady(s)||!inHarbor(b)||nearestQuay(s)!==nearestQuay(b)||hasCatch(s)||s.pots.length||s.nets?.length))return 'Unload and return to harbor before taking an unstaffed vessel.';
@@ -162,7 +163,7 @@ export function takeFleetCommand(s,id){
  Object.assign(s,fields(target,hullFields),{
   deck:Math.max(0,deck),nets:target.nets||[],lostPots:target.lostPots||0,ice:iceLevel(target.ice),
   lights:target.lights!==false,rareHold:target.rareHold||{},moored:target.moored||null,
-  throttle:0,rudder:0,speed:0,desiredKnots:0,autopilot:null,skipperMission:null,activity:null,lastHaul:null,
+  throttle:0,rudder:0,speed:0,desiredKnots:0,autopilot:null,skipperMission:null,activity:null,lastHaul:null,secondaryDeckJob:null,
   autoHaulSlowing:false,autoSetSlowing:false,intelligentSetRunout:0,dieselSlick:null,hoseTarget:null,
  });
  Object.assign(c,{boat:target.boat,parts:target.parts,fishing:target.fishing,requiresDock:target.requiresDock??true,
@@ -324,7 +325,8 @@ function setFleetPots(s,b,stats,ground,speed,dt){
  const finish=()=>setPhase(b,b.pots.length?'soak':'return');
  if(!room||b.cargo+b.salmon>=stats.capacity){finish();return;}
  const hour=s.worldHour??s.hour,cycle=syncFishingPressureMarket(s),career=fleetCareer(s,b);
- const physical=hasDualCranes(stats)||isIronline(stats)||hasRotaryCrane(stats)||isDeepwell(stats)||isSkybridge(stats)||isNightglass(stats)||isSplitBow(stats),side=nextDeployCrane(b,stats);
+ const launcher=potLauncherForSet(b,stats);
+ const physical=launcher||hasDualCranes(stats)||isIronline(stats)||hasRotaryCrane(stats)||isDeepwell(stats)||isSkybridge(stats)||isNightglass(stats)||isSplitBow(stats),side=launcher?potLauncherSide(stats):nextDeployCrane(b,stats);
  const [dropX,,dropZ]=potDropLocal(stats,side);
  const spacing=stats.spacing+(physical?2*Math.hypot(dropX*stats.length/24,dropZ*stats.beam/7.6):0);
  const sounder=stats.intelligentAutoSet&&skillRank(career,'autoDeploy')&&career.parts.sonar;
@@ -355,7 +357,7 @@ function setFleetPots(s,b,stats,ground,speed,dt){
  }
  if(!target){finish();return;}
  // The crane cycle starts en route; no additional wait at a mark if the pot is ready.
- const rate=deckWorkRate(b,'deploy'),duration=deployDuration(stats,true),workSpeed=deckSpeed(stats,speed);
+ const rate=deckWorkRate(b,'deploy'),duration=deployDuration(stats,true)/(launcher?POT_LAUNCHER_SPEED:1),workSpeed=deckSpeed(stats,speed);
  const ironline=isIronline(stats);
  if(ironline&&b.fuel>0)advanceIronlineStage(b,dt,rate,duration);
  const progress=b.timer*rate+(ironline?stagedRigTime(b,duration):0),ready=rate>0&&progress>=duration;
@@ -364,7 +366,7 @@ function setFleetPots(s,b,stats,ground,speed,dt){
   const sameTarget=b.fleetDeployJob?.target?.x===target.x&&b.fleetDeployJob?.target?.y===target.y;
   const approach=(distance(b,target)/Math.max(.01,workSpeed))*rate,elapsed=Math.min(progress,duration-approach,duration*.9);
   if(rate>0&&elapsed>0){
-   if(!sameTarget)b.fleetDeployJob={kind:'deploy',layout:stats.hauler,side,target,duration,elapsed};
+   if(!sameTarget)b.fleetDeployJob={kind:'deploy',...(launcher?{launcher:true}:{}),layout:stats.hauler,side,target,duration,elapsed};
    else b.fleetDeployJob.elapsed=Math.max(b.fleetDeployJob.elapsed,elapsed);
   }else if(!rate||!sameTarget)b.fleetDeployJob=null;
  }
@@ -377,8 +379,8 @@ function setFleetPots(s,b,stats,ground,speed,dt){
  if(!safe(drop)||sounder&&!strong(drop))return;
  const volkov=b.inventoryTracked&&reserveDeckPot(b);
  b.pots.push(markSeaFindPot(s,{id:nextPotNumber(b.pots),x:drop.x,y:drop.y,setAt:s.hour,groundSetAt:hour,baitRank:stats.baitRank,crabSpecies:captureCrabSpecies(drop,hour),stockAtSet:fishingPressureMultiplier(s,drop),habitatCycle:cycle,...(volkov?{volkov}:{})}));
- if(physical)beginCraneReturn(b,stats,side,s.hour,b.inventoryTracked?b.deck:stats.potCapacity-b.pots.length);
- recordDeployCrane(b,stats,side);
+ if(physical&&!launcher)beginCraneReturn(b,stats,side,s.hour,b.inventoryTracked?b.deck:stats.potCapacity-b.pots.length);
+ if(!launcher)recordDeployCrane(b,stats,side);
  if(ironline)b.ironlineStage=0;
  b.timer=0;
  if(room===1||sounder&&!b.fleetSurvey.points.length)finish();

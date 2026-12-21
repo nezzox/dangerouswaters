@@ -1,6 +1,6 @@
 import {marketCycle,crabMarketClockHour} from './crab-market-clock.mjs?v=0.18.132';
 export {marketCycle,crabMarketHoursRemaining} from './crab-market-clock.mjs?v=0.18.132';
-import {SECRET_RATE,seaFindCatchRate,seaFindGroundAt} from './sea-finds.mjs?v=0.18.132';
+import {SECRET_RATE,seaFindCatchRate,seaFindGroundAt} from './sea-finds.mjs?v=0.18.136';
 import {landSpecies,recordSpecies} from './harbor-contracts.mjs?v=0.18.132';
 import {crabGroundAt} from './fishing-grounds.mjs?v=0.18.132';
 import {CRAB_SPECIES} from './crab-species.mjs?v=0.18.132';

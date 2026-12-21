@@ -1,3 +1,4 @@
+import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {createGame} from '../simulation.mjs';
 import {seasonJSON} from '../saves.mjs';
@@ -9,6 +10,7 @@ import {depthAt} from '../simulation.mjs';
 
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=new URL(process.env.DW_TEST_URL||'http://127.0.0.1:8782/');
+const {version}=JSON.parse(await readFile(new URL('../package.json',import.meta.url)));
 const browser=await chromium.launch({args:['--enable-gpu','--use-gl=angle','--use-angle=gl','--ozone-platform=headless']});
 try {
  const errors=[];
@@ -21,11 +23,11 @@ try {
    r.fulfill({status:200,body:'{}',headers:{'Content-Type':'application/json','Access-Control-Allow-Origin':'*'}}));
   await page.routeWebSocket('**/*',ws=>ws.close());
   s.playerName='Voyage QA';s.career.nextIncident=1e9;s.career.firstBoatReward='claimed';
-  await page.addInitScript(saved=>{
+  await page.addInitScript(({saved,version})=>{
    localStorage.setItem('dangerous-waters-v1',saved);
-   localStorage.setItem('dangerous-waters-last-seen-release','0.18.135');
+   localStorage.setItem('dangerous-waters-last-seen-release',version);
    localStorage.setItem('dangerous-waters-deck-camera','closed');
-  },seasonJSON(s));
+  },{saved:seasonJSON(s),version});
   await page.goto(root.href);await page.locator('#start').click();
   await page.waitForFunction(()=>document.querySelector('#renderer').textContent.includes('WEBGL2'));
   return page;
@@ -56,7 +58,7 @@ try {
  await dp.close();
 
  const site=auctionSite({cycle:2});
- const auction=Object.assign(createGame(),site.approach,{hour:229,cargo:350,salmon:25,paused:false});
+ const auction=Object.assign(createGame(),site.approach,{hour:process.env.DW_AUCTION_NIGHT ? 239 : 229,cargo:350,salmon:25,paused:false});
  assert((await acceptVoyage(auction,voyageListed(auction))).ok);
  Object.assign(auction,auction.harborVoyage.target,{heading:site.heading});
  const ap=await pageFor(auction);

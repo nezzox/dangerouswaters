@@ -180,6 +180,8 @@
 
 .solar-readout{display:block;margin-top:.28rem;color:#b7d9a7;font:var(--type-10-12,.75rem)/1.2 monospace}
 .solar-readout[hidden]{display:none}
+#heated-deck:not([data-mode="heating"]){color:#9eafba}
+#heated-deck[data-mode="unpowered"]{color:#edaf7d}
 
 /* Keep the price bulletin in the radio column, above (not over) the messages. */
 .radio-feed{--market-width:264px;max-height:calc(100dvh - var(--hud-header-height,110px) - var(--toolbar-height,69px) - 12px);display:flex;flex-direction:column;align-items:flex-start;gap:10px}

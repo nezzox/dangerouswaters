@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame,handlePot,step,sellAuctionCatch} from '../simulation.mjs';
 import {restoreSeason,seasonJSON} from '../saves.mjs';
-import {acceptVoyage,activeVoyage,cancelVoyage,reconcileVoyage,readVoyage,VOYAGE_TYPES,voyageAction,voyageDock,voyageOfferAt,voyageListed,voyageTick} from '../harbor-voyages.mjs';
+import {auctionSite,acceptVoyage,activeVoyage,cancelVoyage,reconcileVoyage,readVoyage,VOYAGE_TYPES,voyageAction,voyageDock,voyageOfferAt,voyageListed,voyageTick} from '../harbor-voyages.mjs';
 import {diverStaging} from '../harbor-voyage-visuals.mjs';
 import {auctionHull} from '../floating-auction-art.mjs';
 import {crabHotspot,groundsAt} from '../fishing-grounds.mjs';
@@ -18,6 +18,28 @@ test('rotates through fifteen rare offers, and the offshore auction is the secon
  }
  assert.equal(seen[0],'influencer');assert.equal(seen[1],'auction');
  assert.equal(new Set(seen.slice(0,15)).size,15);assert.deepEqual(seen.slice(0,7),seen.slice(15,22));
+});
+test('every rotating contract can start, reload and cancel without leaking ownership',async()=>{
+ const covered=new Set();
+ for(let cycle=0;cycle<30;cycle++){
+  const hour=cycle*96+20,offer=voyageOfferAt(hour);
+  if(!offer||covered.has(offer.kind))continue;
+  const s=Object.assign(createGame(),{hour,cargo:350,paused:false});
+  if(offer.kind==='post')s.career.boat='boat-1-8';
+  if(offer.kind==='auction')Object.assign(s,auctionSite(offer).approach);
+  assert.equal((await acceptVoyage(s,voyageListed(s))).ok,true,offer.kind);
+  const started=activeVoyage(s);
+  assert(started.deadline>hour,offer.kind);
+  const restored=restoreSeason(JSON.parse(seasonJSON(s)));
+  const resumed=activeVoyage(restored);
+  assert.equal(resumed?.id,offer.id,offer.kind);
+  assert.equal(resumed?.phase,started.phase,offer.kind);
+  assert.equal(cancelVoyage(restored),true,offer.kind);
+  assert.equal(voyageListed(restored),null,offer.kind);
+  assert.equal((await acceptVoyage(restored,offer)).ok,false,offer.kind);
+  covered.add(offer.kind);
+ }
+ assert.deepEqual([...covered].sort(),Object.keys(VOYAGE_TYPES).sort());
 });
 test('influencer charter survives a save, needs strictly more than 90%, and pays once',async()=>{
  const s=Object.assign(createGame(),{hour:20,paused:false,cargo:810});

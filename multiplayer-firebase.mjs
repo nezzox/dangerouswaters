@@ -1,4 +1,4 @@
-import {createHeraldInbox} from './herald.mjs?v=0.18.132';
+import {createHeraldInbox} from './herald.mjs?v=0.18.136';
 import {createPlayerRadio} from './player-radio.mjs?v=0.18.132';
 import {firebaseConfig} from './multiplayer-firebase-config.mjs';
 import {positionInterval,vesselPosition,potChanges} from './multiplayer-pacing.mjs?v=0.18.132';

@@ -1,4 +1,4 @@
-import {vesselStats} from './career.mjs?v=0.18.132';
+import {vesselStats} from './career.mjs?v=0.18.136';
 import {groundsAt} from './fishing-grounds.mjs?v=0.18.132';
 import {BERTH,restoreBerth,serviceApproach,serviceOnlyQuayAt} from './harbor.mjs?v=0.18.132';
 import {seaLane} from './navigation.mjs?v=0.18.132';

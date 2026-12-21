@@ -1,3 +1,4 @@
+import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {BERTH} from '../harbor.mjs';
 import {createGame} from '../simulation.mjs';
@@ -5,6 +6,7 @@ import {seasonJSON} from '../saves.mjs';
 
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=new URL(process.env.DW_TEST_URL||'http://127.0.0.1:8782/');
+const {version}=JSON.parse(await readFile(new URL('../package.json',import.meta.url)));
 const browser=await chromium.launch({args:['--enable-gpu','--use-gl=angle','--use-angle=gl','--ozone-platform=headless']});
 try {
  const errors=[];
@@ -18,12 +20,12 @@ try {
   const state=createGame(),position=atSea?{x:-32000,y:-44000,heading:0}:moored?BERTH:{x:180,y:100,heading:0};
   Object.assign(state,position,{money,playerName:'Equipment Check',moored:atSea||!moored?null:{...BERTH}});
   state.career.nextIncident=1e9;state.career.firstBoatReward='claimed';
-  await page.addInitScript(saved=>{
+  await page.addInitScript(({saved,version})=>{
    if(localStorage.getItem('dw-equipment-test-init'))return;
    localStorage.setItem('dw-equipment-test-init','1');
    localStorage.setItem('dangerous-waters-v1',saved);
-   localStorage.setItem('dangerous-waters-last-seen-release','0.18.134');
-  },seasonJSON(state));
+   localStorage.setItem('dangerous-waters-last-seen-release',version);
+  },{saved:seasonJSON(state),version});
   await page.goto(root.href);await page.locator('#start').click();
   return page;
  }
@@ -76,8 +78,10 @@ try {
  await page.locator('#shop-group').selectOption('');
  assert.equal(await action('standard').textContent(),'EQUIPPED','buoy style does not select a different pot');
  await page.locator('#shop-group').selectOption('Add-ons');
- assert.equal(await page.locator('[data-equipment-id]').count(),1);
- await card('fill-sensor').waitFor();
+ for(const id of ['fill-sensor','heated-deck'])await card(id).waitFor();
+ assert(await card('repellent').isHidden());
+ assert(await card('deepbasket').isHidden());
+ assert(await card('standard-buoy').isHidden());
  await page.locator('#shop-group').selectOption('');
  await page.locator('#shop-search').fill('deep basket');
  assert.equal(await page.locator('[data-equipment-id]').count(),1);
