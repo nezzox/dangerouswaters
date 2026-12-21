@@ -36,6 +36,29 @@ class TransportTest(unittest.IsolatedAsyncioTestCase):
         await self.send(ws,"member",data=boat(name))
         await self.read(ws,"member")
         return uid
+    async def test_global_player_count_across_worlds(self):
+        async with connect(self.url) as legacy, connect(self.url) as duplicate, connect(self.url) as pending:
+            await self.join(legacy,"LEG456","a","Legacy")
+            await self.join(duplicate,"DUP123","a","Duplicate tab")
+            await self.send(pending,"join",room="PEN123",token="c"*32,key=self.key,create=True)
+            await self.read(pending,"joined")
+            async def count():
+                async with connect(self.url) as observer:
+                    await self.send(observer,"join",room="OBS123",token="b"*32,key=self.key,create=True,globalPlayers=1)
+                    await self.read(observer,"joined")
+                    await self.send(observer,"member",data=boat("Observer"))
+                    await self.read(observer,"member")
+                    reply=await self.read(observer,"global-players")
+                    self.assertEqual(set(reply),{"type","count"})
+                    return reply["count"]
+            self.assertEqual(await count(),2)
+            await self.send(pending,"member",data=boat("Third player"))
+            await self.read(pending,"member")
+            self.assertEqual(await count(),3)
+            await legacy.close()
+            await duplicate.close()
+            self.assertEqual(await count(),2)
+
     async def test_route_private_events_and_room_isolation(self):
         async with connect(self.url) as a,connect(self.url) as b,connect(self.url) as c,connect(self.url) as d:
             alice=await self.join(a,"ABC123","a","Alice")

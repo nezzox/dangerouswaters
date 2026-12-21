@@ -216,7 +216,7 @@ export function createRareCloudMultiplayer(presence,{url,key,Socket=globalThis.W
   room=r;status='connecting';
   opening=new Promise(resolve=>{
    r.timeout=setTimeout(()=>{if(room===r)reset();resolve(false);},18000);
-   ws.onopen=()=>{if(room===r)ws.send(JSON.stringify({type:'join',room:r.code,token:credential,create,market:true,rival:2,opg:1,voyages:1,...(key&&{key})}));};
+   ws.onopen=()=>{if(room===r)ws.send(JSON.stringify({type:'join',room:r.code,token:credential,create,market:true,rival:2,opg:1,voyages:1,globalPlayers:1,...(key&&{key})}));};
    ws.onclose=()=>{if(room===r){room=null;opening=null;if(status!=='not-found')status='offline';peers=[];dispose(r);}if(!r.following)resolve(false);};
    ws.onmessage=ev=>{
     if(epoch!==generation||room!==r||typeof ev.data!=='string'||ev.data.length>13_000_000)return;
@@ -239,6 +239,12 @@ export function createRareCloudMultiplayer(presence,{url,key,Socket=globalThis.W
      r.opgEnabled=m.opgVersion===1;if(r.opgEnabled)updateOpgTrack(r,m.opg,performance.now());
      if(rivalSample(m.rival)){r.rival=m.rival;r.thefts=Array.isArray(m.thefts)?m.thefts.filter(theftKey).slice(0,128):[];}
      if(!send(r,'member',metadata(presence(state),state,r.rival))){reset();resolve(false);}
+     return;
+    }
+    if(m.type==='global-players'){
+     if(status==='online'&&Number.isSafeInteger(m.count)&&m.count>0&&m.count<=64){
+      r.globalPlayers=m.count;r.globalPlayersAt=performance.now();
+     }
      return;
     }
     if(m.type==='voyage-board'&&r.voyageEnabled){
@@ -340,6 +346,9 @@ export function createRareCloudMultiplayer(presence,{url,key,Socket=globalThis.W
    if(status!=='online'||!room)return null;
    const {id,host,members}=room,leader=Number.isFinite(members.get(host)?.hour)?host:[...members].filter(([,m])=>Number.isFinite(m.hour)).map(([uid])=>uid).sort()[0];
    return leader&&leader!==id?{id:leader,hour:members.get(leader)?.hour}:null;},
+  get globalPlayers(){
+   return status==='online'&&performance.now()-room.globalPlayersAt<25000?room.globalPlayers:null;
+  },
   get voyageBoard(){
    const data=status==='online'?room?.voyageBoard:null;
    if(!data)return null;

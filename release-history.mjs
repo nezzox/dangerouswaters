@@ -1,6 +1,17 @@
 // Published history. Add each new release here alongside release-notes.json.
 export const releases=[
 {
+ "version": "0.18.139",
+ "notes": {
+  "en": [
+   "The upper-right display shows the total number of connected players across all worlds."
+  ],
+  "sv": [
+   "Uppe till höger visas det totala antalet anslutna spelare i alla världar."
+  ]
+ }
+},
+{
  "version": "0.18.138",
  "notes": {
   "en": [

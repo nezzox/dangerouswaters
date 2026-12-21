@@ -46,6 +46,7 @@ async def start(host,port,registry,stage_key,origins=None,verify_owner=None,publ
         raise ValueError("public origin allowlist required")
     path="/multiplayer/ws" if public else "/rarecloud-stage/ws"
     sockets={}
+    ready_players=set()
     market_sockets=set()
     rival_sockets=set()
     opg_sockets=set()
@@ -94,6 +95,8 @@ async def start(host,port,registry,stage_key,origins=None,verify_owner=None,publ
             code=first.get("room")
             create=first.get("create",False)
             credential=first.get("token")
+            wants_global_players=type(first.get("globalPlayers")) is int and first["globalPlayers"]==1
+            next_global_players=0
             wants_market=first.get("market") is True
             wants_rival=first.get("rival") == 2
             wants_opg=type(first.get("opg")) is int and first.get("opg")==1
@@ -164,6 +167,7 @@ async def start(host,port,registry,stage_key,origins=None,verify_owner=None,publ
                 try:
                     if kind=="member":
                         value=room.set_member(uid,data)
+                        ready_players.add((code,uid))
                         previous=room.market_hour
                         if registry.update_market(code,room,uid):
                             theft=registry.advance_rival(code,room,room.market_hour-(previous if previous is not None else room.market_hour))
@@ -177,6 +181,9 @@ async def start(host,port,registry,stage_key,origins=None,verify_owner=None,publ
                             await broadcast(code,"market",market_only=True,hour=room.market_hour)
                             await update_voyages(code,room)
                         await broadcast(code,"member",id=uid,data=value)
+                        if wants_global_players and now>=next_global_players:
+                            next_global_players=now+10
+                            await send(ws,"global-players",count=len({player for _,player in ready_players}))
                     elif kind in ("voyage-claim","voyage-complete") and wants_voyages:
                         req=data.get("request") if type(data) is dict else None
                         if not valid(VOYAGE_REQUEST,req):
@@ -232,6 +239,7 @@ async def start(host,port,registry,stage_key,origins=None,verify_owner=None,publ
             opg_sockets.discard(ws)
             voyage_views.pop(ws,None)
             if uid is not None:
+                ready_players.discard((code,uid))
                 del sockets[(code,uid)]
                 held=room.opg is not None and room.opg["id"]==uid
                 registry.leave(code,uid)

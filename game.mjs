@@ -17,7 +17,7 @@ import {seaFindDisplay,SEA_FIND_RANGE,SECRET_RADIUS,SECRET_RATE,spottedSeaBuoy,s
 import {applyRivalTheft,stepSoloRival,rivalPose} from './rival.mjs?v=0.18.136';
 import {createDeckCadence} from './deck-monitor.mjs?v=0.18.132';
 import {acceptContract,activeContract,availableContract,contractCountdown,contractOffer} from './harbor-contracts.mjs?v=0.18.132';
-import {releases} from './release-history.mjs?v=0.18.138';
+import {releases} from './release-history.mjs?v=0.18.139';
 import {STORM_SYSTEMS,systemStage,systemServiceCost} from './storm-systems.mjs?v=0.18.132';
 import {crabCondition} from './crab-condition.mjs?v=0.18.132';
 import {potChartPoint,unlocatedPot,driftCompass} from './storm-buoys.mjs?v=0.18.132';
@@ -39,7 +39,7 @@ import {salmonMarket,isTowedNet,towNetLimit} from './salmon-market.mjs?v=0.18.13
 import {OVERBOARD_NOTICE,settleOverboard,dispatchReplacement,replacementPose} from './man-overboard.mjs?v=0.18.135';
 import {seaLane,usesGulfCorridor} from './navigation.mjs?v=0.18.132';
 import {createLightClock} from './atmosphere.mjs?v=0.18.132';
-import {newWorldCode,newPlayerToken,cleanPlayerName,createMultiplayer,createPeerSmoother,createWorldClock} from './multiplayer.mjs?v=0.18.138';
+import {newWorldCode,newPlayerToken,cleanPlayerName,createMultiplayer,createPeerSmoother,createWorldClock} from './multiplayer.mjs?v=0.18.139';
 import {startWaypointTravel,advanceWaypointTravel} from './time-to-waypoint.mjs?v=0.18.138';
 import {CRAB_SPECIES,crabSpeciesName} from './crab-species.mjs?v=0.18.132';
 import {LIGHTING_PROFILES} from './light-upgrades.mjs?v=0.18.132';
@@ -860,7 +860,24 @@ ${sv?'Bärgarlön i Dutch Harbor':'Salvage payout at Dutch Harbor'}: ${formatMon
  $('sea-find-recover').hidden=!buoy||meters>=SEA_FIND_RANGE||state.deckJob?.seaFind===true;
  $('sea-find-recover').disabled=!!(state.paused||state.deckJob||state.moored||state.tow||state.overboard||waypointTravel);
 }
+const globalPlayersBadge=$('global-players');
+const globalPlayersValue=globalPlayersBadge.querySelector('b');
+const globalPlayersLabel=globalPlayersBadge.lastElementChild;
+let lastGlobalPlayersCount,lastGlobalPlayersLanguage;
+function updateGlobalPlayers(){
+ globalPlayersBadge.hidden=!started;
+ if(!started)return;
+ const count=multiplayer.globalPlayers,sv=getLanguage()==='sv';
+ if(count===lastGlobalPlayersCount&&sv===lastGlobalPlayersLanguage)return;
+ lastGlobalPlayersCount=count;lastGlobalPlayersLanguage=sv;
+ globalPlayersBadge.classList.toggle('count-available',count!==null);
+ globalPlayersValue.textContent=count??'–';
+ globalPlayersLabel.textContent=sv?'SPELARE ONLINE':count===1?'PLAYER ONLINE':'PLAYERS ONLINE';
+ globalPlayersBadge.title=count===null?(sv?'Spelarantalet är inte tillgängligt just nu':'Player count currently unavailable'):
+  (sv?'Aktiva spelare i alla världar':'Active players across all worlds');
+}
 function updateUI(){
+ updateGlobalPlayers();
  company.updateCaptainChange();
  updateSeaFindUI();
  updateDualCraneUI();

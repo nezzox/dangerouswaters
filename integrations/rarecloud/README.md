@@ -53,3 +53,11 @@ boat poses, not the radio lines or helm restriction. Legacy clients stay
 compatible. Active encounters are in memory, expire and clear on disconnect,
 and are not stored in SQLite. Test this on a staging relay before coordinated
 client and production relay rollout.
+
+The global player count piggybacks on the existing member heartbeat. Clients opt
+in with `globalPlayers: 1` on join and receive only a `global-players` total, at
+most once per 10 seconds. Active named player connections from all worlds,
+including worlds with only one player and legacy clients, count once per
+existing browser credential. Fleet boats, pre-join connections and offline
+play don't count. The client shows an unavailable state if no fresh total
+arrives; neither game saves nor the database schema have changed.

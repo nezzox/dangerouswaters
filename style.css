@@ -265,3 +265,12 @@
 .voyage-buttons{display:flex;flex-wrap:wrap;gap:4px}
 .voyage-buttons button{padding:4px 6px;font-size:var(--type-9-11,.6875rem)}
 .voyage-board small{display:block;color:var(--muted);margin:6px 0 0}
+
+#global-players{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;white-space:nowrap;padding:5px 8px;border:1px solid #87a7a340;border-radius:4px;background:#10232be8;color:#b8caca;font:var(--type-8-11,.6875rem)/1.2 monospace;letter-spacing:.03em}
+#global-players b{font-variant-numeric:tabular-nums;color:#e2eee8}
+#global-players .presence-dot{width:5px;height:5px;border-radius:50%;background:#73868a}
+#global-players.count-available .presence-dot{background:#9cd8af;box-shadow:0 0 6px #9cd8af80}
+@media(max-width:760px){
+ #global-players{grid-column:1/-1;grid-row:2;justify-self:end;padding:3px 6px}
+ header:has(#global-players:not([hidden])) .watch-weather{grid-row:3}
+}
