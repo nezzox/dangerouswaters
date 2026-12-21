@@ -1,5 +1,16 @@
 // Published history. Add each new release here alongside release-notes.json.
 export const releases=[
+{
+ "version": "0.18.133",
+ "notes": {
+  "en": [
+   "Choose a Resume Speed under Target Speed. The setting is saved and applies after pot work underway and between buoys on Pickup All Pots. It does not raise working speed or restart a stopped boat."
+  ],
+  "sv": [
+   "Välj marschfart under Önskad fart. Valet sparas och används efter arbete med tinor när båten är på väg och mellan bojar vid automatisk upphämtning. Arbetsfarten höjs inte och en stillastående båt startar inte av sig själv."
+  ]
+ }
+},
  {
   "version": "0.18.132",
   "notes": {
