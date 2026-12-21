@@ -1,6 +1,6 @@
 import {createWeatherMusic} from './weather-music.mjs?v=0.18.132';
 import {deckDamageMix,haulEffects} from './deck-effects.mjs?v=0.18.132';
-import {haulerRunning} from './line-hauler.mjs?v=0.18.132';
+import {haulerRunning} from './line-hauler.mjs?v=0.18.138';
 import {replacementPose} from './man-overboard.mjs?v=0.18.132';
 import {seaFogStrength} from './maritime-fog.mjs?v=0.18.132';
 export function rivalSoundMix(state,weather){

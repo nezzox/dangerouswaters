@@ -9,7 +9,7 @@ const {version}=JSON.parse(await readFile(new URL('../package.json',import.meta.
 const app=await chromium.launch({headless:true,args:['--disable-renderer-backgrounding','--disable-webgl']});
 const errors=[];
 try {
- for(const [boat,can,dual=false] of [['nordvind',true],['boat-26-1',false],['boat-3-1',true],['boat-3-1',false,true]]){
+ for(const [boat,can,dual=false] of [['nordvind',true],['boat-26-1',false],['boat-23-1',true],['boat-3-1',true],['boat-3-1',false,true]]){
   const ctx=await app.newContext({viewport:{width:1480,height:940}});
   const s=createGame(),design=BOATS.find(b=>b.id===boat);
   Object.assign(s,BERTH,{money:200000000,playerName:'Launcher QA',moored:{...BERTH},fuel:500,hour:3,deck:design?.pots||8,capacity:design?.capacity||900});

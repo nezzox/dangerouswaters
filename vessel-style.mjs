@@ -1,5 +1,5 @@
-import {craneControlLocal,cranePivotLocal,hasRotaryCrane,hasTwoHaulerSides,isDeepwell} from './crane-style.mjs?v=0.18.132';
-import {crewStations} from './crew-stations.mjs?v=0.18.132';
+import {craneControlLocal,cranePivotLocal,hasRotaryCrane,hasTwoHaulerSides,isDeepwell} from './crane-style.mjs?v=0.18.138';
+import {crewStations} from './crew-stations.mjs?v=0.18.138';
 import {hullWidthAt} from './fenders.mjs?v=0.18.132';
 import {deckSign,workX,fishingHullProfile,offshoreFittings,waterOpening,isSkybridge,isLongwake,LONGWAKE_GEAR,SKYBRIDGE_TOWERS,SKYBRIDGE_FEED,SKYBRIDGE_BAY,isNightglass,NIGHTGLASS_CRANE,NIGHTGLASS_HATCH,NIGHTGLASS_LIFT,isSplitBow,SPLIT_BOW} from './vessel-profile.mjs?v=0.18.132';
 export function vesselStyle(design={}){const family=Number(/^boat-(\d+)-/.exec(design.id||'')?.[1]||0),profile=fishingHullProfile(design);return {family:family||(profile?14:0),netLane:!!design.salmon,gantry:[2,3,4,6,9,10].includes(family),exhausts:[2,7,9,10].includes(family)?2:1,upperBridge:[6,9,10].includes(family),bowShield:family===7,radarArch:[1,3,5,8].includes(family)};}

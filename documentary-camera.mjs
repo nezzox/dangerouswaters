@@ -1,5 +1,5 @@
-import {canStand,clearSegment,routeOnDeck,walkableDeck} from './deck-layout.mjs?v=0.18.132';
-import {crewStations} from './crew-stations.mjs?v=0.18.132';
+import {canStand,clearSegment,routeOnDeck,walkableDeck} from './deck-layout.mjs?v=0.18.138';
+import {crewStations} from './crew-stations.mjs?v=0.18.138';
 
 const d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const clamp=n=>Math.max(0,Math.min(1,n));

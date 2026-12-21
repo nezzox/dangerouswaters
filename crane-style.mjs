@@ -34,9 +34,10 @@ export const nextDeployCrane=(vessel,design)=>workingCraneSide(design.hauler,ves
 export function recordDeployCrane(vessel,design,side){if(hasDualCranes(design))vessel.nextDeploySide=-workingCraneSide(design.hauler,side);}
 export const deployDuration=(stats,automatic)=>14/(stats.work*stats.deploy*(automatic?stats.autoSetRate:1)*(hasDualCranes(stats)?2:1))*(isSkybridge(stats)?.82:1);
 // Deck-local positions are shared by the animation and world-space release.
-export const potDropLocal=(design,side,y=0)=>isSplitBow(design)?[SPLIT_BOW.dropX,y,0]:isNightglass(design)?[NIGHTGLASS_CRANE.drop[0],y,NIGHTGLASS_CRANE.drop[2]]:isDeepwell(design)?[wellX,y,0]:design.hauler==='stern'?[-13.5,y,0]:[workX(design,-3.1),y,workingCraneSide(design.hauler,side)*5.6];
-export function potReleasePoint(vessel,design,side){
- const [x,,z]=potDropLocal(design,side),along=x*deckSign(design)*design.length/24,across=z*design.beam/7.6,c=Math.cos(vessel.heading),s=Math.sin(vessel.heading);
+export const launcherAft=design=>design?.hullStyle==='fullcircle';
+export const potDropLocal=(design,side,y=0,launcher=false)=>launcher&&launcherAft(design)?[-13.5,y,0]:isSplitBow(design)?[SPLIT_BOW.dropX,y,0]:isNightglass(design)?[NIGHTGLASS_CRANE.drop[0],y,NIGHTGLASS_CRANE.drop[2]]:isDeepwell(design)?[wellX,y,0]:design.hauler==='stern'?[-13.5,y,0]:[workX(design,-3.1),y,workingCraneSide(design.hauler,side)*5.6];
+export function potReleasePoint(vessel,design,side,launcher=false){
+ const [x,,z]=potDropLocal(design,side,0,launcher),along=x*deckSign(design)*design.length/24,across=z*design.beam/7.6,c=Math.cos(vessel.heading),s=Math.sin(vessel.heading);
  return {x:vessel.x+along*c-across*s,y:vessel.y+along*s+across*c};
 }
 

@@ -1,6 +1,6 @@
 import {boatById} from './catalog.mjs?v=0.18.132';
 import {QUAY,serviceApproach} from './harbor.mjs?v=0.18.132';
-import {potCapacity} from './pot-soak.mjs?v=0.18.137';
+import {potCapacity} from './pot-soak.mjs?v=0.18.138';
 import {inWorld} from './world.mjs?v=0.18.132';
 
 const ROUNDS=3;

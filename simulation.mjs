@@ -1,40 +1,40 @@
 import {CRITICAL_HULL,damageHull,recordHullCasualty} from './hull-casualty.mjs?v=0.18.137';
-import {POT_LAUNCHER_SPEED,potLauncherForSet,potLauncherSide} from './pot-launcher.mjs?v=0.18.136';
+import {POT_LAUNCHER_SPEED,potLauncherForSet,potLauncherSide} from './pot-launcher.mjs?v=0.18.138';
 import {DUAL_CRANE_WAVE_LIMIT,dualCraneInstalled} from './dual-deck-crane.mjs?v=0.18.136';
-import {voyageTick,voyageDock,voyagePotSet,voyagePassengerRisk,voyageHelmLocked,voyagePotHaul,voyageTraffic,voyageFilmHaul} from './harbor-voyages.mjs?v=0.18.137';
+import {voyageTick,voyageDock,voyagePotSet,voyagePassengerRisk,voyageHelmLocked,voyagePotHaul,voyageTraffic,voyageFilmHaul} from './harbor-voyages.mjs?v=0.18.138';
 import {startCrawler,tickCrawler} from './crawler-pots.mjs?v=0.18.134';
-import {equipmentForPot} from './equipment.mjs?v=0.18.137';
+import {equipmentForPot} from './equipment.mjs?v=0.18.138';
 import {serviceHarborDepth} from './service-harbor-depth.mjs?v=0.18.132';
 import {opgMovementBlocked} from './opg-encounter.mjs?v=0.18.132';
-import {beginCraneReturn} from './deck-work.mjs?v=0.18.132';
+import {beginCraneReturn} from './deck-work.mjs?v=0.18.138';
 import {isHarborhand} from './harborhand.mjs?v=0.18.132';
 import {recordCompanyLanding} from './leaderboard.mjs?v=0.18.132';
-import {SEA_FIND_RANGE,markSeaFindPot,trackSeaFindGround,tickSeaFinds,resolveSeaFind,seaFindValue,takeSeaFindPayments,seaFindWaveLimit} from './sea-finds.mjs?v=0.18.136';
+import {SEA_FIND_RANGE,markSeaFindPot,trackSeaFindGround,tickSeaFinds,resolveSeaFind,seaFindValue,takeSeaFindPayments,seaFindWaveLimit} from './sea-finds.mjs?v=0.18.138';
 import {creditContract} from './harbor-contracts.mjs?v=0.18.132';
 import {STORM_SYSTEMS,tickStormSystems,systemStage,engineLimit,deckWorkRate,patchSystem,systemServiceCost} from './storm-systems.mjs?v=0.18.132';
 import {recordCrabCondition,tickCrabCondition,landedCrabCondition} from './crab-condition.mjs?v=0.18.132';
 import {tickPotDrift,potChartPoint,potSetPoint,unlocatedPot,driftCompass} from './storm-buoys.mjs?v=0.18.134';
-import {recordHeraldLanding} from './herald.mjs?v=0.18.137';
+import {recordHeraldLanding} from './herald.mjs?v=0.18.138';
 import {ICE_STOP,DEICE_SECONDS,iceLevel,stepDeckIce} from './vessel-ice.mjs?v=0.18.136';
 import {salmonCatch,addSalmonCatch,salmonHoldRate,isTowedNet,towNetLimit,salmonTowPoint,growSalmonTow} from './salmon-market.mjs?v=0.18.132';
 import {moveTow,roundTowRoute} from './tow.mjs?v=0.18.132';
 import {rollOverboard,stepOverboard} from './man-overboard.mjs?v=0.18.135';
 import {travelBoost} from './speed-curve.mjs?v=0.18.132';
 import {crabSpeciesName} from './crab-species.mjs?v=0.18.132';
-import {landCrab,addCrabCatch,captureCrabSpecies} from './catch-value.mjs?v=0.18.136';
-import {intelligentSetSignal} from './sonar-signal.mjs?v=0.18.137';
+import {landCrab,addCrabCatch,captureCrabSpecies} from './catch-value.mjs?v=0.18.138';
+import {intelligentSetSignal} from './sonar-signal.mjs?v=0.18.138';
 import {nextPotNumber} from './pot-numbers.mjs?v=0.18.136';
 import {deckSign,isSplitBow} from './vessel-profile.mjs?v=0.18.132';
 import {solarCharge,electricBurn,energyPrice} from './energy.mjs?v=0.18.132';
 import {isLongwake} from './vessel-profile.mjs?v=0.18.132';
 import {LONGWAKE_MAX,LONGWAKE_SPACING,LONGWAKE_ROLL_SECONDS,clampLongwakeCount,longwakeEndCourses,longwakeBuoys,longwakeGroups,onLineCourse,alongLine} from './longwake.mjs?v=0.18.132';
-import {deployDuration,nextDeployCrane,potReleasePoint,recordDeployCrane,rotaryBuoySide,workingCraneSide,isIronline,stagedRigTime,advanceIronlineStage,bowPotReach} from './crane-style.mjs?v=0.18.132';
-import {resolveFleetContact} from './vessel-collision.mjs?v=0.18.137';
+import {deployDuration,nextDeployCrane,potReleasePoint,recordDeployCrane,rotaryBuoySide,workingCraneSide,isIronline,stagedRigTime,advanceIronlineStage,bowPotReach} from './crane-style.mjs?v=0.18.138';
+import {resolveFleetContact} from './vessel-collision.mjs?v=0.18.138';
 import {seaIceNear} from './sea-ice.mjs?v=0.18.137';
-import {iceHour,resolveIceContact} from './sea-ice-contact.mjs?v=0.18.137';
+import {iceHour,resolveIceContact} from './sea-ice-contact.mjs?v=0.18.138';
 import {fishingPressureMultiplier,recordFishingPressure,recordStringSet,recordStringHaul,syncFishingPressureMarket} from './fishing-log.mjs?v=0.18.132';
-import {returnDeckPot,reserveDeckPot} from './volkov-pots.mjs?v=0.18.136';
-import {potCatchAt,potCapacity} from './pot-soak.mjs?v=0.18.137';
+import {returnDeckPot,reserveDeckPot} from './volkov-pots.mjs?v=0.18.138';
+import {potCatchAt,potCapacity} from './pot-soak.mjs?v=0.18.138';
 import {fuelBurnRate} from './fuel-economy.mjs?v=0.18.132';
 import {STATION_KEEPING_WAVE_LIMIT,stationKeepingActive,stationKeepingBlock,stationKeepingLoad,stopStationKeeping,tickStationKeeping,toggleStationKeeping} from './station-keeping.mjs?v=0.18.132';
 import {prepareRareCatch,awardRareCatch,rareValue,rareById} from './rare-catch.mjs?v=0.18.132';
@@ -43,9 +43,9 @@ import {crabAbundance,crabGroundAt} from './fishing-grounds.mjs?v=0.18.132';
 export {groundsAt} from './fishing-grounds.mjs?v=0.18.132';
 import {WORLD_VERSION,WORLD_BOUNDS,FISHING_GROUNDS,isLand,inWorld,clearWater} from './world.mjs?v=0.18.132';
 import {planSeaRoute,seaLane} from './navigation.mjs?v=0.18.132';
-import {tickFleet} from './fleet.mjs?v=0.18.137';
-import {skillRank,ensureCareer,vesselStats,settleLanding} from './career.mjs?v=0.18.137';
-import {tickIncidents,blocksDeck,randomCareer} from './incidents.mjs?v=0.18.136';
+import {tickFleet} from './fleet.mjs?v=0.18.138';
+import {skillRank,ensureCareer,vesselStats,settleLanding} from './career.mjs?v=0.18.138';
+import {tickIncidents,blocksDeck,randomCareer} from './incidents.mjs?v=0.18.138';
 import {QUAY,BERTH,nearestQuay,serviceOnlyQuayAt,isDockingJob,restoreBerth,chooseBerth,quayPoint,buildDockRoute,dockRouteDuration,dockingPose,vesselIntersectsHarbor,castOffPosition,buildCastOffRoute} from './harbor.mjs?v=0.18.132';
 export {BERTH} from './harbor.mjs?v=0.18.132';
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -101,7 +101,11 @@ export function applyAutopilotRoute(s,x,y,append,leg){
  stopStationKeeping(s);
  const current=append?s.autopilot:null;
  if(s.moored&&!undock(s))return false;const existing=current?.route|| (current?[{x:current.x,y:current.y}]:[]),waypoints=current?.waypoints||(current?[{x:current.x,y:current.y}]:[]);s.skipperMission=null;s.moored=null;s.autopilot={x,y,route:[...existing,...leg.slice(0,-1),{...leg.at(-1),chartWaypoint:true}],index:current?.index||0,waypoints:[...waypoints,{x,y}]};if(s.desiredKnots<=0)s.desiredKnots=cruiseTarget(s,6);notify(s,current?'Waypoint added to autopilot route.':'Autopilot engaged. Steer with A/D or cancel on the chart.');return true;}
-export function releasePoint(s,stats=vesselStats(s)){const job=s.deckJob?.kind==='deploy'?s.deckJob:null;return potReleasePoint(s,stats,job?workingCraneSide(job.layout,job.side):potLauncherForSet(s,stats)?potLauncherSide(stats):nextDeployCrane(s,stats));}
+export function releasePoint(s,stats=vesselStats(s)){
+ const job=s.deckJob?.kind==='deploy'?s.deckJob:null;
+ const launcher=job?job.launcher===true:potLauncherForSet(s,stats);
+ return potReleasePoint(s,stats,job?workingCraneSide(job.layout,job.side):launcher?potLauncherSide(stats):nextDeployCrane(s,stats),launcher);
+}
 export function jobProgress(s){return s.deckJob?Math.min(1,s.deckJob.elapsed/s.deckJob.duration):0;}
 export function notify(s,text){s.message=text;s.log.unshift({hour:s.hour,text});s.log=s.log.slice(0,8);return text;}
 export function weatherAt(hour){

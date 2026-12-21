@@ -1,10 +1,10 @@
-import {DOCUMENTARY_MISSIONS,documentaryPotSet,documentaryPotHaul} from './harbor-documentary-mission.mjs?v=0.18.137';
-import {HANDOFF_MISSIONS} from './harbor-handoff-mission.mjs?v=0.18.137';
+import {DOCUMENTARY_MISSIONS,documentaryPotSet,documentaryPotHaul} from './harbor-documentary-mission.mjs?v=0.18.138';
+import {HANDOFF_MISSIONS} from './harbor-handoff-mission.mjs?v=0.18.138';
 import {OFFSHORE_MISSIONS,auctionSite,offshoreLocksHelm} from './harbor-offshore-missions.mjs?v=0.18.135';
 import {EXTRA_MISSIONS,extraPotHaul} from './harbor-extra-missions.mjs?v=0.18.135';
-import {SUPPORT_MISSIONS,supportVoyageBlocksSkip} from './harbor-support-missions.mjs?v=0.18.137';
-import {FIELD_MISSIONS} from './harbor-field-missions.mjs?v=0.18.137';
-import {PASSENGER_MISSIONS,passengerPotSet,rollPassengerRisk,diveLocksHelm} from './harbor-passenger-missions.mjs?v=0.18.137';
+import {SUPPORT_MISSIONS,supportVoyageBlocksSkip} from './harbor-support-missions.mjs?v=0.18.138';
+import {FIELD_MISSIONS} from './harbor-field-missions.mjs?v=0.18.138';
+import {PASSENGER_MISSIONS,passengerPotSet,rollPassengerRisk,diveLocksHelm} from './harbor-passenger-missions.mjs?v=0.18.138';
 
 const kinds=['influencer','auction','dive','radio','post','ghost','tag','lift','sound','last-voyage','quiet-tow','cold-cargo','black-box','handoff','documentary'];
 export const VOYAGE_TYPES=Object.freeze({...PASSENGER_MISSIONS,...FIELD_MISSIONS,...EXTRA_MISSIONS,...SUPPORT_MISSIONS,...OFFSHORE_MISSIONS,...HANDOFF_MISSIONS,...DOCUMENTARY_MISSIONS});

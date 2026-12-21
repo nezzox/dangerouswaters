@@ -37,7 +37,7 @@ test('every compatible catalog vessel fits the launcher without rack, fixture or
 });
 
 test('launcher loads one pot, tilts, clears gunwale, reaches the actual release and returns to idle',()=>{
- for(const id of ['nordvind','boat-14-1','boat-13-1','boat-22-1','boat-24-1']){
+ for(const id of ['nordvind','boat-14-1','boat-13-1','boat-22-1','boat-23-1','boat-24-1']){
   const design=boatById(id),side=potLauncherSide(design),vessel={x:22,y:32,heading:.92,deck:6};
   const draw=p=>potLauncherVisualPose({launcher:true,kind:'deploy',elapsed:p*10,duration:10},vessel,design,side);
   const supported=draw(.40),tipping=draw(.65),flying=draw(.79),release=draw(.8999);
@@ -49,7 +49,7 @@ test('launcher loads one pot, tilts, clears gunwale, reaches the actual release 
   assert.equal(draw(.90).pot,null);
   assert.equal(draw(1).tip,0);
   assert.equal(potLauncherVisualPose(null,vessel,design,side).pot,null);
-  const [x,y,z]=release.pot.position,target=potReleasePoint(vessel,design,side);
+  const [x,y,z]=release.pot.position,target=potReleasePoint(vessel,design,side,true);
   const dx=x*deckSign(design)*design.length/24,dz=z*design.beam/7.6;
   assert.ok(Math.hypot(vessel.x+dx*Math.cos(vessel.heading)-dz*Math.sin(vessel.heading)-target.x,
    vessel.y+dx*Math.sin(vessel.heading)+dz*Math.cos(vessel.heading)-target.y,y)<.002,id);
@@ -62,4 +62,14 @@ test('port side and stern orientation make the authored cradle tip outboard, not
  assert.ok(potLauncherMount(port,-1).matrix[10]<0);
  assert.ok(potLauncherMount(stern,1).matrix[8]<0);
  assert.ok(potLauncherMount(STARTER,1).matrix[10]>0);
+});
+
+test('Full Circle launcher stays behind the rotary working area and points directly astern',()=>{
+ for(const b of BOATS.filter(b=>b.hullStyle==='fullcircle')){
+  const m=potLauncherMount(b);
+  assert.ok(m.bounds.min[0]>-12&&m.bounds.max[0]<-10.9,b.id);
+  assert.equal(m.anchor[2],0,b.id);
+  assert.ok(m.matrix[8]<0&&m.matrix[10]===0,b.id);
+  assert.deepEqual(m.drop,[-13.5,0,0],b.id);
+ }
 });

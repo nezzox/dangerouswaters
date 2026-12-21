@@ -1,4 +1,4 @@
-import {potLauncherStored} from './pot-launcher.mjs?v=0.18.136';
+import {potLauncherStored} from './pot-launcher.mjs?v=0.18.138';
 // Special pots occupy the same inventory as regular gear, with a tracked subset per hull.
 export function volkovPotsOnDeck(vessel){
  const count=vessel.volkovDeck;

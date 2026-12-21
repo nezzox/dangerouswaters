@@ -2,7 +2,7 @@
 export const POT_LAUNCHER_PRICE=50_000_000;
 export const POT_LAUNCHER_SLOTS=3;
 export const POT_LAUNCHER_SPEED=2.1;
-const blockedHulls=new Set(['longwake','harborhand','ironline','deepwell','splitbow','nightglass','fullcircle']);
+const blockedHulls=new Set(['longwake','harborhand','ironline','deepwell','splitbow','nightglass']);
 export const potLauncherCompatible=stats=>!!stats&&stats.rival!==true&&stats.pots>POT_LAUNCHER_SLOTS&&!blockedHulls.has(stats.hullStyle);
 export const potLauncherSide=stats=>stats?.hauler==='port'?-1:1;
 export const potLauncherActive=(holder,stats)=>holder?.potLauncher?.owned===true&&holder.potLauncher.mounted===true&&potLauncherCompatible(stats);

@@ -1,5 +1,5 @@
-import {seaFindGroundAt} from './sea-finds.mjs?v=0.18.136';
-import {skillRank} from './career.mjs?v=0.18.137';
+import {seaFindGroundAt} from './sea-finds.mjs?v=0.18.138';
+import {skillRank} from './career.mjs?v=0.18.138';
 import {fishingPressureMultiplier,sounderCellKey,SOUNDER_REFRESH_HOURS,currentSounderRecord,syncFishingPressureMarket} from './fishing-log.mjs?v=0.18.132';
 import {AUTOMATION_MIN_BAND,crabSounderBand,SONAR_GRADES} from './sonar-bands.mjs?v=0.18.132';
 import {crabAbundance,salmonAbundance} from './fishing-grounds.mjs?v=0.18.132';

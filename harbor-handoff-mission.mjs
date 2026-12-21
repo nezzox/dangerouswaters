@@ -1,8 +1,8 @@
 import {boatById} from './catalog.mjs?v=0.18.132';
-import {vesselStats} from './career.mjs?v=0.18.137';
+import {vesselStats} from './career.mjs?v=0.18.138';
 import {QUAY,restoreBerth,serviceApproach} from './harbor.mjs?v=0.18.132';
 import {geoToWorld} from './world.mjs?v=0.18.132';
-import {hullContact} from './vessel-collision.mjs?v=0.18.137';
+import {hullContact} from './vessel-collision.mjs?v=0.18.138';
 
 const TENDER=boatById('boat-1-2');
 const SPEED=3/1.94384, WINDOW=10, HOUR_SECONDS=45, TRANSFER_SECONDS=13;

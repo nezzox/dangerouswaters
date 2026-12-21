@@ -1,5 +1,5 @@
 import {damageHull} from './hull-casualty.mjs?v=0.18.137';
-import {vesselStats} from './career.mjs?v=0.18.137';
+import {vesselStats} from './career.mjs?v=0.18.138';
 import {RIVAL_DESIGN} from './rival.mjs?v=0.18.136';
 // Convex, tapered hull footprint. No collision with buoy range rings or map icons.
 export function vesselFootprint(p,stats){const c=Math.cos(p.heading),s=Math.sin(p.heading);return (stats.rampBow||stats.bowDock?[[ -.5,-.42],[.55,-.5],[.55,.5],[-.5,.42]]:[[-.5,-.42],[.28,-.5],[.55,0],[.28,.5],[-.5,.42]]).map(([x,y])=>({x:p.x+c*x*stats.length-s*y*stats.beam,y:p.y+s*x*stats.length+c*y*stats.beam}));}

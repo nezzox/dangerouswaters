@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {boatById} from '../catalog.mjs?v=0.18.132';
 import {createGame,handlePot,releasePoint,step} from '../simulation.mjs?v=0.18.132';
-import {deckWorkPose,nightglassLiftY} from '../deck-work.mjs?v=0.18.132';
+import {deckWorkPose,nightglassLiftY} from '../deck-work.mjs?v=0.18.138';
 import {cargoHatchAperture,cargoHatchLocal} from '../cargo-hatch.mjs?v=0.18.132';
 import {vesselStats} from '../career.mjs?v=0.18.132';
 import {NIGHTGLASS_LIFT,NIGHTGLASS_WORK,fishingHullProfile} from '../vessel-profile.mjs?v=0.18.132';

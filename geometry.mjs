@@ -8,11 +8,11 @@ import {positions as nordvindPositions,skin as nordvindSkin} from './nordvind-bl
 import {cargoHatchAperture,cargoHatchLocal,HATCH_HALF,HATCH_DECK_Y,HATCH_LEAF_SIZE,HATCH_TRAVEL} from './cargo-hatch.mjs?v=0.18.132';
 import {deckSign,hullPaint,vesselExterior,workX,HIGHWATER_SEARCHLIGHT,fishingHullProfile,CATAMARAN_HULL_STATIONS,offshoreFittings,waterOpening,FULL_CIRCLE_CABIN_OUTLINE,isNightglass,NIGHTGLASS_LIFT,NIGHTGLASS_WORK,isSkybridge,isLongwake,LONGWAKE_GEAR,SKYBRIDGE_TOWERS,SKYBRIDGE_FEED,SKYBRIDGE_BAY,LANDING_RAMP_HALF_WIDTH,LANDING_RAMP_HINGE,isSplitBow,SPLIT_BOW} from './vessel-profile.mjs?v=0.18.132';
 import {bridgeHeights,exhaustOutlets,workLights} from './deck-effects.mjs?v=0.18.132';
-import {craneColor,craneControlLocal,cranePivotLocal,isDeepwell} from './crane-style.mjs?v=0.18.132';
-import {crewStations} from './crew-stations.mjs?v=0.18.132';
-import {canStand} from './deck-layout.mjs?v=0.18.132';
-import {lineHaulerMounts} from './line-hauler.mjs?v=0.18.132';
-import {vesselStyle,rackPositions,rackFrames,gantryPlacement} from './vessel-style.mjs?v=0.18.132';
+import {craneColor,craneControlLocal,cranePivotLocal,isDeepwell} from './crane-style.mjs?v=0.18.138';
+import {crewStations} from './crew-stations.mjs?v=0.18.138';
+import {canStand} from './deck-layout.mjs?v=0.18.138';
+import {lineHaulerMounts} from './line-hauler.mjs?v=0.18.138';
+import {vesselStyle,rackPositions,rackFrames,gantryPlacement} from './vessel-style.mjs?v=0.18.138';
 import {HULL_STATIONS,hullWidthAt,splineStation} from './fenders.mjs?v=0.18.132';
 import {appendKingCrab} from './crab-render-mesh.mjs';
 import {appendPotSupportRack} from './pot-support-rack.mjs';
@@ -598,7 +598,20 @@ export function buildVessel(potCount=8,design={},blenderNordvind=false,blenderIc
   tube([x,top,-width],[x,top,width],.075,paint,8);
   tube([x,top+.43,-width],[x,top+.43,width],.045,paint,8);
  }
- if(!blenderNordvind){box(-11.95,1.,0,.25,2.2,5.6,dark);tube([-12,2.2,-2.8],[-12,2.2,2.8],.08,paint);for(const y of [2.6,3.])tube([-12,y,-2.8],[-12,y,2.8],.04,paint);for(let z=-2.8;z<=2.81;z+=.8)tube([-12,2.15,z],[-12,3.,z],.045,paint);}
+ if(!blenderNordvind){
+  box(-11.95,1.,0,.25,2.2,5.6,dark);
+  tube([-12,2.2,-2.8],[-12,2.2,2.8],.08,paint);
+  if(design.hullStyle==='fullcircle'&&design.launcherStern){
+   // The fitted chute replaces just the center removable rail, not the transom.
+   for(const side of [-1,1]){
+    for(const y of [2.6,3])tube([-12,y,side*.95],[-12,y,side*2.8],.04,paint);
+    for(const z of [.95,1.9,2.8])tube([-12,2.15,side*z],[-12,3,side*z],.045,paint);
+   }
+  }else{
+   for(const y of [2.6,3.])tube([-12,y,-2.8],[-12,y,2.8],.04,paint);
+   for(let z=-2.8;z<=2.81;z+=.8)tube([-12,2.15,z],[-12,3.,z],.045,paint);
+  }
+ }
  if(exterior?.electric){
   // Join the bridge to the bow with a continuous cambered weather deck.
   let previous;

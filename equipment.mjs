@@ -1,6 +1,6 @@
 import {DUAL_CRANE_PRICE,dualCraneInstalled,dualCranePurchaseBlock} from './dual-deck-crane.mjs?v=0.18.136';
-import {POT_LAUNCHER_PRICE,POT_LAUNCHER_SLOTS,potLauncherActive,potLauncherCompatible,changePotLauncherFit,potLauncherStored} from './pot-launcher.mjs?v=0.18.136';
-import {shopReady,vesselStats} from './career.mjs?v=0.18.137';
+import {POT_LAUNCHER_PRICE,POT_LAUNCHER_SLOTS,potLauncherActive,potLauncherCompatible,changePotLauncherFit,potLauncherStored} from './pot-launcher.mjs?v=0.18.138';
+import {shopReady,vesselStats} from './career.mjs?v=0.18.138';
 
 const buoys=[
  ['Harbor Stripe','Hamnrand','spar','#e38d37','#f8e9ba','amber','double'],
@@ -44,8 +44,8 @@ export const EQUIPMENT=Object.freeze([
  {id:'fill-sensor',kind:'addon',name:'Pot Fill Sensor',nameSv:'Fyllnadssensor',group:'Add-ons',price:95000,
   description:'Automatically fits newly set pots. Read the catch weight and capacity above the buoy before hauling.',descriptionSv:'Monteras på nya tinor. Se fångstvikt och kapacitet vid bojen innan du drar upp tinan.'},
  {id:'pot-launcher',kind:'mount',name:'Pot Launcher',nameSv:'Tinutläggare',group:'Add-ons',price:POT_LAUNCHER_PRICE,
-  description:'Sets individual pots about twice as fast as the crane. Hauling is unchanged. Takes three pot slots while mounted. Fits conventional crab decks, not linked lines.',
-  descriptionSv:'Sätter enskilda tinor ungefär dubbelt så snabbt som kranen. Halningen är oförändrad. Tar tre tinplatser när den är monterad. Passar vanliga krabbdäck, inte sammanlänkade tinor.'},
+  description:'Sets individual pots about twice as fast as the crane. Hauling is unchanged. Takes three pot slots while mounted. Fits conventional crab decks and Full Circle, not linked lines.',
+  descriptionSv:'Sätter enskilda tinor ungefär dubbelt så snabbt som kranen. Halningen är oförändrad. Tar tre tinplatser när den är monterad. Passar vanliga krabbdäck och Full Circle, inte sammanlänkade tinor.'},
  {id:'heated-deck',kind:'addon',name:'Heated Deck',nameSv:'Däckvärme',group:'Add-ons',price:175000,
   description:'Heats automatically below freezing to prevent new deck ice and slowly melt existing ice. Runs on diesel or battery electricity.',
   descriptionSv:'Värmer automatiskt i minusgrader så att ny is inte bildas och befintlig is smälter gradvis. Drivs med diesel eller batteri.'},

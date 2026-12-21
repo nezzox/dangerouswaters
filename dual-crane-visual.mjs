@@ -1,8 +1,8 @@
 import {DUAL_CRANE_DECK_Y,DUAL_CRANE_TIER_GAP} from './dual-deck-crane-art.mjs?v=0.18.136';
-import {cranePivotLocal,workingCraneSide} from './crane-style.mjs?v=0.18.132';
-import {craneParkPose,deckWorkPose,returningCranePose} from './deck-work.mjs?v=0.18.132';
+import {cranePivotLocal,workingCraneSide} from './crane-style.mjs?v=0.18.138';
+import {craneParkPose,deckWorkPose,returningCranePose} from './deck-work.mjs?v=0.18.138';
 import {deckCraneRig} from './deck-crane-rig.mjs?v=0.18.136';
-import {rackScale} from './vessel-style.mjs?v=0.18.132';
+import {rackScale} from './vessel-style.mjs?v=0.18.138';
 
 const clamp=v=>Math.max(0,Math.min(1,v));
 const dot=(a,b)=>a.reduce((n,x,i)=>n+x*b[i],0);

@@ -1,6 +1,17 @@
 // Published history. Add each new release here alongside release-notes.json.
 export const releases=[
 {
+ "version": "0.18.138",
+ "notes": {
+  "en": [
+   "Full Circle now supports a centerline stern Pot Launcher. It sets single pots astern while the central rotary crane keeps hauling from either side."
+  ],
+  "sv": [
+   "Full Circle har nu stöd för en aktermonterad tinutläggare. Den lägger enskilda tinor rakt akterut och mittenkranen kan fortfarande hala från båda sidor."
+  ]
+ }
+},
+{
  "version": "0.18.137",
  "notes": {
   "en": [

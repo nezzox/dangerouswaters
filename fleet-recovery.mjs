@@ -1,5 +1,5 @@
-import {vesselStats} from './career.mjs?v=0.18.137';
-import {hullContact} from './vessel-collision.mjs?v=0.18.137';
+import {vesselStats} from './career.mjs?v=0.18.138';
+import {hullContact} from './vessel-collision.mjs?v=0.18.138';
 import {clearWater} from './world.mjs?v=0.18.132';
 import {vesselIntersectsHarbor} from './harbor.mjs?v=0.18.132';
 // Short, low-speed contact recovery takes priority over routing, work and port requests.

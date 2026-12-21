@@ -1,4 +1,4 @@
-import {SECRET_RATE} from './sea-finds.mjs?v=0.18.136';
+import {SECRET_RATE} from './sea-finds.mjs?v=0.18.138';
 import {BOATS,STARTER} from './catalog.mjs?v=0.18.132';
 import {formatMoney} from './i18n.mjs?v=0.18.137';
 

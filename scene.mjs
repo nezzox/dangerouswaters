@@ -1,15 +1,15 @@
 import {hullCondition,hullListPose} from './hull-casualty.mjs?v=0.18.137';
 import {seaIceNear} from './sea-ice.mjs?v=0.18.137';
-import {iceHour} from './sea-ice-contact.mjs?v=0.18.137';
-import {buildSeaIce} from './sea-ice-mesh.mjs?v=0.18.137';
-import {cameraOperatorPose} from './documentary-camera.mjs?v=0.18.135';
+import {iceHour} from './sea-ice-contact.mjs?v=0.18.138';
+import {buildSeaIce} from './sea-ice-mesh.mjs?v=0.18.138';
+import {cameraOperatorPose} from './documentary-camera.mjs?v=0.18.138';
 import {auctionHull,HIGHWATER_WORK_LIGHTS} from './floating-auction-art.mjs?v=0.18.136';
 import {diverStaging} from './harbor-voyage-visuals.mjs?v=0.18.135';
 import {BOATS} from './catalog.mjs?v=0.18.132';
-import {buoyStyle} from './equipment.mjs?v=0.18.137';
-import {buoyMesh,buoyLampOn} from './buoy-style-mesh.mjs?v=0.18.136';
+import {buoyStyle} from './equipment.mjs?v=0.18.138';
+import {buoyMesh,buoyLampOn} from './buoy-style-mesh.mjs?v=0.18.138';
 import {dutchHarborSeason} from './harbor-calendar.mjs';
-import {buildDutchHarborSeason} from './harbor-season-mesh.mjs?v=0.18.136';
+import {buildDutchHarborSeason} from './harbor-season-mesh.mjs?v=0.18.138';
 import {createCruiseScene} from './cruise-scene.mjs?v=0.18.132';
 import {geoToWorld,ST_PAUL_QUAY,OLD_HARBOR_QUAY} from './world.mjs?v=0.18.132';
 import {ST_PAUL_EAST_SCALE} from './st-paul-grade.mjs';
@@ -17,9 +17,9 @@ import {visibleOpg} from './opg-encounter.mjs?v=0.18.132';
 import {longwakeBuoys} from './longwake.mjs?v=0.18.132';
 import {cargoHatchLocal,cargoHatchPosition,cargoUnloadHatch} from './cargo-hatch.mjs?v=0.18.132';
 import {seaFogStrength,rivalReveal,buoyReveal} from './maritime-fog.mjs?v=0.18.132';
-import {spottedSeaBuoy,seaFindFlashes} from './sea-finds.mjs?v=0.18.136';
+import {spottedSeaBuoy,seaFindFlashes} from './sea-finds.mjs?v=0.18.138';
 import {createDeckCapture,deckMonitorCamera,DECK_MONITOR_WIDTH,DECK_MONITOR_HEIGHT} from './deck-monitor.mjs?v=0.18.132';
-import {buildMarineLife} from './marine-life-mesh.mjs?v=0.18.136';
+import {buildMarineLife} from './marine-life-mesh.mjs?v=0.18.138';
 import {isTowedNet,salmonTowPoint} from './salmon-market.mjs?v=0.18.132';
 import {daylightAt} from './world.mjs?v=0.18.132';
 import {atmosphereAt} from './atmosphere.mjs?v=0.18.132';
@@ -28,37 +28,37 @@ import {createAntialias} from './antialias.mjs?v=0.18.132';
 import {LIGHTING_PROFILES} from './light-upgrades.mjs?v=0.18.132';
 import {deckFrame,deckSign,fishingHullProfile,isLongwake,LONGWAKE_GEAR,isSkybridge,isNightglass,NIGHTGLASS_LIFT,SKYBRIDGE_FEED,SKYBRIDGE_BAY,vesselExterior,workX,isSplitBow} from './vessel-profile.mjs?v=0.18.132';
 import {deckDamageMix,exhaustCue,exhaustOutlets,haulEffects,workLights} from './deck-effects.mjs?v=0.18.132';
-import {createTerrainLoader} from './terrain-loader.mjs?v=0.18.136';
-import {craneColor,craneControlLocal,cranePivotLocal,hasDualCranes,hasRotaryCrane,isDeepwell,workingCraneSide,isIronline,ironlineTrolleyPose} from './crane-style.mjs?v=0.18.132';
-import {rackScale} from './vessel-style.mjs?v=0.18.132';
-import {potLauncherActive,potLauncherSide} from './pot-launcher.mjs?v=0.18.136';
-import {potLauncherHingeLocal,potLauncherVisualPose} from './pot-launcher-visual.mjs?v=0.18.136';
+import {createTerrainLoader} from './terrain-loader.mjs?v=0.18.138';
+import {launcherAft,craneColor,craneControlLocal,cranePivotLocal,hasDualCranes,hasRotaryCrane,isDeepwell,workingCraneSide,isIronline,ironlineTrolleyPose} from './crane-style.mjs?v=0.18.138';
+import {rackScale} from './vessel-style.mjs?v=0.18.138';
+import {potLauncherActive,potLauncherSide} from './pot-launcher.mjs?v=0.18.138';
+import {potLauncherHingeLocal,potLauncherVisualPose} from './pot-launcher-visual.mjs?v=0.18.138';
 import {potLauncherMesh,POT_LAUNCHER_PARTS} from './pot-launcher-blender-data.mjs?v=0.18.136';
-import {createRackInstances} from './rack-instances.mjs?v=0.18.132';
-import {lineHaulerMounts,haulerAtWork,haulerMotion} from './line-hauler.mjs?v=0.18.132';
-import {netWorkPose,towedNetPose} from './deck-work.mjs?v=0.18.132';
+import {createRackInstances} from './rack-instances.mjs?v=0.18.138';
+import {lineHaulerMounts,haulerAtWork,haulerMotion} from './line-hauler.mjs?v=0.18.138';
+import {netWorkPose,towedNetPose} from './deck-work.mjs?v=0.18.138';
 import {visibleFleet,fleetColor} from './fleet-visuals.mjs?v=0.18.132';
-import {fleetStats} from './fleet.mjs?v=0.18.137';
-import {buildPortScenery,buildPortBoom,buildPortCraneHead,buildPortCraneHook,PORT_CRANE_SHEAVE_HEIGHT,PORT_CRANE_AUX_SHEAVE,dutchApronLamps,dutchDockhandPose} from './port-scenery.mjs?v=0.18.136';
-import {buildGeography} from './geography-mesh.mjs?v=0.18.136';
+import {fleetStats} from './fleet.mjs?v=0.18.138';
+import {buildPortScenery,buildPortBoom,buildPortCraneHead,buildPortCraneHook,PORT_CRANE_SHEAVE_HEIGHT,PORT_CRANE_AUX_SHEAVE,dutchApronLamps,dutchDockhandPose} from './port-scenery.mjs?v=0.18.138';
+import {buildGeography} from './geography-mesh.mjs?v=0.18.138';
 import {createBowImpact,createDeckWater,hullWaterKind,stepBowImpact,stepDeckWater} from './deck-water.mjs?v=0.18.132';
 import {dockingStage,QUAY,BERTH,PORT_QUAYS,berthsAt,quayPoint,canonicalBerth} from './harbor.mjs?v=0.18.132';
-import {vesselStats} from './career.mjs?v=0.18.137';
+import {vesselStats} from './career.mjs?v=0.18.138';
 import {boatById} from './catalog.mjs?v=0.18.132';
 import {createBuoyancy,hullWaveTarget,stepBuoyancy} from './buoyancy.mjs?v=0.18.132';
 import {buildFoam} from './foam.mjs?v=0.18.132';
 import {fenderPose,createFenderMotion,stepFenderMotion,ropePoints,hullWidthAt} from './fenders.mjs?v=0.18.132';
 import {inverseTransform,multiply,transform,perspective,lookAt,identity,project} from './math3d.mjs?v=0.18.132';
-import {geometry,buildOpgWatchkeeper,buildBlenderSiteMesh,buildRackPot,buildDeckWash,buildVisualVessel as buildVessel,buildBuoy,buildOceanGrid,buildCrewParts,buildDeckEquipment,buildArticulatedCrane} from './geometry.mjs?v=0.18.136';
+import {geometry,buildOpgWatchkeeper,buildBlenderSiteMesh,buildRackPot,buildDeckWash,buildVisualVessel as buildVessel,buildBuoy,buildOceanGrid,buildCrewParts,buildDeckEquipment,buildArticulatedCrane} from './geometry.mjs?v=0.18.138';
 import {deckCraneRig} from './deck-crane-rig.mjs?v=0.18.136';
 import {buildDualCraneArt} from './dual-deck-crane-art.mjs?v=0.18.136';
-import {dualCranePose} from './dual-crane-visual.mjs?v=0.18.136';
-import {craneParkPose,deckWorkPose,returningCranePose,skybridgeTransfer,nightglassLiftY,longwakeFeedPose} from './deck-work.mjs?v=0.18.132';
-import {createCrew,commandCrew,stepCrew,crewPose} from './crew.mjs?v=0.18.132';
+import {dualCranePose} from './dual-crane-visual.mjs?v=0.18.138';
+import {craneParkPose,deckWorkPose,returningCranePose,skybridgeTransfer,nightglassLiftY,longwakeFeedPose} from './deck-work.mjs?v=0.18.138';
+import {createCrew,commandCrew,stepCrew,crewPose} from './crew.mjs?v=0.18.138';
 import {haulingStance} from './crew-haul-stance.mjs';
 import * as shaders from './scene-shaders.mjs?v=0.18.137';
 import {surfaceWinter} from './cold-visuals.mjs';
-import {buildVesselWinterMesh,winterDepositLevels} from './vessel-winter-mesh.mjs?v=0.18.136';
+import {buildVesselWinterMesh,winterDepositLevels} from './vessel-winter-mesh.mjs?v=0.18.138';
 export {seaHeight as surfaceHeight} from './sea-spectrum.mjs?v=0.18.132';
 import {seaHeight,seaSettings,directionalSpectrum} from './sea-spectrum.mjs?v=0.18.132';
 const worldVector=(m,[x,y,z])=>[m[0]*x+m[4]*y+m[8]*z,m[1]*x+m[5]*y+m[9]*z,m[2]*x+m[6]*y+m[10]*z];
@@ -201,7 +201,7 @@ export function createScene(canvas,{preview=false,reviewCamera=null,harborDate=(
 
  const remoteLights=new Float32Array(32);
  const fleetMeshes=new Map();let nearbyFleet=[],exhaustFleet=[];
- function prepareFleet(s,w,t,dt){const active=new Set();nearbyFleet=visibleFleet(s).map(v=>{const b=v.boat,stats=fleetStats(s,b),operation=b.rival?b.deckJob:b.phase==='deploy'?b.fleetDeployJob:b.phase==='haul'?b.fleetHaulJob:null,deck=Math.max(0,(b.inventoryTracked?b.deck:stats.potCapacity-b.pots.length)-(operation?.kind==='deploy'&&!b.rival?1:0)),key=stats.id+'/'+b.color+'/'+!!stats.dualDeckCrane;active.add(b.id);let entry=fleetMeshes.get(b.id);if(!entry||entry.key!==key){if(entry){destroyMesh(entry.vessel);destroyMesh(entry.buoy);}entry={key,stacks:exhaustOutlets(stats),smokeDebt:0,vessel:mesh(buildVessel(0,stats),11,1),buoy:mesh(buildBuoy(fleetColor(b.color))),body:entry?.body||createBuoyancy(surfaceHeight(b.x,b.y,t,w.waves))};fleetMeshes.set(b.id,entry);}stepBuoyancy(entry.body,hullWaveTarget(b,stats,(x,z)=>surfaceHeight(x,z,t,w.waves)),s.paused?0:dt,stats);const casualty=hullCondition(b),pose=hullListPose(entry.body,casualty,stats.beam);const model=transform(b.x,pose.height-.25,b.y,b.heading,pose.pitch,pose.roll);for(let k=0;k<3;k++){model[k]*=stats.length/24;model[4+k]*=1+(stats.length-24)*.012;model[8+k]*=stats.beam/7.6;}const range=Math.hypot(b.x-s.x,b.y-s.y),reveal=b.rival?rivalReveal(range,w):null;
+ function prepareFleet(s,w,t,dt){const active=new Set();nearbyFleet=visibleFleet(s).map(v=>{const b=v.boat,stats=fleetStats(s,b),operation=b.rival?b.deckJob:b.phase==='deploy'?b.fleetDeployJob:b.phase==='haul'?b.fleetHaulJob:null,deck=Math.max(0,(b.inventoryTracked?b.deck:stats.potCapacity-b.pots.length)-(operation?.kind==='deploy'&&!b.rival?1:0)),launcherStern=launcherAft(stats)&&potLauncherActive(b,stats),key=stats.id+'/'+b.color+'/'+!!stats.dualDeckCrane+'/'+launcherStern;active.add(b.id);let entry=fleetMeshes.get(b.id);if(!entry||entry.key!==key){if(entry){destroyMesh(entry.vessel);destroyMesh(entry.buoy);}entry={key,stacks:exhaustOutlets(stats),smokeDebt:0,vessel:mesh(buildVessel(0,{...stats,launcherStern}),11,1),buoy:mesh(buildBuoy(fleetColor(b.color))),body:entry?.body||createBuoyancy(surfaceHeight(b.x,b.y,t,w.waves))};fleetMeshes.set(b.id,entry);}stepBuoyancy(entry.body,hullWaveTarget(b,stats,(x,z)=>surfaceHeight(x,z,t,w.waves)),s.paused?0:dt,stats);const casualty=hullCondition(b),pose=hullListPose(entry.body,casualty,stats.beam);const model=transform(b.x,pose.height-.25,b.y,b.heading,pose.pitch,pose.roll);for(let k=0;k<3;k++){model[k]*=stats.length/24;model[4+k]*=1+(stats.length-24)*.012;model[8+k]*=stats.beam/7.6;}const range=Math.hypot(b.x-s.x,b.y-s.y),reveal=b.rival?rivalReveal(range,w):null;
  if(v.visible&&(!reveal||reveal.hull>0)&&(b.rival||operation||entry.deckCrew)){
   entry.deckCrew??=createCrew();
   const options={design:stats,deck,operation:operation||null,speed:b.speed,pace:1.55};
@@ -978,11 +978,11 @@ export function createScene(canvas,{preview=false,reviewCamera=null,harborDate=(
  get bowImpact(){return bowImpactLevel?{serial:bowImpactSerial,strength:bowImpactLevel,weight:Math.min(1,Math.max(0,(currentDesign.length-24)/38))}:null;},
  draw(s,w,t,width,height,dpr,wake,marineLife,deckMonitor,deckView='deck'){if(!running)return;
   currentSea=w;const dt=Math.min(Math.max(0,t-lastTime),1.5);lastTime=t;damage=deckDamageMix(s);size={width,height};{const hour=s.lightHour??s.worldHour??s.hour;daylight=daylightAt(hour);atmosphere=atmosphereAt(hour);}lightEnabled=s.lights!==false;wakeCount=wake?.points.length||0;wakeTime=wake?.time||0;for(let i=0;i<wakeCount;i++){const point=wake.points[i];wakePositions.set([point.x,point.z,0,0],i*4);wakeInfo.set([Math.cos(point.heading),Math.sin(point.heading),point.energy,point.born],i*4);}const rw=Math.round(width*Math.min(dpr,1.25)),rh=Math.round(height*Math.min(dpr,1.25));if(canvas.width!==rw||canvas.height!==rh){canvas.width=rw;canvas.height=rh;}
-  const tk=Math.floor(s.x/500)+'/'+Math.floor(s.y/500);if(tk!==terrainKey){terrainKey=tk;if(terrainLoader){const {x,y}=s;terrainLoader.load(x,y,true).then(data=>{if(!running||terrainKey!==tk)return;const next=mesh(data,11,4);if(terrain)destroyMesh(terrain);terrain=next;terrainModel=transform(x,0,y);revision++;});}}const stats=vesselStats(s);lampProfile=LIGHTING_PROFILES[Math.max(0,Math.min(5,stats.lightRank||0))];currentDesign=stats;prepareVoyageCast(s);const key=stats.id+'/'+!!stats.dualDeckCrane;if(vesselKey!==key){
+  const tk=Math.floor(s.x/500)+'/'+Math.floor(s.y/500);if(tk!==terrainKey){terrainKey=tk;if(terrainLoader){const {x,y}=s;terrainLoader.load(x,y,true).then(data=>{if(!running||terrainKey!==tk)return;const next=mesh(data,11,4);if(terrain)destroyMesh(terrain);terrain=next;terrainModel=transform(x,0,y);revision++;});}}const stats=vesselStats(s);lampProfile=LIGHTING_PROFILES[Math.max(0,Math.min(5,stats.lightRank||0))];currentDesign=stats;prepareVoyageCast(s);const launcherStern=launcherAft(stats)&&potLauncherActive(s,stats),key=stats.id+'/'+!!stats.dualDeckCrane+'/'+launcherStern;if(vesselKey!==key){
    lampSpecs=workLights(stats);stacks=exhaustOutlets(stats);localLights.fill(0);
    for(const [i,lamp] of lampSpecs.entries())localLights.set([...lamp.origin,lamp.power,...lamp.direction,lamp.cone],i*8);
    destroyMesh(vessel);if(winterMeshes)for(const m of [...winterMeshes.snow,...winterMeshes.ice])destroyMesh(m);
-   winterMeshes=null;winterSource=buildVessel(0,stats);vessel=mesh(winterSource,11,1);vesselKey=key;destroyMesh(washMesh);washMesh=mesh(buildDeckWash(stats,true));}
+   winterMeshes=null;winterSource=buildVessel(0,{...stats,launcherStern});vessel=mesh(winterSource,11,1);vesselKey=key;destroyMesh(washMesh);washMesh=mesh(buildDeckWash(stats,true));}
   winterVisible=winterDepositLevels(w,s.ice);
   if(!winterMeshes&&(winterVisible.ice||winterVisible.snow)){
    const deposits=buildVesselWinterMesh(winterSource,stats);

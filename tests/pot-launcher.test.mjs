@@ -22,7 +22,7 @@ function captain({boat=STARTER,moored=true}={}){
 function depart(s){Object.assign(s,{moored:null,paused:false,x:1000,y:500,heading:0,speed:0,desiredKnots:0});return s;}
 function tickJob(s){let i=0;while(s.deckJob&&i++<1200)step(s,.1,()=>1);assert(i<1200);}
 test('all hulls have deterministic availability, including specific incompatible machines',()=>{
- const conflicts=['longwake','harborhand','ironline','deepwell','splitbow','nightglass','fullcircle'];
+ const conflicts=['longwake','harborhand','ironline','deepwell','splitbow','nightglass'];
  for(const boat of [STARTER,...BOATS]){
   const can=boat.pots>3&&!conflicts.includes(boat.hullStyle);
   const s=captain({boat});
@@ -135,4 +135,26 @@ test('the Dual Deck Crane and launcher never stack; removing the launcher preser
  assert(!potLauncherForSet(s,vesselStats(s)));
  assert(useEquipmentPurchase(s,item).ok);assert.equal(s.deck,8);assert(hook(s).owned&&!hook(s).equipped);
  assert(!useEquipmentPurchase(s,item).ok);assert.equal(s.money,150000000);
+});
+
+test('Full Circle fits and sets astern after reloading, then hauls with its rotary crane on either side',()=>{
+ const boat=BOATS.find(b=>b.hullStyle==='fullcircle'),s=captain({boat});
+ assert(useEquipmentPurchase(s,item).ok);
+ assert.equal(s.deck,boat.pots-3);
+ depart(s);s.heading=Math.PI/2;
+ const at=releasePoint(s);
+ assert.ok(Math.abs(at.x-s.x)<1e-8&&at.y<s.y-boat.length/2);
+ handlePot(s);assert(s.deckJob.launcher);
+ const resumed=restoreSeason(JSON.parse(seasonJSON(s)));
+ assert(resumed.deckJob.launcher);assert.deepEqual(releasePoint(resumed),at);
+ resumed.paused=false;resumed.weatherOverride='calm';tickJob(resumed);
+ assert.equal(resumed.pots.length,1);
+ assert.ok(Math.hypot(resumed.pots[0].x-at.x,resumed.pots[0].y-at.y)<5);
+ assert.equal(resumed.deck+resumed.pots.length+resumed.potLauncher.stored,boat.pots);
+ for(const side of [-1,1]){
+  const h=depart(captain({boat}));h.potLauncher={owned:true,mounted:true,stored:3};
+  h.pots=[{id:1,x:h.x+1,y:h.y+side*25,setAt:0}];h.hour+=5;
+  handlePot(h,1,{lineRandom:()=>1});
+  assert.equal(h.deckJob?.kind,'haul');assert.equal(h.deckJob.side,side);assert(!h.deckJob.launcher);
+ }
 });

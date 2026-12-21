@@ -1,4 +1,4 @@
-import {geometry} from './geometry.mjs?v=0.18.136';
+import {geometry} from './geometry.mjs?v=0.18.138';
 import {deckSign} from './vessel-profile.mjs?v=0.18.132';
 import {hullWidthAt} from './fenders.mjs?v=0.18.132';
 

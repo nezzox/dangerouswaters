@@ -1,4 +1,4 @@
-import {polygonContact, vesselFootprint} from './vessel-collision.mjs?v=0.18.137';
+import {polygonContact, vesselFootprint} from './vessel-collision.mjs?v=0.18.138';
 
 // RareCloud's market hour is a server-owned, persistent game clock. Unlike the
 // smoothed HUD display it never extrapolates differently on each peer.

@@ -1,7 +1,7 @@
-import {potDropLocal} from './crane-style.mjs?v=0.18.132';
-import {crewStations} from './crew-stations.mjs?v=0.18.132';
+import {potDropLocal,launcherAft} from './crane-style.mjs?v=0.18.138';
+import {crewStations} from './crew-stations.mjs?v=0.18.138';
 import {hullWidthAt} from './fenders.mjs?v=0.18.132';
-import {rackPositions,rackScale,deckHardware,boxesOverlap,potBounds} from './vessel-style.mjs?v=0.18.132';
+import {rackPositions,rackScale,deckHardware,boxesOverlap,potBounds} from './vessel-style.mjs?v=0.18.138';
 import {deckSign,workX,fishingHullProfile,isSkybridge,SKYBRIDGE_FEED} from './vessel-profile.mjs?v=0.18.132';
 
 const clamp=(n,lo=0,hi=1)=>Math.min(hi,Math.max(lo,n));
@@ -11,7 +11,8 @@ const frameCache=new Map();
 const pivot=[0,1.184,.33]; // Authoring point in the Blender cradle, local launch direction +Z.
 const loadPoint=[0,.47,-.15];
 const exitPoint=[0,.17,.89];
-const headFor=(design,mount)=>design.hauler==='stern'?Math.PI/2:mount.side<0?Math.PI:0;
+const sternMount=design=>design.hauler==='stern'||launcherAft(design);
+const headFor=(design,mount)=>sternMount(design)?Math.PI/2:mount.side<0?Math.PI:0;
 const identityY=1.78;
 const mountDimensions=design=>rackScale(design).map((s,i)=>s*Math.min(1.30,1+Math.max(0,(design.beam||7.6)-7.6)*[.016,.031,.023][i]));
 function anchorBasis(anchor,side,stern,scale){
@@ -25,16 +26,16 @@ const envelope=(m,x=.87,z=.57,h=1.32)=>bbox([[-x,0,-z],[-x,h,z],[x,h,-z],[x,0,z]
 const edgeWidth=(d,x)=>hullWidthAt(x*deckSign(d),d);
 
 export function potLauncherMount(design,side=1){
- const s=side<0?-1:1,stern=design.hauler==='stern',key=[design.id,design.hullStyle,design.length,design.beam,design.pots,s,stern].join('/');
+ const s=side<0?-1:1,stern=sternMount(design),key=[design.id,design.hullStyle,design.length,design.beam,design.pots,s,stern].join('/');
  if(frameCache.has(key))return frameCache.get(key);
- const drop=potDropLocal(design,s),scale=mountDimensions(design),profile=fishingHullProfile(design),solid=deckHardware(design).solid;
+ const drop=potDropLocal(design,s,0,true),scale=mountDimensions(design),profile=fishingHullProfile(design),solid=deckHardware(design).solid;
  const crew=[...crewStations(design),...crewStations(design,{kind:'haul',side:s})].map(st=>st.target);
  const reserve=rackPositions(Math.max(0,Math.min(200,(design.pots??8)+29)),design).filter(p=>p.y<identityY+scale[1]*1.7);
  const footHeight=identityY+(stern?-.025:0);
  let winner=null;
  // Place feet inboard and ask the existing hull, fixed gear and low rack geometry for a free berth.
  const aft=design.forwardWork?1:-1;
- const candidates=stern?[-11.10,-11.33,-10.97].flatMap(x=>[0,.62,-.62,1.05,-1.05].map(z=>[x,footHeight,z])):
+ const candidates=stern?(launcherAft(design)?[-11.54,-11.62,-11.33]:[-11.10,-11.33,-10.97]).flatMap(x=>[0,.62,-.62,1.05,-1.05].map(z=>[x,footHeight,z])):
   [1.32,-1.32,1.50,-1.50,1.80,-1.80,2.12,-2.12,2.38,-2.38,2.63,-2.63,2.92,-2.92,.88,-.88,3.22,-3.22,3.55,-3.55].flatMap(dx=>{
    const x=drop[0]+dx*aft;
    const width=Math.min(edgeWidth(design,x-.87*scale[0]),edgeWidth(design,x+.87*scale[0]));
@@ -105,7 +106,7 @@ export function potLauncherVisualPose(job,vessel,design,side=1){
 
  }
  // Check a conservative swept cage box while it straddles the visible guard rail.
- const [,sy,sz]=rackScale(design),stern=design.hauler==='stern',sine=Math.abs(Math.sin(roll)),cosine=Math.abs(Math.cos(roll));
+ const [,sy,sz]=rackScale(design),stern=sternMount(design),sine=Math.abs(Math.sin(roll)),cosine=Math.abs(Math.cos(roll));
  const halfHeight=(.64*cosine+.89*sine)*sy;
  const halfSide=(.89*cosine+.64*sine)*(stern?rackScale(design)[0]:sz);
  const outside=stern?-position[0]-11.98:Math.abs(position[2])-edgeWidth(design,position[0]);
