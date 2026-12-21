@@ -73,3 +73,34 @@ test('OPG is one shared passing boat, one target, no leakage and no observer hel
  assert.equal(opgMovementBlocked(T),false);
  await until(()=>{watch.tick(W,performance.now());return !visibleOpg(W);});
 });
+
+test('two game clients cannot claim the same voyage and reconnect receives only its own receipt',{skip:!url||!key},async t=>{
+ const [a,b]=Array.from({length:2},()=>createRareCloudMultiplayer(presence,{url,key,Peer:null}));
+ t.after(()=>[a,b].forEach(c=>c.reset()));
+ const code=crypto.randomUUID().slice(0,6).toUpperCase();
+ const A=state('Voyage Alice','a',code),B=state('Voyage Bob','b',code);A.hour=B.hour=210;
+ assert(await a.sync(A,true));assert(await b.sync(B));
+ await until(()=>a.voyageBoard?.offer?.id==='voyage-2'&&b.voyageBoard?.offer?.id==='voyage-2');
+ assert(Object.isFrozen(a.voyageBoard.offer));
+ assert.equal(a.voyageBoard.offer.kind,'auction');
+ const claims=await Promise.all([a.claimVoyageContract('voyage-2'),b.claimVoyageContract('voyage-2')]);
+ const winner=claims[0].ok?a:b, loser=claims[0].ok?b:a;
+ const leader=claims[0].ok?A:B;
+ assert.equal(claims.filter(c=>c.ok).length,1);
+ assert.equal(claims.find(c=>!c.ok).reason,'taken');
+ const won=claims.find(c=>c.ok).active;
+ assert(Object.isFrozen(won));
+ assert.equal(won.expiresAt-won.claimedAt,720);
+ await until(()=>loser.voyageBoard.offer.claimed);
+ assert(!loser.voyageBoard.offer.claimedBySelf);
+ assert.equal(loser.voyageBoard.active,null);
+ assert(winner.voyageBoard.offer.claimedBySelf);
+ assert.deepEqual((await winner.claimVoyageContract('voyage-2')).active,won);
+ winner.reset();
+ await until(()=>loser.peers.length===0);
+ assert(await winner.sync(leader));
+ assert.deepEqual(winner.voyageBoard.active,won);
+ assert(await winner.completeVoyageContract('voyage-2'));
+ assert.equal(winner.voyageBoard.active,null);
+ assert.equal((await loser.claimVoyageContract('voyage-2')).reason,'taken');
+});

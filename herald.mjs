@@ -74,70 +74,64 @@ export function createSoloHerald(){
  };
 }
 
+// Each pair gives the paper an editorial angle and the quay supervisor a dry reply.
 const copy={
  contract:[
-  ['@ Delivers on a Harbor Contract','Harbor Contract Filled at the Wharf','The Last Load Seals the Contract for @'],
-  ['The weigh station tallied the final kilos and signed off on the order.','The last of the promised crab reached the dock before the deadline.','The buyer marked the order complete and added the agreed premium.'],
-  ['The skipper can cross that order off the chartroom wall.','Across the waterfront, a promise kept counts for something.','The crew earned a proper mention in the dock ledger.']],
+  ['Contract closed at the quay','Kontraktet i hamn','For once, the last crate arrived before the excuses.','För en gångs skull hann sista lådan före ursäkterna.'],
+  ['The last crate seals it','Sista lådan avgjorde','I’ve signed it. You can stop counting crabs in your sleep.','Jag har skrivit på. Nu kan ni sluta räkna krabbor i sömnen.'],
+  ['Order filled, bonus paid','Order fylld, bonus utbetald','They brought everything we asked for. I checked twice.','De kom med allt vi bad om. Jag kollade två gånger.']],
  light:[
-  ['A Lot of Empty Hold for @','The Dock Crew Barely Broke a Sweat','A Long Run for a Short Unload','@ Comes Home Well Short of a Load','The Scales Had a Quiet Morning','More Room Than Catch for @'],
-  ['Not even half the hold made it across the scales.','There was more empty space than catch beneath the hatch.','The boat could have carried more than twice what it brought back.','The dock had the catch off almost as soon as it came alongside.','The wheelhouse will have a hard time making this look like a full day’s work.','This one left more room in the hold than it gave work to the dock.'],
-  ['The skipper has some chart work to do before the next tide.','The next set needs a better patch of bottom.','The deck did its part. The wheelhouse needs to find the catch.','Nobody on the dock is asking for the captain’s coordinates.','The skipper might want to bring back a better story next time.','The crew would rather fill the hold than listen to another excuse.']],
+  ['Mostly fresh air in the hold','Mest frisk luft i lastrummet','Did they go fishing or take the boat out for a walk?','Fiskade de, eller tog de bara ut båten på promenad?'],
+  ['Scales enjoy a quiet shift','Vågen fick ett lugnt pass','By the time I’d found my gloves, we were done unloading.','När jag väl hittade handskarna hade de redan lossat klart.'],
+  ['A fine boat trip, anyway','En fin båttur i alla fall','I didn’t have the heart to charge them for weighing the air.','Jag hade inte hjärta att ta betalt för att väga luften.']],
  short:[
-  ['@ Leaves Room in the Hold','Not Quite Enough for the Wharf','A Short Load Comes Ashore','The Hold Had Room for More','The Dock Expected More from @','A Thin Landing for @'],
-  ['The catch was decent, but the boat left a noticeable share of its hold unused.','The dock had weight to tally, just not enough to call it a strong landing.','A short load leaves the skipper less room to brag.','The crew kept the dock busy, but the boat could have carried quite a bit more.','There was a respectable catch on the scales and too much room left under the hatch.','The boats that filled their holds won’t be looking over their shoulders.'],
-  ['The wheelhouse might try one more set before pointing for home next time.','The skipper will want a better load on the next trip.','There’s a difference between getting home and making the most of the run.','With that much space to spare, the return will draw a few questions.','The dock’s verdict: a working catch, not a good use of the hold.','The skipper needs more than a tidy receipt to win this round.']],
+  ['Room for another basket','Plats för en korg till','Next time, tell the skipper the big hatch opens all the way.','Säg till skepparen nästa gång att stora luckan går att öppna helt.'],
+  ['Good catch, one set short','Fin fångst, en sättning för lite','There was room for more, unless they were saving it for the excuses.','Det fanns plats för mer, om den inte var reserverad för ursäkterna.'],
+  ['The hold wanted more','Lastrummet ville ha mer','Not bad. Another set and I’d have put my coffee down.','Inte illa. En sättning till så hade jag ställt ifrån mig kaffet.']],
  rare:[
-  ['Rare Catch Makes the Front Page','A Bonus Worth Coming Home For','The Dock Gets a Collector’s Item','One Unusual Catch Lifts the Receipt','Something Special in the Hold','A Find the Wharf Won’t Forget'],
-  ['The tally clerk had to make room for a separate bonus.','The usual weigh-in came with a collector’s surprise.','This landing had a line item nobody budgets for.','The bonus stood apart from the ordinary catch.','The cargo report offered a surprise before the final tally.','A special specimen changed the shape of the receipt.'],
-  ['Don’t start forecasting these every trip.','That’s a find, not a business model.','The crew can tell that story all winter.','It pays to check what comes up in the gear.','Good luck leaves a very legible paper trail.','There are harder ways to make the front page.']],
+  ['An oddity at the scales','Ovanlig fångst på vågen','Whatever it was, I’m glad it didn’t ask for a berth.','Vad det än var är jag glad att det inte bad om en kajplats.'],
+  ['A surprise in the tally','Överraskning i avräkningen','I had to add a column for “well, that’s new”.','Jag fick lägga till kolumnen ”jaha, det var nytt”.'],
+  ['A bonus worth a second look','En bonus värd en extra titt','I still wouldn’t put “get lucky” in the business plan.','Jag skulle ändå inte skriva in ”ha tur” i affärsplanen.']],
  prime:[
-  ['Top-Price Crab Hits the Dock','A Premium Landing for @','Choice Crab Brings In the Dollars','Buyers Pay Up for This Catch','@ Finds the High-Paying Grounds','A Strong Price at the Weigh-In'],
-  ['The money per kilo did the heavy lifting.','The catch came in on the better side of the price sheet.','The hold wasn’t the only thing carrying weight: so was the rate.','This is the sort of unit price a skipper puts in the good column.','A strong crab quote made each basket count.','On this receipt, the rate was the part worth circling.'],
-  ['The skipper gets to look smug for one tide.','That chart work earned its keep.','The crew can call it skill until somebody proves otherwise.','A good price makes the run back feel shorter.','The next trip has something to live up to.','The wheelhouse can pin this one up.']],
+  ['Premium price at the quay','Toppnotering vid kajen','At that price, I’d walk each crab to the scales myself.','Till det priset hade jag följt varje krabba till vågen själv.'],
+  ['A serious payday','En rejäl utbetalning','The skipper asked for a second copy, presumably to frame.','Skepparen bad om en kopia till. Den ska väl ramas in.'],
+  ['Crab brings top dollar','Krabban gav toppbetalt','That skipper can look pleased with themselves. Until tomorrow.','Skepparen får se nöjd ut. Fram till i morgon.']],
  cheap:[
-  ['Lots of Work for Dockside Change','Cut-Rate Crab for @','A Thin Price on the Landing Sheet','The Crew Hauled; the Price Didn’t','@ Faces a Tough Crab Quote','Cheap Crab Makes for Long Faces'],
-  ['The crab came ashore at a modest price per kilo.','The buyer’s rate left little to celebrate.','The price on the slip wasn’t doing the crew any favors.','Working the gear is one thing. Getting paid well for it is another.','Nothing about the work got cheaper just because the crab did.','The catch counted; the unit price made it a harder sell.'],
-  ['Maybe let someone else pick the next grounds.','The skipper might want to read the price board before the chart.','That’s a lot of sea to cross for a number like that.','The wheelhouse owes the deck a better spot next time.','A new bearing might do more than another speech from the captain.','The crew would probably trade the skipper’s excuses for a better quote.']],
+  ['Hard work, soft price','Hårt jobb, klent betalt','They brought crab. The buyer brought pocket change.','De kom med krabba. Köparen kom med småpengar.'],
+  ['The market has no mercy','Marknaden visar ingen nåd','The fuel bill didn’t get the memo about cheap crab.','Bränsleräkningen fick inget meddelande om att krabban var billig.'],
+  ['Tough price at the scales','Mager kurs vid vågen','I’d read the price board before setting out next time.','Nästa gång hade jag läst pristavlan innan jag kastade loss.']],
  heavy:[
-  ['A Heavy Landing for @','A Busy Shift at the Scales','@ Keeps the Dock Crew Moving','Serious Weight Comes Ashore','The Hold Earns Its Keep','A Big Haul at the Wharf'],
-  ['This run brought weight worth writing down.','The catch filled a substantial share of the boat’s hold.','The load, not a rare bonus, was the story here.','The wharf had plenty to work through on this unload.','A good portion of the hold made its way over the rail.','The boat answered the scales with a sizeable delivery.'],
-  ['That’s honest tonnage, whatever the price board says.','The crew earned a seat before the next tide.','The captain can claim a little credit for keeping the gear working.','A full shift at sea made a busy one ashore.','Some days the best brag is a heavy basket.','The dock crew will remember the weight.']],
+  ['The scales earn overtime','Vågen jobbar övertid','I sent for a second shift. And a second pot of coffee.','Jag kallade in ett extra skift. Och en kanna kaffe till.'],
+  ['Big haul hits the wharf','Stor fångst når kajen','The scale’s fine. The dock crew will need a minute.','Vågen klarade sig. Kajlaget behöver en minut.'],
+  ['A hold worth bragging about','Ett lastrum att skryta om','That’s what the big hatch is for. Somebody tell the others.','Det är det stora luckan är till för. Berätta det för de andra.']],
  salmon:[
-  ['Salmon Comes Ashore for @','Net Catch on the Landing Sheet','@ Brings In the Salmon','A Salmon Run Reaches the Wharf','The Net Pays a Visit to the Scales','Salmon Takes the Lead at the Dock'],
-  ['It was the fish, rather than the crab, that led this tally.','The landing showed what a working net can bring back.','Salmon took the larger share of the weight.','The slip had more fish on it than crab.','This receipt belongs to the salmon side of the season.','The net put its own stamp on the unload.'],
-  ['The pot crews can have the next headline.','There’s more than one way to keep a dock busy.','Good work from the net crew.','A reminder that crab doesn’t own the entire waterfront.','The weigh station doesn’t mind a change of catch.','The crew can mark the run down in the net log.']],
+  ['Salmon takes the front page','Laxen tar förstasidan','The crabs can write a letter to the editor.','Krabborna får skriva en insändare.'],
+  ['The nets beat the pots','Näten slog tinorna','Turns out the quay can smell of something other than crab.','Det visar sig att kajen kan lukta annat än krabba.'],
+  ['A good day to be a net','En bra dag för näten','If the skipper asks, yes, this absolutely counts as fishing.','Om skepparen undrar: ja, det här räknas absolut som fiske.']],
  routine:[
-  ['Back at the Wharf for @','Another Catch on the Books','The Harbor Tallies @’s Landing','A Landing to Keep the Season Moving','@ Adds to the Season’s Ledger','A Working Landing at the Docks'],
-  ['A straightforward delivery went across the scales.','The latest trip added another receipt to the ledger.','The catch came in without an exceptional price or a bonus.','It was a working landing instead of a record claim.','The new tally gives the boat something to build on.','The hold was unloaded and the dock recorded the catch.'],
-  ['A season is made out of days like this.','Not every trip needs a tall tale.','The crew can put this one on the books and get on with it.','A clean receipt is a decent way to finish a run.','The next good grounds are still out there.','A skipper can work with a result like that.']],
+  ['Another catch on the books','Ännu en fångst i liggaren','Nothing broke and everything got weighed. I call that a good day.','Inget gick sönder och allt blev vägt. Jag kallar det en bra dag.'],
+  ['A solid shift at the quay','Ett stabilt pass vid kajen','The crew can have my coffee. The skipper can have the bill.','Besättningen får mitt kaffe. Skepparen får räkningen.'],
+  ['An honest day’s haul','En redig dagsfångst','No records broken. No new stories for the insurance office.','Inga rekord slagna. Inga nya historier åt försäkringsbolaget.']],
 };
-const footnotes=[
- 'Today’s receipt stands on its own; the next trip starts with an empty hold.',
- 'The figure on the slip is for this unload, not the season so far.',
- 'This edition counts what crossed the scales, not what the skipper thought was in the pots.',
- 'Read the payment as a landing, not a ledger of the whole voyage’s costs.',
- 'Anyone comparing skippers should keep both the weight and the rate in view.',
- 'It’s the settled payment that makes the column, not the quote on the chart.',
- 'Whatever was promised at sea, the weigh station put the actual catch on the record.',
- 'The wharf can tally the catch. Whether the next trip pays better is up to the wheelhouse.',
-];
-export const HERALD_VARIANTS=Object.values(copy).reduce((n,parts)=>n+parts.reduce((m,part)=>m*part.length,footnotes.length),0);
-const fmt=n=>formatMoney(n,'en');
-const kg=n=>new Intl.NumberFormat('en-US',{maximumFractionDigits:1}).format(n);
-export function buildHerald(issue){
+const kg=(n,language='en')=>new Intl.NumberFormat(language==='sv'?'sv-SE':'en-US',{maximumFractionDigits:1}).format(n);
+export function buildHerald(issue,language='en'){
+ const sv=language==='sv',fmt=n=>formatMoney(n,language);
  const design=boats.get(issue.boat),port=HERALD_PORTS[issue.port];
  const weight=issue.crab+issue.salmon,capacity=issue.capacity??design.capacity,load=weight/capacity;
- const loadPercent=Math.min(100,Math.floor(100*load+1e-9));
- const mostlyCrab=issue.crab>issue.salmon;
+ const loadPercent=Math.min(100,Math.floor(100*load+1e-9)),mostlyCrab=issue.crab>issue.salmon;
  const tone=issue.contractBonus>0?'contract':weight&&load<.5?'light':weight&&load<.8?'short':issue.bonus>0?'rare':
   mostlyCrab&&issue.crabRate>=160?'prime':mostlyCrab&&issue.crabRate<75?'cheap':
   issue.salmon>issue.crab?'salmon':load>=.9?'heavy':'routine';
  let seed=2166136261;
  for(const ch of issue.id)seed=Math.imul(seed^ch.charCodeAt(0),16777619)>>>0;
- const pick=options=>{const value=options[seed%options.length];seed=Math.floor(seed/options.length);return value;};
- const [headline,lead,closer]=copy[tone].map(pick);
- const note=pick(footnotes);
+ const choices=copy[tone];
+ const [headlineEn,headlineSv]=choices[seed%choices.length];
+ const [,,quoteEn,quoteSv]=choices[Math.floor(seed/choices.length)%choices.length];
+ const headline=sv?headlineSv:headlineEn,quote=sv?quoteSv:quoteEn;
+ const weightLabel=sv?'Lossat':'Landed',amountLabel=sv?'Utbetalt':'Paid out';
+ const weightText=kg(weight,language)+' kg',amountText=fmt(issue.net);
+ const summary=weightText+' '+weightLabel.toLowerCase()+' · '+amountText+' '+amountLabel.toLowerCase();
+ const byline=issue.fleet?(sv?`F/V ${design.name} · Flotta: ${issue.name}`:`F/V ${design.name} · ${issue.name}’s fleet`):`${issue.name} · F/V ${design.name}`;
  const catches=[issue.crab&&kg(issue.crab)+' kg crab',issue.salmon&&kg(issue.salmon)+' kg salmon'].filter(Boolean).join(' and ');
  const landed=catches?'landed '+catches+' at '+port:'brought a special catch to '+port;
  const fill=catches?' That’s '+loadPercent+'% of the '+(issue.capacity?'':'standard ')+kg(capacity)+' kg hold.':'';
@@ -149,8 +143,6 @@ export function buildHerald(issue){
  const price=issue.crab?' Crab averaged '+fmt(issue.crabRate)+' per kg before vessel bonuses.':'';
  const premium=issue.contractBonus?' The total includes a '+fmt(issue.contractBonus)+' harbor contract bonus.':'';
  const bonus=issue.bonus===issue.gross&&issue.bonus>0?' The entire payment was a special-catch bonus.':issue.bonus?' The total includes a '+fmt(issue.bonus)+' special-catch bonus.':'';
- const angle=(tone==='light'||tone==='short')&&(issue.bonus||mostlyCrab&&issue.crabRate>=160)
-  ?issue.bonus?'The bonus helped the receipt, but it did not fill the hold.':'The good price softened the result, but it did not make up for the unused space.':'';
- return {tone,headline:headline.replaceAll('@',()=>issue.fleet?owner:issue.name),lead,closer,note:angle||note,design,port,loadPercent,
+ return {tone,headline,quote,design,port,loadPercent,summary,byline,weightLabel,weightText,amountLabel,amountText,
   receipt:`${subject} ${landed}.${fill} ${sale}${price}${premium}${bonus}`};
 }

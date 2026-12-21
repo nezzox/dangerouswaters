@@ -35,6 +35,37 @@ function metadata(p,state,sharedRival){
  return {name,boat,lights,x,y,heading,hour,landed,earned,pots:encodePots(p.pots),...(sharedRival&&{rivalPots:rivalGear(state)}),
   fleet:Object.fromEntries(p.fleet.map(b=>[b.id,{...b,pots:encodePots(b.pots)}]))};
 }
+const voyageId=id=>typeof id==='string'&&/^voyage-(0|[1-9][0-9]{0,10})$/.test(id);
+const voyageKinds=['influencer','auction','dive','radio','post','ghost','tag','lift','sound','last-voyage','quiet-tow','cold-cargo','black-box','handoff','documentary'];
+const voyageReason=new Set(['taken','active','unavailable']);
+const voyageHour=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=1e12+1000;
+function voyageFact(item){
+ if(!item||!voyageId(item.id)||!Number.isSafeInteger(item.cycle)||item.cycle!==Number(item.id.slice(7))||
+  !voyageKinds.includes(item.kind))return null;
+ const {id,kind,cycle}=item;
+ return {id,kind,cycle};
+}
+function voyageReceipt(item){
+ const base=voyageFact(item);
+ if(!base||!voyageHour(item.claimedAt)||!voyageHour(item.expiresAt)||item.expiresAt<=item.claimedAt)return null;
+ return Object.freeze({...base,claimedAt:item.claimedAt,expiresAt:item.expiresAt});
+}
+function offeredVoyageKind(cycle){
+ return voyageKinds[(Math.floor(cycle/3)*2+(cycle%3===2?1:0))%voyageKinds.length];
+}
+function voyageBoard(data){
+ if(!data||(data.hour!==null&&!voyageHour(data.hour)))return null;
+ let offer=null;
+ if(data.offer!==null){
+  const item=data.offer,base=voyageFact(item);
+  if(!base||!voyageHour(item.closesAt)||typeof item.claimed!=='boolean'||typeof item.claimedBySelf!=='boolean'||
+    (!item.claimed&&item.kind!==offeredVoyageKind(base.cycle)))return null;
+  offer=Object.freeze({...base,closesAt:item.closesAt,claimed:item.claimed,claimedBySelf:item.claimedBySelf});
+ }
+ const active=data.active===null?null:voyageReceipt(data.active);
+ if(data.active!==null&&!active)return null;
+ return Object.freeze({hour:data.hour,offer,active});
+}
 function signal(data){return data?.description?.type==='offer'||data?.description?.type==='answer'||!!data?.candidate;}
 
 export function createRareCloudMultiplayer(presence,{url,key,Socket=globalThis.WebSocket,Peer=globalThis.RTCPeerConnection,getLegacyToken,getCredential=s=>s.playerToken}={}){
@@ -130,8 +161,27 @@ export function createRareCloudMultiplayer(presence,{url,key,Socket=globalThis.W
    else if(link.candidates.length<100)link.candidates.push(data.candidate);
   }).catch(()=>{});
  }
+ function settleVoyage(r,outcome){
+  const q=r.voyageRequest;
+  if(!q)return;
+  r.voyageRequest=null;clearTimeout(q.timer);q.resolve(Object.freeze(outcome));
+ }
+ function voyageCommand(operation,id){
+  const r=room;
+  if(status!=='online'||!r)return Promise.resolve({ok:false,reason:'offline'});
+  if(!r.voyageEnabled)return Promise.resolve({ok:false,reason:'unsupported'});
+  if(!voyageId(id))return Promise.resolve({ok:false,reason:'unavailable'});
+  if(r.voyageRequest)return Promise.resolve({ok:false,reason:'busy'});
+  const request=crypto.randomUUID();
+  return new Promise(resolve=>{
+   const timer=setTimeout(()=>settleVoyage(r,{ok:false,reason:'timeout'}),4000);
+   r.voyageRequest={request,operation,id,timer,resolve};
+   if(!send(r,operation,{id,request}))settleVoyage(r,{ok:false,reason:'offline'});
+  });
+ }
  function dispose(r){
   if(!r)return;
+  settleVoyage(r,{ok:false,reason:'offline'});
   for(const id of r.links.keys())peerClose(r,id);
   for(const request of r.requests.values()){clearTimeout(request.timer);request.reject(Error('offline'));}
   r.requests.clear();
@@ -166,7 +216,7 @@ export function createRareCloudMultiplayer(presence,{url,key,Socket=globalThis.W
   room=r;status='connecting';
   opening=new Promise(resolve=>{
    r.timeout=setTimeout(()=>{if(room===r)reset();resolve(false);},18000);
-   ws.onopen=()=>{if(room===r)ws.send(JSON.stringify({type:'join',room:r.code,token:credential,create,market:true,rival:2,opg:1,...(key&&{key})}));};
+   ws.onopen=()=>{if(room===r)ws.send(JSON.stringify({type:'join',room:r.code,token:credential,create,market:true,rival:2,opg:1,voyages:1,...(key&&{key})}));};
    ws.onclose=()=>{if(room===r){room=null;opening=null;if(status!=='not-found')status='offline';peers=[];dispose(r);}if(!r.following)resolve(false);};
    ws.onmessage=ev=>{
     if(epoch!==generation||room!==r||typeof ev.data!=='string'||ev.data.length>13_000_000)return;
@@ -184,9 +234,26 @@ export function createRareCloudMultiplayer(presence,{url,key,Socket=globalThis.W
     }
     if(m.type==='joined'&&!r.id){
      r.id=m.id;r.host=m.host;if(Number.isFinite(m.marketHour))r.marketHour=m.marketHour;r.members=new Map(Object.entries(m.members));r.positions=new Map(Object.entries(m.positions));
+     r.voyageEnabled=m.voyageVersion===1;
+     if(r.voyageEnabled)r.voyageBoard=voyageBoard(m.voyageBoard);
      r.opgEnabled=m.opgVersion===1;if(r.opgEnabled)updateOpgTrack(r,m.opg,performance.now());
      if(rivalSample(m.rival)){r.rival=m.rival;r.thefts=Array.isArray(m.thefts)?m.thefts.filter(theftKey).slice(0,128):[];}
      if(!send(r,'member',metadata(presence(state),state,r.rival))){reset();resolve(false);}
+     return;
+    }
+    if(m.type==='voyage-board'&&r.voyageEnabled){
+     const board=voyageBoard(m.data);
+     if(board)r.voyageBoard=board;
+     return;
+    }
+    if(m.type==='voyage-result'&&r.voyageEnabled){
+     const q=r.voyageRequest;
+     if(!q||q.request!==m.request)return;
+     if(m.ok===true&&q.operation==='voyage-complete')settleVoyage(r,{ok:true});
+     else if(m.ok===true){
+      const active=voyageReceipt(m.active);
+      if(active?.id===q.id)settleVoyage(r,{ok:true,active});
+     }else if(m.ok===false&&voyageReason.has(m.reason))settleVoyage(r,{ok:false,reason:m.reason});
      return;
     }
     if(m.type==='opg'&&r.opgEnabled){updateOpgTrack(r,m.data,performance.now());return;}
@@ -273,6 +340,14 @@ export function createRareCloudMultiplayer(presence,{url,key,Socket=globalThis.W
    if(status!=='online'||!room)return null;
    const {id,host,members}=room,leader=Number.isFinite(members.get(host)?.hour)?host:[...members].filter(([,m])=>Number.isFinite(m.hour)).map(([uid])=>uid).sort()[0];
    return leader&&leader!==id?{id:leader,hour:members.get(leader)?.hour}:null;},
+  get voyageBoard(){
+   const data=status==='online'?room?.voyageBoard:null;
+   if(!data)return null;
+   const hour=room.marketHour??data.hour;
+   return hour===data.hour?data:Object.freeze({...data,hour});
+  },
+  claimVoyageContract(id){return voyageCommand('voyage-claim',id);},
+  completeVoyageContract(id){return voyageCommand('voyage-complete',id);},
   get radioCalls(){return [...(room?.radio.values()||[])].filter(c=>Date.now()-c.sentAt<600000).sort((a,b)=>a.sentAt-b.sentAt);},
   nextHerald(){return status==='online'?room.herald.take():null;},
   canRepel(id){return readyToRepel(room,id);},

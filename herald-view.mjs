@@ -1,44 +1,61 @@
-import {boatPreview} from './boat-preview.mjs?v=0.18.132';
 import {buildHerald} from './herald.mjs?v=0.18.132';
+import {getLanguage} from './i18n.mjs?v=0.18.135';
 
-function element(tag,text='',cls=''){
- const el=document.createElement(tag);
- if(text)el.textContent=text;
- if(cls)el.className=cls;
- return el;
-}
+export const HERALD_DISPLAY_MS=30_000;
 
-// Keep the original vessel preview when WebGL is available; print a simple profile otherwise.
-function vesselPlate(design){
- const figure=element('figure'),illustration=boatPreview(design),diagram=element('img','', 'herald-profile');
- const cabin=Math.min(250,Math.max(105,176+(design.length-24)*1.1));
- const beam=Math.min(18,Math.max(8,design.beam*1.5));
- const drawing=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 170"><rect width="400" height="170" fill="#cbd3cf"/><path fill="#adbeb9" d="M0 118h400v52H0z"/><path fill="#334747" d="M39 101h294l36-16-19 35-19 13H66z"/><path fill="#f0ece1" stroke="#334747" stroke-width="3" d="M${cabin} 101V${66-beam}h59l15 12v${23+beam}z"/><path stroke="#334747" stroke-width="5" d="M${cabin+22} ${66-beam}V36m15 14h-29m-106 47h63l22-26"/><path stroke="#496867" stroke-width="2" d="M52 142h98m15 0h138m17 0h40M84 150h113m21 0h105"/><path stroke="#334747" stroke-width="5" d="M${cabin+7} ${78-beam}h35"/></svg>`;
- diagram.src='data:image/svg+xml,'+encodeURIComponent(drawing);
- // The image itself has descriptive alternative text; avoid two announcements.
- diagram.alt='';diagram.setAttribute('aria-hidden','true');
- figure.append(illustration,diagram,element('figcaption',`F/V ${design.name} · ${design.length.toFixed(1)} m · Vessel profile`));
- return figure;
-}
-export function createHeraldView(){
- const root=element('aside','','harbor-herald'),close=element('button','×','herald-close');
- const story=element('article');let currentWorld;const shown=new Set();
- root.hidden=true;root.lang='en';root.translate=false;root.setAttribute('aria-label','Dutch Harbor Herald');
- close.type='button';close.setAttribute('aria-label','Dismiss the newspaper');
- close.onclick=()=>{root.hidden=true;if(document.activeElement===close)document.getElementById('world')?.focus({preventScroll:true});};
- root.append(close,story);document.body.append(root);
+export function createHeraldView({doc=document,language=getLanguage,schedule=setTimeout,cancel=clearTimeout}={}){
+ function element(tag,text='',cls=''){
+  const el=doc.createElement(tag);
+  if(text)el.textContent=text;
+  if(cls)el.className=cls;
+  return el;
+ }
+ const root=element('aside','','harbor-herald herald-brief'),story=element('article');
+ const status=element('div','','herald-live-status');
+ let currentWorld,issue,timer,lastLanguage;
+ const shown=new Set();
+
+ root.hidden=true;root.translate=false;
+ root.setAttribute('aria-label','Dutch Harbor Herald');
+ status.translate=false;
+ status.setAttribute('role','status');
+ status.setAttribute('aria-atomic','true');
+ root.append(story);
+ const monitor=doc.getElementById('deck-monitor');
+ if(monitor)monitor.after(root,status);
+ else doc.body.append(root,status);
+
+ function hide(){
+  if(timer!==undefined)cancel(timer);
+  timer=undefined;issue=undefined;root.hidden=true;
+  status.textContent='';
+ }
+ function render(locale){
+  const sv=locale==='sv',report=buildHerald(issue,locale);
+  const title=element('div','Dutch Harbor Herald','herald-brief-masthead');
+  const metrics=element('dl','','herald-brief-metrics');
+  for(const [label,value] of [[report.weightLabel,report.weightText],[report.amountLabel,report.amountText]]){
+   const item=element('div');item.append(element('dt',label),element('dd',value));metrics.append(item);
+  }
+  const supervisor=sv?'Kajchefen':'Quay supervisor';
+  root.lang=status.lang=locale;
+  story.replaceChildren(title,metrics,element('h2',report.headline),
+   element('div',report.byline,'herald-brief-byline'),
+   element('p',(sv?'”'+report.quote+'”':'“'+report.quote+'”')+' · '+supervisor,'herald-brief-quote'));
+  status.textContent=`Dutch Harbor Herald: ${report.summary}. ${report.byline}. ${report.headline}. ${supervisor}: ${report.quote}`;
+  lastLanguage=locale;
+ }
  return {update(worldId,canShow,next){
-  if(worldId!==currentWorld){root.hidden=true;currentWorld=worldId;shown.clear();}
-  if(!root.hidden||!canShow)return;
-  let issue;do{issue=next();}while(issue&&shown.has(issue.id));
-  if(!issue)return;
-  shown.add(issue.id);if(shown.size>128)shown.delete(shown.values().next().value);
-  const report=buildHerald(issue);
-  story.replaceChildren(element('div','THE BERING SEA EDITION','herald-edition'),
-   element('div','Dutch Harbor Herald','herald-masthead'),
-   element('div',`${report.port} • Waterfront Desk`,'herald-byline'),
-   element('h2',report.headline),element('p',report.lead,'herald-deck'),
-   vesselPlate(report.design),element('p',report.receipt),element('p',report.closer+' '+report.note,'herald-comment'));
+  if(currentWorld!==worldId){hide();currentWorld=worldId;shown.clear();}
+  if(!canShow){root.hidden=true;return;}
+  if(!issue){
+   do{issue=next();}while(issue&&shown.has(issue.id));
+   if(!issue)return;
+   shown.add(issue.id);
+   if(shown.size>128)shown.delete(shown.values().next().value);
+   render(language());
+   timer=schedule(hide,HERALD_DISPLAY_MS);
+  }else if(lastLanguage!==language())render(language());
   root.hidden=false;
  }};
 }

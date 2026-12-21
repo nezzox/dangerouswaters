@@ -1,3 +1,4 @@
+import {readVoyage,normalizeVoyageHistory,readVoyageRelics} from './harbor-voyages.mjs?v=0.18.135';
 import {readCrawler} from './crawler-pots.mjs?v=0.18.134';
 import {readRepellentIntervals,readRivalRepellent} from './repellent.mjs?v=0.18.134';
 import {readEquipment,normalizePotEquipment,potProfile} from './equipment.mjs?v=0.18.134';
@@ -17,7 +18,7 @@ import {normalizePotNumbers} from './pot-numbers.mjs?v=0.18.132';
 import {boatById} from './catalog.mjs?v=0.18.132';
 import {BERTH,restoreBerth,vesselIntersectsHarbor,chooseBerth,quayPoint,serviceOnlyQuayAt,buildDockRoute,dockRouteDuration} from './harbor.mjs?v=0.18.132';
 import {migrateWorld,MATTHEW_QUAY,clearWater} from './world.mjs?v=0.18.132';
-import {createGame,normalizeCruiseKnots} from './simulation.mjs?v=0.18.134';
+import {createGame,normalizeCruiseKnots} from './simulation.mjs?v=0.18.135';
 import {ensureCareer,vesselStats,installedVesselValue} from './career.mjs?v=0.18.132';
 import {normalizeFleetOrders} from './fleet-orders.mjs?v=0.18.132';
 import {INCIDENTS} from './incidents.mjs?v=0.18.132';
@@ -68,7 +69,7 @@ function restoreFleetHandoff(s){
 }
 export function restoreSeason(raw){if(!raw||raw.version!==1||!numbers(raw,['x','y','heading','hour','money','fuel','hull','cargo','capacity','deck','nextPot','engine','hold','gear'])||!Array.isArray(raw.pots)||raw.pots.length>200||!raw.pots.every(p=>numbers(p,['x','y','id','setAt']))||Math.abs(raw.money)>1e12||raw.fuel<0||raw.fuel>1e6||raw.hull<0||raw.hull>100||raw.capacity<(boatById(raw.career?.boat).hullStyle==='harborhand'?0:900)||raw.capacity>1e6||raw.deck<0||raw.deck>200||raw.cargo<0||!['engine','hold','gear'].every(k=>raw[k]>=0&&raw[k]<=3))return null;
  const droneRefund=retiredDroneRefund(raw);
- const s=ensureCareer({...createGame(),...raw,worldVersion:raw.worldVersion||0,paused:true,weatherMode:'live',realWeather:null,weatherStatus:null,throttle:0,speed:0,rudder:0,weatherOverride:null,activity:null,desiredKnots:0,equipment:readEquipment(raw.equipment),repellentRival:readRivalRepellent(raw.repellentRival),cruiseKnots:normalizeCruiseKnots(raw.cruiseKnots),lights:raw.lights!==false,deckJob:validJob(raw.deckJob),autopilot:null,skipperMission:null,autoHaulSlowing:false,autoSetSlowing:false,intelligentSetRunout:Number.isFinite(raw.intelligentSetRunout)?Math.max(0,Math.min(300,raw.intelligentSetRunout)):0,message:'Welcome back aboard.',log:[],popupEvents:[],lastHaul:null});const e=INCIDENTS.find(e=>e.id===raw.incident?.id);s.incident=e&&numbers(raw.incident,['remaining','cost'])&&raw.incident.remaining>0?{...raw.incident,system:e.system,name:e.name,remaining:Math.min(raw.incident.remaining,e.duration),cost:e.cost}:null;s.moored=null;if(raw.moored&&numbers(raw.moored,['x','y','heading'])){const berth=restoreBerth(raw.moored,s.career.boat);if(berth){s.moored={...berth};Object.assign(s,berth);}else if(Math.hypot(raw.moored.x-61.9,raw.moored.y-79)<.1){s.moored={...BERTH};Object.assign(s,BERTH);}}
+ const s=ensureCareer({...createGame(),...raw,worldVersion:raw.worldVersion||0,paused:true,weatherMode:'live',realWeather:null,weatherStatus:null,throttle:0,speed:0,rudder:0,weatherOverride:null,activity:null,desiredKnots:0,harborVoyage:readVoyage(raw.harborVoyage),harborVoyagesSeen:normalizeVoyageHistory(raw.harborVoyagesSeen),voyageRelics:readVoyageRelics(raw.voyageRelics),equipment:readEquipment(raw.equipment),repellentRival:readRivalRepellent(raw.repellentRival),cruiseKnots:normalizeCruiseKnots(raw.cruiseKnots),lights:raw.lights!==false,deckJob:validJob(raw.deckJob),autopilot:null,skipperMission:null,autoHaulSlowing:false,autoSetSlowing:false,intelligentSetRunout:Number.isFinite(raw.intelligentSetRunout)?Math.max(0,Math.min(300,raw.intelligentSetRunout)):0,message:'Welcome back aboard.',log:[],popupEvents:[],lastHaul:null});const e=INCIDENTS.find(e=>e.id===raw.incident?.id);s.incident=e&&numbers(raw.incident,['remaining','cost'])&&raw.incident.remaining>0?{...raw.incident,system:e.system,name:e.name,remaining:Math.min(raw.incident.remaining,e.duration),cost:e.cost}:null;s.moored=null;if(raw.moored&&numbers(raw.moored,['x','y','heading'])){const berth=restoreBerth(raw.moored,s.career.boat);if(berth){s.moored={...berth};Object.assign(s,berth);}else if(Math.hypot(raw.moored.x-61.9,raw.moored.y-79)<.1){s.moored={...BERTH};Object.assign(s,BERTH);}}
  const oldDock=s.deckJob&&['unload','undock'].includes(s.deckJob.kind)&&
   (formerMatthew(s.deckJob.berth)||formerMatthew(s.deckJob)||formerMatthew(s));
  if(oldDock)s.deckJob=null;

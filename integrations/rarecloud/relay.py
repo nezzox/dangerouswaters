@@ -12,7 +12,7 @@ import time
 
 from websockets.asyncio.server import serve
 from websockets.exceptions import ConnectionClosed
-from world import Registry
+from world import Registry, VOYAGE_REQUEST, valid
 
 
 def unpack(raw):
@@ -49,6 +49,7 @@ async def start(host,port,registry,stage_key,origins=None,verify_owner=None,publ
     market_sockets=set()
     rival_sockets=set()
     opg_sockets=set()
+    voyage_views={}
     active=0
     async def send(ws,kind,**payload):
         try:
@@ -60,6 +61,22 @@ async def start(host,port,registry,stage_key,origins=None,verify_owner=None,publ
     async def broadcast(code,kind,exclude=None,market_only=False,rival_only=False,opg_only=False,**payload):
         await asyncio.gather(*(send(ws,kind,**payload) for (c,uid),ws in tuple(sockets.items())
                                if c==code and uid!=exclude and (not market_only or ws in market_sockets) and (not rival_only or ws in rival_sockets) and (not opg_only or ws in opg_sockets)))
+    async def update_voyages(code,room):
+        async def send_board(ws,view,data):
+            if voyage_views.get(ws) is not view:
+                return
+            if not await send(ws,"voyage-board",data=data) and voyage_views.get(ws) is view:
+                voyage_views[ws]=None
+        pending=[]
+        for (c,uid),ws in tuple(sockets.items()):
+            if c != code or ws not in voyage_views:
+                continue
+            data=registry.voyage_board(code,room,uid)
+            view=(data["offer"],data["active"])
+            if voyage_views[ws] != view:
+                voyage_views[ws]=view
+                pending.append(send_board(ws,view,data))
+        await asyncio.gather(*pending)
     async def session(ws):
         nonlocal active
         if active>=64 or ws.request.path!=path:
@@ -80,6 +97,7 @@ async def start(host,port,registry,stage_key,origins=None,verify_owner=None,publ
             wants_market=first.get("market") is True
             wants_rival=first.get("rival") == 2
             wants_opg=type(first.get("opg")) is int and first.get("opg")==1
+            wants_voyages=type(first.get("voyages")) is int and first.get("voyages")==1
             legacy_uid=None
             if create is True and registry.pending(code):
                 if verify_owner and isinstance(first.get("legacyToken"),str):
@@ -119,7 +137,13 @@ async def start(host,port,registry,stage_key,origins=None,verify_owner=None,publ
                 if room.expire_opg(time.monotonic()):
                     await broadcast(code,"opg",opg_only=True,data=None)
                 rival_join.update(opgVersion=1,opg=room.opg_wire())
+            if wants_voyages:
+                data=registry.voyage_board(code,room,uid)
+                rival_join.update(voyageVersion=1,voyageBoard=data)
             await send(ws,"joined",id=uid,host=room.host,members=room.snapshot(),positions=room.positions,marketHour=room.market_hour,**rival_join)
+            if wants_voyages:
+                voyage_views[ws]=(data["offer"],data["active"])
+                await update_voyages(code,room)
             throttle,size_allowance,last=36.0,1024*1024,time.monotonic()
             async for raw in ws:
                 now=time.monotonic()
@@ -151,7 +175,16 @@ async def start(host,port,registry,stage_key,origins=None,verify_owner=None,publ
                                 if target_ws:
                                     await send(target_ws,"rival-theft",data=pot)
                             await broadcast(code,"market",market_only=True,hour=room.market_hour)
+                            await update_voyages(code,room)
                         await broadcast(code,"member",id=uid,data=value)
+                    elif kind in ("voyage-claim","voyage-complete") and wants_voyages:
+                        req=data.get("request") if type(data) is dict else None
+                        if not valid(VOYAGE_REQUEST,req):
+                            raise ValueError("invalid voyage request")
+                        operation=registry.claim_voyage if kind=="voyage-claim" else registry.complete_voyage
+                        result=operation(code,room,uid,data.get("id"))
+                        await update_voyages(code,room)
+                        await send(ws,"voyage-result",request=req,**result)
                     elif kind in ("opg-claim","opg-pose","opg-release") and wants_opg:
                         changed=False
                         if kind=="opg-claim":
@@ -197,6 +230,7 @@ async def start(host,port,registry,stage_key,origins=None,verify_owner=None,publ
             market_sockets.discard(ws)
             rival_sockets.discard(ws)
             opg_sockets.discard(ws)
+            voyage_views.pop(ws,None)
             if uid is not None:
                 del sockets[(code,uid)]
                 held=room.opg is not None and room.opg["id"]==uid

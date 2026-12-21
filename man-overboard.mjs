@@ -5,11 +5,13 @@ export const REPLACEMENT_HOVER=12,REPLACEMENT_DEPARTURE=14;
 const unit=n=>Math.max(0,Math.min(1,n));
 
 
-export function rollOverboard(state,side,random=Math.random,{wind=0,waves=0}={}){
+export function overboardRisk({wind=0,waves=0}={}){
  // Game balance: keep the calm baseline and cap each weather contribution.
  const exposure=(value,calm,rough)=>Math.max(0,Math.min(1,(value-calm)/(rough-calm)));
- const risk=(1+2*exposure(wind,10,42)+2*exposure(waves,.5,5.5))/2500;
- if(state.overboard||random()>=risk)return false;
+ return (1+2*exposure(wind,10,42)+2*exposure(waves,.5,5.5))/2500;
+}
+export function rollOverboard(state,side,random=Math.random,weather){
+ if(state.overboard||random()>=overboardRisk(weather))return false;
  state.crewLosses=(state.crewLosses||0)+1;
  state.overboard={phase:'fall',elapsed:0,side:side<0?-1:1};
  state.speed=state.throttle=state.desiredKnots=state.rudder=0;

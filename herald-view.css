@@ -1,0 +1,50 @@
+/* A narrow, passive news brief in the camera column, never a dialog or click blocker. */
+.harbor-herald.herald-brief{
+ position:static;transform:none;z-index:auto;box-sizing:border-box;
+ width:min(19rem,100%);min-width:0;min-height:0;flex:0 1 auto;max-height:10rem;
+ padding:.43rem .62rem .5rem;overflow:hidden;pointer-events:none;
+ background:#f6efdb;color:#30281e;border:1px solid #aa9775;border-radius:2px;
+ box-shadow:0 3px 12px #0005;text-shadow:none;font:.76rem/1.26 Georgia,serif;
+}
+.harbor-herald.herald-brief[hidden]{display:none}
+.herald-brief-masthead{
+ padding-bottom:.23rem;border-bottom:3px double #8e7554;color:#533c26;
+ font:700 .62rem/1.15 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;
+}
+.herald-brief .herald-brief-metrics{
+ margin:.35rem 0 .30rem;display:flex;align-items:flex-start;gap:.45rem 1rem;flex-wrap:wrap;font-family:system-ui,sans-serif;
+}
+.herald-brief-metrics dt{color:#554b3b;font-size:.62rem;font-weight:600}
+.herald-brief-metrics dd{margin:0;color:#242b28;font-size:.93rem;font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}
+.herald-brief h2{color:#30281e;font:bold .85rem/1.17 Georgia,serif;margin:0 0 .13rem;overflow-wrap:anywhere}
+.herald-brief-byline{
+ color:#584837;font:.61rem/1.25 system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.herald-brief p.herald-brief-quote{margin:.25rem 0 0;color:#403322;font-style:italic;overflow-wrap:anywhere}
+.herald-live-status{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:600px){
+ .radio-feed{
+  --herald-mobile-height:min(27dvh,8.7rem);
+  --herald-mobile-width:min(15.5rem,calc(100vw - 165px));
+  --herald-mobile-bottom:calc(var(--toolbar-height,69px) + max(52px,var(--pot-action-height,42px) + 16px));
+ }
+ .harbor-herald.herald-brief{
+  position:fixed;left:8px;top:auto;bottom:var(--herald-mobile-bottom);
+  width:var(--herald-mobile-width);max-height:var(--herald-mobile-height);
+  padding:.32rem .5rem .38rem;
+ }
+ .herald-brief-masthead{padding-bottom:.17rem;border-bottom-width:2px}
+ .herald-brief .herald-brief-metrics{margin:.23rem 0 .22rem}
+ .herald-brief h2{font-size:.77rem}
+ .herald-brief p.herald-brief-quote{margin-top:.18rem;font-size:.71rem;line-height:1.2}
+ .radio-feed:has(>.herald-brief:not([hidden])) > .deck-monitor{
+  bottom:calc(var(--herald-mobile-bottom) + var(--herald-mobile-height) + 6px);
+  left:8px;transform:none;width:var(--herald-mobile-width);
+ }
+}
+@media(max-width:600px) and (max-height:550px){
+ .radio-feed:has(>.herald-brief:not([hidden])) > .deck-monitor .deck-monitor-screen{
+  max-height:clamp(2rem,calc(100dvh - var(--hud-header-height,82px) - var(--herald-mobile-bottom) - var(--herald-mobile-height) - 44px),19dvh);
+ }
+ .radio-feed:has(>.herald-brief:not([hidden])) > .deck-monitor canvas{object-fit:contain}
+}

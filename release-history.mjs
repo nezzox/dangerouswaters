@@ -1,6 +1,23 @@
 // Published history. Add each new release here alongside release-notes.json.
 export const releases=[
 {
+ "version": "0.18.135",
+ "notes": {
+  "en": [
+   "Rare voyages bring passengers, dive trainees, rescues, mail, research, salvage and other one-off jobs to the Bering Sea.",
+   "The Floating Auction runs offshore. Find the buyer ship, come alongside and sell the catch for more than in Dutch Harbor.",
+   "In compatible multiplayer rooms, only the first captain to claim each offer gets it. Existing crab-delivery contracts still work.",
+   "The Dutch Harbor Herald now shows a 30-second bulletin beneath the deck camera, with total cargo, net earnings and comments from the waterfront."
+  ],
+  "sv": [
+   "Sällsynta specialuppdrag tar med passagerare, dykare, räddning, post, forskning, bärgning och andra engångsjobb till Berings hav.",
+   "Den flytande auktionen finns ute till havs. Hitta köparfartyget, lägg till långsides och sälj fångsten för mer än i Dutch Harbor.",
+   "I kompatibla multiplayerlobbyer får första kaptenen som accepterar uppdraget det. Befintliga leveranskontrakt fortsätter fungera.",
+   "Dutch Harbor Herald visas nu under däckkameran i 30 sekunder, med total fångstvikt, nettobelopp och reaktioner från kajen."
+  ]
+ }
+},
+{
  "version": "0.18.134",
  "notes": {
   "en": [

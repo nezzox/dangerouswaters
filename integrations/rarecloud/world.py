@@ -20,6 +20,13 @@ MARKET_PERIOD = 240
 OPG_LEASE_MAX = 420
 OPG_HEARTBEAT = 8
 OPG_REST = 360
+VOYAGE_ID = re.compile(r"voyage-(0|[1-9][0-9]{0,10})\Z")
+VOYAGE_REQUEST = re.compile(r"[a-z0-9-]{8,50}\Z")
+VOYAGE_PERIOD = 96
+VOYAGE_LEASE = 720
+VOYAGE_KINDS_V1 = ("influencer", "dive", "radio", "post", "ghost", "tag", "lift", "sound")
+VOYAGE_KINDS = ("influencer", "auction", "dive", "radio", "post", "ghost", "tag", "lift", "sound",
+                "last-voyage", "quiet-tow", "cold-cargo", "black-box", "handoff", "documentary")
 GEAR_KEY = re.compile(f"{KEY}/{KEY}/{KEY}\\Z")
 
 
@@ -116,6 +123,26 @@ def landing(value, name, now):
     return {**result,"id":value["id"],"boat":value["boat"],"port":value["port"],"name":name,"sentAt":now}
 
 
+def voyage_for_cycle(cycle):
+    # Rotate through actual listings, not through the cycles with no offer.
+    ordinal = (cycle // 3) * 2 + int(cycle % 3 == 2)
+    return {"id": f"voyage-{cycle}", "cycle": cycle, "kind": VOYAGE_KINDS[ordinal % len(VOYAGE_KINDS)]}
+
+
+def offered_voyage(hour):
+    if hour is None:
+        return None
+    cycle = int(hour // VOYAGE_PERIOD)
+    phase = hour - cycle * VOYAGE_PERIOD
+    if cycle % 3 == 1 or not 18 <= phase < 78:
+        return None
+    return {**voyage_for_cycle(cycle), "closesAt": cycle * VOYAGE_PERIOD + 78}
+
+
+def voyage_receipt(cycle, kind, claimed_at, expires_at):
+    return {"id": f"voyage-{cycle}", "cycle": cycle, "kind": kind, "claimedAt": claimed_at, "expiresAt": expires_at}
+
+
 class Registry:
     def __init__(self, path, allow_create, quota=10_000):
         self.allow_create = allow_create
@@ -126,6 +153,21 @@ class Registry:
         self.db.execute("CREATE TABLE IF NOT EXISTS market_clock(code TEXT PRIMARY KEY, hour REAL NOT NULL)")
         self.db.execute("CREATE TABLE IF NOT EXISTS rival_clock(code TEXT PRIMARY KEY, hours REAL, theft REAL, trip INTEGER, ox REAL, oy REAL)")
         self.db.execute("CREATE TABLE IF NOT EXISTS rival_thefts(code TEXT, uid TEXT, pot TEXT, PRIMARY KEY(code,uid,pot))")
+        self.db.execute("""CREATE TABLE IF NOT EXISTS voyage_claims (
+            code TEXT NOT NULL, cycle INTEGER NOT NULL, uid TEXT NOT NULL, claimed_at REAL NOT NULL,
+            expires_at REAL NOT NULL, closed INTEGER NOT NULL DEFAULT 0, kind TEXT NOT NULL, PRIMARY KEY (code,cycle)
+        )""")
+        # Development relays before the catalogue expansion derived kind on read.
+        # Backfill their receipts once; subsequent claims keep the accepted kind.
+        if not any(row[1] == "kind" for row in self.db.execute("PRAGMA table_info(voyage_claims)")):
+            with self.db:
+                self.db.execute("BEGIN IMMEDIATE")
+                self.db.execute("ALTER TABLE voyage_claims ADD COLUMN kind TEXT")
+                cycles = [row[0] for row in self.db.execute("SELECT DISTINCT cycle FROM voyage_claims")]
+                self.db.executemany("UPDATE voyage_claims SET kind=? WHERE cycle=?",
+                                    [(VOYAGE_KINDS_V1[(cycle * 7 + cycle // 5) % len(VOYAGE_KINDS_V1)], cycle) for cycle in cycles])
+        self.db.execute("""CREATE INDEX IF NOT EXISTS voyage_active_captain
+                           ON voyage_claims(code,uid,closed,expires_at)""")
         self.rooms = {}
     def close(self):
         self.db.close()
@@ -173,6 +215,70 @@ class Registry:
         room.host = row[0]
         room.join(uid)
         return uid, room
+    def _active_voyage(self, code, uid, hour):
+        if hour is None:
+            return None
+        row = self.db.execute("""SELECT cycle,kind,claimed_at,expires_at FROM voyage_claims
+                                 WHERE code=? AND uid=? AND closed=0 AND expires_at>? LIMIT 1""",
+                              (code, uid, hour)).fetchone()
+        return voyage_receipt(*row) if row else None
+
+    def voyage_board(self, code, room, uid):
+        hour = room.market_hour
+        offer = offered_voyage(hour)
+        if offer is not None:
+            owner = self.db.execute("SELECT uid,kind FROM voyage_claims WHERE code=? AND cycle=?",
+                                    (code, offer["cycle"])).fetchone()
+            if owner:
+                offer.update(kind=owner[1])
+            offer.update(claimed=owner is not None, claimedBySelf=bool(owner and owner[0] == uid))
+        return {"hour": hour, "offer": offer, "active": self._active_voyage(code, uid, hour)}
+
+    def claim_voyage(self, code, room, uid, contract_id):
+        room.ready(uid)
+        if not valid(VOYAGE_ID, contract_id) or room.market_hour is None:
+            return {"ok": False, "reason": "unavailable"}
+        cycle = int(contract_id[7:])
+        hour = room.market_hour
+        offer = offered_voyage(hour)
+        # No await in a claim. BEGIN IMMEDIATE also serializes the read/check/write
+        # with other SQLite writers; the per-offer PK is a second exclusivity gate.
+        with self.db:
+            self.db.execute("BEGIN IMMEDIATE")
+            prior = self.db.execute("""SELECT uid,kind,claimed_at,expires_at,closed FROM voyage_claims
+                                       WHERE code=? AND cycle=?""", (code, cycle)).fetchone()
+            if prior:
+                owner, kind, claimed_at, expires_at, closed = prior
+                if owner != uid:
+                    return {"ok": False, "reason": "taken"}
+                if not closed and hour < expires_at:
+                    return {"ok": True, "active": voyage_receipt(cycle, kind, claimed_at, expires_at)}
+                return {"ok": False, "reason": "unavailable"}
+            if offer is None or offer["id"] != contract_id:
+                return {"ok": False, "reason": "unavailable"}
+            if self._active_voyage(code, uid, hour):
+                return {"ok": False, "reason": "active"}
+            expires_at = hour + VOYAGE_LEASE
+            self.db.execute("""INSERT INTO voyage_claims (code,cycle,uid,claimed_at,expires_at,kind)
+                               VALUES (?,?,?,?,?,?)""", (code, cycle, uid, hour, expires_at, offer["kind"]))
+            self.db.execute("DELETE FROM voyage_claims WHERE code=? AND cycle<?",
+                            (code, cycle - math.ceil(VOYAGE_LEASE / VOYAGE_PERIOD) - 1))
+            self.db.execute("""INSERT INTO market_clock VALUES(?,?) ON CONFLICT(code)
+                               DO UPDATE SET hour=max(excluded.hour,market_clock.hour)""", (code, hour))
+        room.last_market_save = hour
+        return {"ok": True, "active": voyage_receipt(cycle, offer["kind"], hour, expires_at)}
+
+    def complete_voyage(self, code, room, uid, contract_id):
+        room.ready(uid)
+        if not valid(VOYAGE_ID, contract_id):
+            return {"ok": False, "reason": "unavailable"}
+        cycle = int(contract_id[7:])
+        with self.db:
+            matched = self.db.execute("UPDATE voyage_claims SET closed=1 WHERE code=? AND cycle=? AND uid=?",
+                                      (code, cycle, uid)).rowcount
+        # The offer remains taken, including after a completion/cancellation.
+        return {"ok": True} if matched else {"ok": False, "reason": "taken"}
+
     def persist_market(self,code,room):
         if room.market_hour is None:
             return
