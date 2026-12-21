@@ -1,3 +1,5 @@
+import {buoyStyle} from './equipment.mjs?v=0.18.134';
+import {buoyMesh,buoyLampOn} from './buoy-style-mesh.mjs?v=0.18.134';
 import {dutchHarborSeason} from './harbor-calendar.mjs';
 import {buildDutchHarborSeason} from './harbor-season-mesh.mjs';
 import {createCruiseScene} from './cruise-scene.mjs?v=0.18.132';
@@ -200,15 +202,22 @@ export function createScene(canvas,{preview=false,reviewCamera=null,harborDate=(
   if(opacity<1){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);}
   else gl.disable(gl.BLEND);
  }
+ const equippedBuoys=new Map();
  function drawPotBuoy(p,model,pot,w,t,reveal){
+  const style=!pot.seaFind&&buoyStyle(pot.buoyStyle);
+  let custom=style&&equippedBuoys.get(style.id);
+  if(style&&!custom){
+   const parts=buoyMesh(style);
+   custom={body:mesh(parts.body),beacon:mesh(parts.beacon,11,6)};equippedBuoys.set(style.id,custom);
+  }
   const at=transform(pot.x,surfaceHeight(pot.x,pot.y,t,w.waves),pot.y,0,Math.sin(t+pot.id)*.10,Math.cos(t*.7+pot.id)*.08);
   if(!reveal||reveal.hull>0){
    if(reveal)contactMaterial(p,reveal.hull);
-   drawMesh(p,model,at);
+   drawMesh(p,custom?.body||model,at);
    if(reveal)contactMaterial(p,1);
   }
   const pulse=(t+(Number(pot.id)||0)*.71)%3.4;
-  if(p===solid&&(pot.seaFind?reveal?.flash>.01&&seaFindFlashes(t):daylight<.52&&(pulse<.21||(pulse>.38&&pulse<.55))))drawMesh(p,pot.seaFind?seaFindBeacon:buoyBeacon,at);
+  if(p===solid&&(pot.seaFind?reveal?.flash>.01&&seaFindFlashes(t):daylight<.52&&(style?buoyLampOn(style,pulse):pulse<.21||(pulse>.38&&pulse<.55))))drawMesh(p,pot.seaFind?seaFindBeacon:custom?.beacon||buoyBeacon,at);
  }
  let opgMesh=null,opgLoad=null,opgBody=null,opgModel=null;
  const opgDimensions={length:18.5,beam:6.1};

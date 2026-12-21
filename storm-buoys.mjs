@@ -39,7 +39,7 @@ export function tickPotDrift(s,dt,weather,sheltered,onChange=()=>{}){
  s.buoyStormExposure=(s.buoyStormExposure||0)+dt*Math.min(2,(weather.waves-5.5)/1.5);
  if(s.buoyStormExposure<STORM_CHECK_SECONDS)return;
  s.buoyStormExposure=0;
- const p=s.pots.find(p=>!p.longwake&&!p.drift&&s.hour-p.setAt>=STORM_POT_AGE&&Math.hypot(s.x-p.x,s.y-p.y)>350&&Math.hypot(s.x-p.x,s.y-p.y)<STORM_REACH);
+ const p=s.pots.find(p=>!p.crawler&&!p.longwake&&!p.drift&&s.hour-p.setAt>=STORM_POT_AGE&&Math.hypot(s.x-p.x,s.y-p.y)>350&&Math.hypot(s.x-p.x,s.y-p.y)<STORM_REACH);
  if(!p)return;
  const moved=sweptPoint(p,weather);if(!moved)return;
  p.drift={originX:p.x,originY:p.y,bearing:moved.bearing,found:false};p.x=moved.x;p.y=moved.y;

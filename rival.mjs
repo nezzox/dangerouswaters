@@ -64,7 +64,9 @@ export function rivalPose(hours=0,ox=0,oy=0){
  if(p>.82&&i+1<legs.length&&!['turn-in','landing','docking','castoff'].includes(mode)&&legs[i+1][3]!=='turn-in')
   heading=mixHeading(heading,travelAngle(i+1),.5*ease((p-.82)/.18));
  const loaded=mode==='landing';
- const gear=pots.flatMap(([set,x,y,haul],n)=>time>=set&&time<haul?[{id:n+1,x:x+ox,y:y+oy}]:[]);
+ const tourStart=index*slotHours;
+ const gear=pots.flatMap(([set,x,y,haul],n)=>time>=set&&time<haul?
+  [{id:n+1,x:x+ox,y:y+oy,trip:index,setAt:tourStart+set,haulAt:tourStart+haul,kg:trip.potKg[n],rate}]:[]);
  const working=mode==='set'||mode==='haul';
  const load=working?.48:loaded?.12:.79;
  let deckJob=null;
@@ -79,7 +81,7 @@ export function rivalPose(hours=0,ox=0,oy=0){
  }
  return {id:'rival-volkov',name:RIVAL_NAME,ship:'Chyorny Volk',boat:RIVAL_DESIGN.id,rival:true,color:'#25272b',
   length:RIVAL_DESIGN.length,beam:RIVAL_DESIGN.beam,x:ax+(x-ax)*scale+weight*ox,y:ay+(y-ay)*scale+weight*oy,
-  heading,mode,index,landed:landed+(loaded?trip.kg:0),earned:earned+(loaded?trip.kg*rate:0),pots:gear,
+  heading,mode,index,at:tourStart+time,landed:landed+(loaded?trip.kg:0),earned:earned+(loaded?trip.kg*rate:0),pots:gear,
   throttle:load,speed:loaded||mode==='turn-in'||mode==='soak'?0:working?4.7:mode==='travel'?30*1852/3600:4.1,
   deckJob,
   stage:i};
@@ -107,7 +109,7 @@ export function readSoloRival(raw){
 const gearKey=pot=>{const p=potSetPoint(pot);return [p.setAt,p.x,p.y].join('/');};
 function availablePots(s){
  return [s,...(s.career?.fleet||[])].flatMap(b=>(b.pots||[]).filter(p=>
-  Number.isFinite(p.setAt)&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&!(p.haul>0)
+  !p.crawler&&Number.isFinite(p.setAt)&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&!(p.haul>0)
   &&![b.deckJob,b.suspendedDeckWork].some(j=>j?.kind==='haul'&&j.potId===p.id)).map(p=>[b,p]));
 }
 export function rivalGear(s){

@@ -535,6 +535,34 @@ Object.assign(sv,{
  'Ten sizes per vessel family. Prices include a commissioned, fueled hull.':'Tio storlekar per båtserie. Priset inkluderar en körklar, fulltankad båt.',
  'Most vessel families come in ten sizes. Prices include a commissioned, fueled hull.':'De flesta båtserier finns i tio storlekar. Priset inkluderar en körklar, fulltankad båt.'
 });
+Object.assign(sv,{
+ 'Equipment':'Utrustning','All equipment':'All utrustning','Crab Pots':'Krabbtinor','Add-ons':'Tillbehör','Consumables':'Förbrukningsvaror',
+ 'Buoy Styles':'Bojstilar','Buoy paint and lamp colors':'Bojens färg och lampa',
+ 'Buoy selected for future sets.':'Bojstilen är vald för kommande utsättningar.',
+ 'Equipment storage is full.':'Utrustningsförrådet är fullt.','Storage full':'Förrådet är fullt',
+ 'Standard Pot':'Standardtina','Quickfill Pot':'Snabbfyllande tina','Deep Basket':'Djuptina','Pot Fill Sensor':'Fyllnadssensor','Crab Repellent':'Krabbavskräckare',
+ 'Equipment is only available while secured at Dutch Harbor.':'Utrustning kan bara köpas när du är förtöjd i Dutch Harbor.',
+ 'Not enough cash for this equipment.':'Du har inte råd med utrustningen.',
+ 'Pot selected for future sets.':'Tinmodellen är vald för kommande utsättningar.',
+ 'Equipment purchased.':'Utrustningen är köpt.','Equipment already owned.':'Du äger redan utrustningen.','Unknown equipment.':'Okänd utrustning.',
+ 'Use near a competitor’s pot at sea. Each use consumes one canister.':'Använd till havs nära en konkurrents tina. En behållare går åt per användning.',
+ 'Pot models and the fill sensor apply to newly set crab pots. With the sensor fitted, check the fill above the pot before hauling it.':'Tinmodeller och fyllnadssensorn gäller nya utsättningar. Med sensorn kan du se fyllnadsgraden ovanför tinan innan du halar den.',
+ 'Canisters aboard:':'Behållare ombord:','Standard kit':'Standardutrustning',
+ 'Buy & equip':'Köp och välj','Equip':'Välj','Equipped':'Vald','Installed':'Installerad',
+});
+Object.assign(sv,{
+ 'DEPLOY REPELLENT':'LÄGG UT KRABBSKRÄMMA',
+ 'Buoy style selected for future sets.':'Bojdesign vald för nya tinor.',
+ 'No repellent canisters aboard.':'Ingen krabbskrämma ombord.',
+ 'Repellent deployment already in progress.':'Krabbskrämman håller redan på att läggas ut.',
+ 'No eligible competitor buoy within repellent range.':'Ingen konkurrentboj inom räckhåll.',
+ 'The competitor buoy is no longer available. Canister kept.':'Konkurrentens boj är inte längre tillgänglig. Behållaren är kvar.',
+ 'Could not reach the competitor. Canister kept.':'Kunde inte nå konkurrenten. Behållaren är kvar.',
+ 'Repellent deployed. Nearby competitor pots fill at half speed while active.':'Krabbskrämman är utlagd. Konkurrentens tinor i närheten fylls i halv takt medan den verkar.',
+ 'Crawler moving':'Tinan vandrar',
+ 'Crawler Pot is still moving. Haul it once it settles.':'Tinan vandrar fortfarande. Dra upp den när den har stannat.',
+ 'Wait for Crawler Pots to settle before planning automatic pickup.':'Vänta tills tinorna har stannat innan du planerar automatisk upphämtning.',
+});
 const lookup=new Map(Object.entries(sv).map(([key,value])=>[key.toLowerCase(),value]));
 const escape=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const phrases=new RegExp(`(?<![\\p{L}\\p{N}])(?:${[...lookup.keys()].sort((a,b)=>b.length-a.length).map(escape).join('|')})(?![\\p{L}\\p{N}])`,'giu');

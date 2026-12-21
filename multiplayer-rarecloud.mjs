@@ -2,6 +2,7 @@
 import {rivalGear} from './rival.mjs?v=0.18.132';
 import {createHeraldInbox} from './herald.mjs?v=0.18.132';
 import {positionInterval,vesselPosition} from './multiplayer-pacing.mjs?v=0.18.132';
+import {readRepellentTarget,acceptRemoteRepellent,acceptSharedRivalRepellent} from './repellent.mjs?v=0.18.134';
 
 const unpack=(sample,member,sentAt)=>Array.isArray(sample)&&sample.length===3&&sample.every(Number.isFinite)?
  {...member,x:sample[0],y:sample[1],heading:sample[2],positionSample:sample,sentAt}:member;
@@ -43,7 +44,47 @@ export function createRareCloudMultiplayer(presence,{url,key,Socket=globalThis.W
   try{r.ws.send(JSON.stringify({type,...(data!==undefined&&{data}),...(to&&{to})}));return true;}
   catch{return false;}
  }
- function peerClose(r,id){const link=r.links.get(id);r.links.delete(id);link?.channel?.close();link?.pc.close();}
+ function peerClose(r,id){const link=r.links.get(id);r.links.delete(id);link?.channel?.close();link?.repellent?.close();link?.pc.close();}
+ const repellentChannel='repellent-v1';
+ const requestId=id=>typeof id==='string'&&/^[a-z0-9-]{8,50}$/.test(id);
+ function repelSend(link,payload){
+  const dc=link?.repellent;
+  if(dc?.readyState!=='open'||dc.bufferedAmount>4096)return false;
+  try{dc.send(JSON.stringify(payload));return true;}catch{return false;}
+ }
+ function bindRepellent(r,id,link,dc){
+  link.repellent=dc;link.repelReplies=new Map();link.lastRepellentPacket=-Infinity;link.lastRepellentSuccess=-Infinity;
+  dc.onmessage=ev=>{
+   if(room!==r||status!=='online'||r.links.get(id)!==link||typeof ev.data!=='string'||ev.data.length>1024)return;
+   let m;try{m=JSON.parse(ev.data);}catch{return;}
+   if(m?.type==='repellent-result'&&requestId(m.id)&&typeof m.ok==='boolean'){
+    const q=r.repellentRequests.get(m.id);
+    if(q?.peer===id){r.repellentRequests.delete(m.id);clearTimeout(q.timer);q.resolve(m.ok);}
+    return;
+   }
+   const now=performance.now(),sample=link.lastReceived;
+   if(now-link.lastRepellentPacket<150||!sample||now-sample.at>2600)return;
+   link.lastRepellentPacket=now;
+   const [x,y]=Array.isArray(sample.data?.boat)?sample.data.boat:[];
+   if(m?.type==='repellent-rival'){acceptSharedRivalRepellent(r.state,m.target,{x,y});return;}
+   if(m?.type!=='repellent-request'||!requestId(m.id))return;
+   let ok=link.repelReplies.get(m.id);
+   if(ok===undefined){
+    const target=readRepellentTarget(m.target);
+    // Peer matchmaking already binds the action to this connected captain.
+    // Use their recent vessel position, never a position asserted by an action.
+    ok=!!target&&r.state.hour-link.lastRepellentSuccess>=.45&&acceptRemoteRepellent(r.state,target,{x,y});
+    if(ok)link.lastRepellentSuccess=r.state.hour;
+    link.repelReplies.set(m.id,ok);
+    if(link.repelReplies.size>24)link.repelReplies.delete(link.repelReplies.keys().next().value);
+   }
+   repelSend(link,{type:'repellent-result',id:m.id,ok});
+  };
+ }
+ function readyToRepel(r,id){
+  const link=r?.links.get(id),sample=link?.lastReceived;
+  return status==='online'&&link?.repellent?.readyState==='open'&&!!sample&&performance.now()-sample.at<2400;
+ }
  function refresh(r){
   if(room!==r)return;
   peers=[...r.members.entries()].filter(([id])=>id!==r.id).map(([id,m])=>{
@@ -61,9 +102,13 @@ export function createRareCloudMultiplayer(presence,{url,key,Socket=globalThis.W
   const bind=dc=>{link.channel=dc;dc.onmessage=ev=>{
    if(typeof ev.data!=='string'||ev.data.length>16000)return;
    try{const data=JSON.parse(ev.data);if(!data.boat||Number.isFinite(link.lastReceived?.data.sentAt)&&data.sentAt<=link.lastReceived.data.sentAt)return;
-    link.lastReceived={at:performance.now(),data};refresh(r);}catch{}
+    link.lastReceived={at:performance.now(),data};
+    // Old clients ignore this optional bit. Do not send a new channel to an old
+    // client: their legacy handler assumes every channel carries vessel poses.
+    if(data.repellent==='v1'&&r.id<id&&!link.repellent)bindRepellent(r,id,link,pc.createDataChannel(repellentChannel,{ordered:true}));
+    refresh(r);}catch{}
   };};
-  pc.ondatachannel=e=>bind(e.channel);
+  pc.ondatachannel=e=>e.channel.label===repellentChannel?bindRepellent(r,id,link,e.channel):e.channel.label==='positions'?bind(e.channel):e.channel.close();
   pc.onicecandidate=e=>{if(e.candidate)send(r,'signal',{candidate:e.candidate.toJSON()},id);};
   if(r.id<id){bind(pc.createDataChannel('positions',{ordered:false,maxRetransmits:0}));
    void pc.createOffer().then(offer=>pc.setLocalDescription(offer)).then(()=>send(r,'signal',{description:pc.localDescription.toJSON()},id)).catch(()=>{});}
@@ -90,6 +135,8 @@ export function createRareCloudMultiplayer(presence,{url,key,Socket=globalThis.W
   for(const id of r.links.keys())peerClose(r,id);
   for(const request of r.requests.values()){clearTimeout(request.timer);request.reject(Error('offline'));}
   r.requests.clear();
+  for(const request of r.repellentRequests.values()){clearTimeout(request.timer);request.resolve(false);}
+  r.repellentRequests.clear();
   clearTimeout(r.timeout);
   try{r.ws.close();}catch{}
  }
@@ -113,7 +160,7 @@ export function createRareCloudMultiplayer(presence,{url,key,Socket=globalThis.W
   if(!url||!Socket||!credential)return Promise.resolve(false);
   reset();
   const generation=epoch,ws=new Socket(url);
-  const r={ws,code:state.worldId,id:null,host:null,members:new Map(),positions:new Map(),links:new Map(),requests:new Map(),
+  const r={ws,state,code:state.worldId,id:null,host:null,members:new Map(),positions:new Map(),links:new Map(),requests:new Map(),repellentRequests:new Map(),
    radio:new Map(),herald:createHeraldInbox(),lastMeta:-Infinity,lastPos:-Infinity,berth:null,reservation:null,
    lastLanding:null,heraldOut:[],lastHerald:-Infinity,rival:null,thefts:[]};
   room=r;status='connecting';
@@ -197,7 +244,7 @@ export function createRareCloudMultiplayer(presence,{url,key,Socket=globalThis.W
   if(!room||room.code!==state.worldId){if(!opening&&now>=retryAt){retryAt=now+3000;void sync(state,state.worldId===state.ownWorldId);}return;}
   const r=room;
   if(status!=='online')return;
-  syncOpg(r,state,now);
+  r.state=state;syncOpg(r,state,now);
   const p=presence(state);
   const berth=p.berth?Math.round(p.berth.x/5)+'_'+Math.round(p.berth.y/5):null;
   if(berth!==r.berth&&!r.reservation&&send(r,'berth',berth)){
@@ -210,7 +257,7 @@ export function createRareCloudMultiplayer(presence,{url,key,Socket=globalThis.W
    const link=r.links.get(m.id);
    if(link?.channel?.readyState!=='open'){fallback=true;continue;}
    if(now-link.lastSent<positionInterval(Math.hypot(p.x-m.x,p.y-m.y))||link.channel.bufferedAmount>16000)continue;
-   try{link.channel.send(JSON.stringify({...sample(),sentAt:performance.timeOrigin+now,hour:p.hour}));link.lastSent=now;}
+   try{link.channel.send(JSON.stringify({...sample(),sentAt:performance.timeOrigin+now,hour:p.hour,repellent:'v1'}));link.lastSent=now;}
    catch{fallback=true;}
   }
   if(fallback&&now-r.lastPos>=600&&send(r,'position',sample()))r.lastPos=now;
@@ -228,6 +275,25 @@ export function createRareCloudMultiplayer(presence,{url,key,Socket=globalThis.W
    return leader&&leader!==id?{id:leader,hour:members.get(leader)?.hour}:null;},
   get radioCalls(){return [...(room?.radio.values()||[])].filter(c=>Date.now()-c.sentAt<600000).sort((a,b)=>a.sentAt-b.sentAt);},
   nextHerald(){return status==='online'?room.herald.take():null;},
+  canRepel(id){return readyToRepel(room,id);},
+  async sendRepellent(peer,target){
+   const r=room,wire=readRepellentTarget(target);
+   if(!wire||!readyToRepel(r,peer)||r.repellentRequests.size>=1)return false;
+   const id=crypto.randomUUID();
+   return new Promise(resolve=>{
+    const timer=setTimeout(()=>{r.repellentRequests.delete(id);resolve(false);},3800);
+    r.repellentRequests.set(id,{peer,timer,resolve});
+    if(!repelSend(r.links.get(peer),{type:'repellent-request',id,target:wire})){
+     r.repellentRequests.delete(id);clearTimeout(timer);resolve(false);
+    }
+   });
+  },
+  shareRivalRepellent({trip,id,x,y,start}){
+   if(status!=='online'||!room)return;
+   for(const [peer,link] of room.links)if(readyToRepel(room,peer)){
+    repelSend(link,{type:'repellent-rival',target:{trip,id,x,y,start}});
+   }
+  },
   async sendRadio(target,text){
    if(status!=='online'||!room.members.has(target)||target===room.id||typeof text!=='string'||!text.trim()||text.trim().length>280)throw Error('unavailable');
    const id=crypto.randomUUID();await request(room,id,'radio',{id,text:text.trim()},target);

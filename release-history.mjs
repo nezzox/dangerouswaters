@@ -1,6 +1,21 @@
 // Published history. Add each new release here alongside release-notes.json.
 export const releases=[
 {
+ "version": "0.18.134",
+ "notes": {
+  "en": [
+   "The Dutch Harbor shop has an Equipment tab for three specialist pots, a fill sensor, 20 cosmetic buoy designs and single-use Crab Repellent.",
+   "Crawler Pots seek richer ground within the deployment zone. A new sensor shows estimated catch and capacity above equipped buoys.",
+   "Crab Repellent costs $2,000,000 per canister and halves new catch in that competitor’s pots within 120 m of the target buoy for up to eight in-game hours. Player targets require a compatible direct connection."
+  ],
+  "sv": [
+   "Shoppen i Dutch Harbor har nu utrustning: tre specialisttinor, en fyllnadssensor, 20 kosmetiska bojdesigner och en krabbskrämma för engångsbruk.",
+   "Vandrande tinor söker sig mot bättre botten inom samma fiskezon. Sensorn visar uppskattad fångst och kapacitet vid utrustade bojar.",
+   "Krabbskrämman kostar 2 000 000 dollar per behållare och halverar ny fångst i konkurrentens tinor inom 120 m från den valda bojen i upp till åtta speltimmar. Mot andra spelare krävs en kompatibel direktanslutning."
+  ]
+ }
+},
+{
  "version": "0.18.133",
  "notes": {
   "en": [
