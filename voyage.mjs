@@ -3,7 +3,7 @@ import {tickOpg,opgNeedsStep} from './opg-encounter.mjs?v=0.18.132';
 import {vesselStats} from './career.mjs?v=0.18.138';
 import {recordSounderTransit} from './fishing-log.mjs?v=0.18.132';
 import {autologCrabContact,sonarRadius} from './sonar-signal.mjs?v=0.18.138';
-import {nearPort,step} from './simulation.mjs?v=0.18.138';
+import {nearPort,step} from './simulation.mjs?v=0.18.140';
 import {replacementSpeed} from './man-overboard.mjs?v=0.18.135';
 import {stepWake} from './wake.mjs?v=0.18.132';
 // One scaled clock for movement, fishing, weather, wake and visual animation.

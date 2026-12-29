@@ -11,7 +11,7 @@ import {STORM_SYSTEMS,tickStormSystems,systemStage,engineLimit,patchSystem,syste
 import {recordCrabCondition,tickCrabCondition,crabCondition} from './crab-condition.mjs?v=0.18.132';
 import {potSetPoint} from './storm-buoys.mjs?v=0.18.132';
 import {CAPTAIN_FEE,captainOffer,captainStyle,finishCaptainHire,useCaptain} from './captains.mjs?v=0.18.132';
-import {recordHeraldLanding} from './herald.mjs?v=0.18.138';
+import {recordHeraldLanding} from './herald.mjs?v=0.18.140';
 import {addSalmonCatch,salmonHoldRate,salmonCatch,isTowedNet,towNetLimit,salmonTowPoint,growSalmonTow} from './salmon-market.mjs?v=0.18.132';
 import {crabHoldValue,addCrabCatch,captureCrabSpecies} from './catch-value.mjs?v=0.18.138';
 import {PARTS,boatById} from './catalog.mjs?v=0.18.132';

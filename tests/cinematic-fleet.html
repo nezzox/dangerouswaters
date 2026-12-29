@@ -1,0 +1,28 @@
+<!doctype html><meta charset="utf-8"><title>Dangerous Waters · Fleet detail review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101d29;color:#e4e6e2;font:16px system-ui}header{padding:10px 20px;font-size:26px;font-weight:600;letter-spacing:1px}main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:6px}figure{margin:0;background:#172b37}canvas{display:block;width:100%;height:auto}figcaption{padding:7px 12px;color:#e5e9e9;font-size:16px}output{color:#d5c59d;font-size:12px;padding:0 12px}
+</style><header>Dangerous Waters · Cinematic fleet detail review</header><output id="result">Rendering...</output><main id="cards"></main>
+<script type="module">
+import {createScene} from '../scene.mjs';
+import {createGame} from '../simulation.mjs';
+import {BOATS,STARTER} from '../catalog.mjs';
+import {QUAY,quayPoint} from '../harbor.mjs';
+const params=new URLSearchParams(location.search),ids=params.get('ids')?.split(',')||['boat-2-1','boat-7-1','boat-9-8','boat-14-1','boat-23-1','boat-25-1'];
+const source=document.createElement('canvas'),scene=createScene(source,{preview:true,quality:2}),gl=source.getContext('webgl2');
+const width=640,height=360,night=params.has('night'),reverse=params.has('reverse'),results=[];
+const w={wind:13,windDirection:250,waves:.42,rain:night?.64:.10,front:.43,fog:night?.17:.05,temperature:4,snow:0};
+for(const id of ids){
+ const b=[STARTER,...BOATS].find(v=>v.id===id);if(!b)throw Error(id);
+ const s=createGame();s.career.boat=b.id;s.career.parts.lights=night?1:0;
+ Object.assign(s,{x:-32000,y:-44000,hour:night?3:12,worldHour:night?3:12,speed:0,heading:reverse?Math.PI:0,paused:false,lights:true,deck:Math.min(b.pots,18)});
+ scene.setZoom(.34*(b.length/24)**.84);scene.setTilt(.70);
+ for(let i=0;i<3;i++){scene.draw(s,w,44,width,height,1);await new Promise(r=>requestAnimationFrame(r));}
+ gl.finish();const error=gl.getError();if(error)throw Error(id+' WebGL error '+error);
+ const card=document.createElement('figure'),copy=document.createElement('canvas'),label=document.createElement('figcaption');
+ copy.width=width;copy.height=height;copy.getContext('2d').drawImage(source,0,0);
+ label.textContent=b.name+' · '+b.type;card.append(copy,label);cards.append(card);
+ results.push({id,error,deckReflection:scene.deckReflectionActive});
+}
+result.textContent=results.length+' vessels · actual WebGL2 renderer · '+(night?'night':'day');
+window.fleetDetailQA=results;result.dataset.done='ok';
+</script>

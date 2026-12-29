@@ -1,13 +1,13 @@
 import {isHarborhand} from './harborhand.mjs?v=0.18.132';
 import {STORM_SYSTEMS} from './storm-systems.mjs?v=0.18.132';
-import {conditions} from './simulation.mjs?v=0.18.138';
+import {conditions} from './simulation.mjs?v=0.18.140';
 import {CAPTAIN_FEE,captainCandidates,captainStyle} from './captains.mjs?v=0.18.132';
 import {RARE_CATCHES,rareValue,rareCount} from './rare-catch.mjs?v=0.18.132';
-import {boatPreview} from './boat-preview.mjs?v=0.18.138';
-import {translateText,localizeTree,toInternalMoney,getLanguage} from './i18n.mjs?v=0.18.137';
+import {boatPreview} from './boat-preview.mjs?v=0.18.140';
+import {translateText,localizeTree,toInternalMoney,getLanguage} from './i18n.mjs?v=0.18.140';
 import {SKILLS,PARTS,SHOP_BOATS,boatById} from './catalog.mjs?v=0.18.132';
 import {buyItem,buyBoat,switchOwnedBoat,vesselStats,tradeValue,inHarbor,shopReady,upgradePrerequisite,takeLoan,creditLimit} from './career.mjs?v=0.18.138';
-import {answerCaptain,answerFleetUpgrade,toggleFleetService,sellFleetVessel,fleetSaleValue,fleetStats,readFleetMessages,takeFleetCommand,fleetCommandBlock,queueFleetUpgrade,cancelFleetUpgrade,fleetUpgradePort,captainManagementBlock,dismissFleetCaptain,hireFleetCaptain,replaceFleetCaptain,transferFleetCaptain,recallFleetCaptain,releaseFleetCaptain,harborhandFleetOffer,useHarborhand} from './fleet.mjs?v=0.18.138';
+import {answerCaptain,answerFleetUpgrade,toggleFleetService,sellFleetVessel,fleetSaleValue,fleetStats,readFleetMessages,takeFleetCommand,fleetCommandBlock,queueFleetUpgrade,cancelFleetUpgrade,fleetUpgradePort,captainManagementBlock,dismissFleetCaptain,hireFleetCaptain,replaceFleetCaptain,transferFleetCaptain,recallFleetCaptain,releaseFleetCaptain,harborhandFleetOffer,useHarborhand} from './fleet.mjs?v=0.18.140';
 import {fleetUpgradeItem,fleetOrderPlans,fleetOrderBlock,vesselUpgradeRank} from './fleet-orders.mjs?v=0.18.138';
 import {EQUIPMENT,equipmentStatus,useEquipmentPurchase} from './equipment.mjs?v=0.18.138';
 const kr=n=>`${Math.round(n).toLocaleString('en-US')} kr`;

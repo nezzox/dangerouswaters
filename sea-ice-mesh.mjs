@@ -1,4 +1,4 @@
-import {geometry} from './geometry.mjs?v=0.18.138';
+import {geometry} from './geometry.mjs?v=0.18.140';
 
 const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 

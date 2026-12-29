@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><title>Dangerous Waters graphics comparison</title><style>body{margin:0;background:#08121b}canvas{display:block;position:absolute;inset:0;width:100vw;height:100vh}</style><canvas id="scene"></canvas><canvas id="weather"></canvas>
+<script type="module">
+import {createScene} from '../scene.mjs';
+import {createGame} from '../simulation.mjs';
+import {BERTHS,QUAY,quayPoint} from '../harbor.mjs';
+import {drawPrecipitation} from '../precipitation.mjs';
+const params=new URLSearchParams(location.search);
+const mode=params.get('mode')||'close',day=params.get('day')==='1';
+const canvas=document.querySelector('#scene'),overlay=document.querySelector('#weather'),ctx=overlay.getContext('2d');
+const s=createGame();Object.assign(s,{...BERTHS[1],hour:day?12:2,worldHour:day?12:2,speed:0,paused:false,lights:true});
+if(mode==='wide')Object.assign(s,quayPoint(-102,-63,QUAY));
+const weather={wind:13,windDirection:250,waves:.55,rain:day?.16:.78,front:.65,fog:day?.06:.22,temperature:4,snow:0};
+const quality=Number(params.get("quality")??2);const scene=createScene(canvas,{quality});if(!scene)throw Error('WebGL2 unavailable');
+scene.setZoom(mode==='wide'?1.25:mode==='detail'?.33:.54);if(mode==='detail')scene.setTilt(.72);
+overlay.width=innerWidth;overlay.height=innerHeight;
+const gl=canvas.getContext('webgl2');
+window.renderFixture=()=>{scene.draw(s,weather,44,innerWidth,innerHeight,1);ctx.clearRect(0,0,innerWidth,innerHeight);drawPrecipitation(ctx,weather,44,innerWidth,innerHeight,quality);};
+for(let i=0;i<4;i++){window.renderFixture();await new Promise(r=>setTimeout(r,300));}
+gl.finish();window.fixtureResult={error:gl.getError(),renderer:gl.getParameter(gl.RENDERER),debugRenderer:gl.getExtension('WEBGL_debug_renderer_info')?gl.getParameter(37446):'unavailable',mode,day,quality,quayReflection:scene.quayReflectionActive,deckReflection:scene.deckReflectionActive};document.body.dataset.done='1';
+</script>

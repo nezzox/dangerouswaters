@@ -7,7 +7,7 @@ precision highp float;precision highp int;
 uniform vec4 uRemoteLights[8];
 uniform vec4 uQuayLights[6];uniform float uSeaFog;uniform vec2 uContact;
 uniform float uDeckSign;uniform vec4 uLocalLights[10];uniform float uWorkRoll;uniform vec3 uCraneColor;
-uniform float uReflectionPass;uniform float uKind;uniform float uDaylight;uniform float uLights;uniform vec4 uLampUpgrade;uniform vec3 uRelativeEye;uniform mat4 uMVP;uniform mat4 uShadowMVP;uniform float uHullY;uniform vec4 uWake[48];uniform vec4 uWakeInfo[48];uniform int uWakeCount;uniform float uWakeTime;
+uniform float uReflectionPass;uniform float uGraphicQuality;uniform float uPlanarHeight;uniform vec4 uReflectionPlane;uniform float uKind;uniform float uDaylight;uniform float uLights;uniform vec4 uLampUpgrade;uniform vec3 uRelativeEye;uniform mat4 uMVP;uniform mat4 uShadowMVP;uniform float uHullY;uniform vec4 uWake[48];uniform vec4 uWakeInfo[48];uniform int uWakeCount;uniform float uWakeTime;
 uniform vec4 uAtmosphere;
 uniform float uBowWash;uniform float uDetailTime;uniform vec4 uSea;uniform float uTime;uniform vec4 uWeather;uniform vec4 uBoat;uniform vec3 uEye;uniform mat4 uVP;uniform mat4 uLightVP;
 float hash(vec2 p){uvec2 i=uvec2(ivec2(p));uint h=i.x*1597334677u^i.y*3812015801u;h=(h^(h>>16))*2246822519u;return float(h^(h>>13))/4294967295.;}
@@ -130,7 +130,20 @@ vec3 finishColor(vec3 c,vec3 world){if(uReflectionPass>.5)return c/(1.+c);float 
 // the overhead camera's height. Close fittings stay legible when zoomed out.
 float fogDistance=mix(length(world-uEye),length(world.xz-uBoat.xy),.86*uSeaFog);
 if(uContact.y>=0.)fogDistance*=1.-.39*uSeaFog; // Keep the black contact readable before the lamps emerge.
-float mist=1.-exp(-fogDistance*(.00035+uWeather.y*.0028+uSeaFog*(.0011+.0035*seaLayer)));c=mix(c,mix(vec3(.019,.032,.05),vec3(.4,.47,.5),uDaylight),mist);c+=beamFog(world)+remoteBeams(world)+quayLighting(world);c*=1.18;c=clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),0.,1.);return pow(max(c,vec3(0.)),vec3(.4545));}
+float mist=1.-exp(-fogDistance*(.00035+uWeather.y*.0028+uSeaFog*(.0011+.0035*seaLayer)));
+// Integrate a low, drifting haze volume only along the visible ray. Contact
+// reveal stays independent of the graphic quality and gameplay fog.
+if(uGraphicQuality>1.5&&uContact.y<0.&&uWeather.y+uWeather.z>.12){
+ float lengthRay=min(length(world-uEye),350.),density=0.;
+ for(int i=0;i<4;i++){float k=(float(i)+.5)/4.;
+  vec3 p=mix(uEye,world,k);float layer=exp(-max(0.,p.y-2.)*.065);
+  float drift=noise(p.xz*.031+vec2(uDetailTime*.021,-uDetailTime*.009));
+  density+=layer*mix(.44,1.20,drift);
+ }
+ float lowMist=1.-exp(-lengthRay*density*.25*(.0018*uWeather.z+.0041*uWeather.y));
+ mist=1.-(1.-mist)*(1.-lowMist);
+}
+c=mix(c,mix(vec3(.019,.032,.05),vec3(.4,.47,.5),uDaylight),mist);c+=(beamFog(world)+remoteBeams(world)+quayLighting(world))*(uGraphicQuality>1.5?1.32:1.);c*=1.18;c=clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),0.,1.);return pow(max(c,vec3(0.)),vec3(.4545));}
 `;
 // Draw only at clear depth, behind geometry; both camera views use the same sky.
 export const skyVertex=`#version 300 es
@@ -239,11 +252,11 @@ layout(location=4) in vec3 aInstance;uniform float uInstanced;uniform vec3 uRack
 void main(){vec4 local=vec4(aPosition*mix(vec3(1.),uRackScale,uInstanced)+aInstance*uInstanced,1.);vec4 p=uModel*local;vWorld=p.xyz;vNormal=transpose(inverse(mat3(uModel)))*(aNormal/mix(vec3(1.),uRackScale,uInstanced));vColor=aColor;vSurface=aSurface;vLocal=aPosition;vRelative=mat3(uModel)*local.xyz;vShadow=uShadowMVP*local;gl_Position=uMVP*local;}`;
 export const meshFragment=`#version 300 es
 ${common}
-in vec3 vWorld;in vec3 vNormal;in vec3 vColor;in vec2 vSurface;in vec3 vLocal;in vec3 vRelative;in vec4 vShadow;uniform sampler2D uShadow;uniform float uVesselIce;uniform float uHullCasualty;uniform vec2 uSurfaceWinter;out vec4 outColor;
+in vec3 vWorld;in vec3 vNormal;in vec3 vColor;in vec2 vSurface;in vec3 vLocal;in vec3 vRelative;in vec4 vShadow;uniform sampler2D uShadow;uniform sampler2D uMarineAlbedo;uniform sampler2D uMarineORM;uniform sampler2D uQuayReflection;uniform mat4 uQuayReflectionVP;uniform float uQuayReflectionReady;uniform sampler2D uDeckReflection;uniform mat4 uDeckReflectionVP;uniform float uDeckReflectionReady;uniform float uVesselIce;uniform float uHullCasualty;uniform vec2 uSurfaceWinter;out vec4 outColor;
 const float PI=3.14159265;
 vec3 brdf(vec3 base,vec3 f0,float rough,vec3 n,vec3 v,vec3 l){vec3 h=normalize(l+v);float nv=max(.02,dot(n,v)),nl=max(0.,dot(n,l)),nh=max(0.,dot(n,h)),vh=max(0.,dot(v,h)),a=rough*rough,a2=a*a,d=a2/(PI*pow(nh*nh*(a2-1.)+1.,2.)+.00001),k=pow(rough+1.,2.)/8.,g=nv/(nv*(1.-k)+k)*nl/(nl*(1.-k)+k);vec3 F=f0+(1.-f0)*pow(1.-vh,5.);return ((1.-F)*base/PI+F*d*g/max(.08,4.*nv*nl))*nl;}
 float filteredGrain(vec2 p){float footprint=max(length(dFdx(p)),length(dFdy(p)));return mix(noise(p),.5,smoothstep(.35,1.2,footprint));}
-void main(){if(uReflectionPass>.5&&vWorld.y<.04)discard;
+void main(){if(uReflectionPass>.5&&dot(uReflectionPlane.xyz,vWorld)+uReflectionPlane.w<.04)discard;
  vec3 n=normalize(vNormal),v=normalize(uRelativeEye-vRelative),localN=abs(normalize(cross(dFdx(vLocal),dFdy(vLocal))));
  vec2 uv=localN.y>.65?vLocal.xz:localN.x>.65?vLocal.zy:vLocal.xy;
  float grain=filteredGrain(uv*48.),macro=fbm(uv*.7),vertical=1.-abs(n.y),painted=step(.34,vColor.r),glass=1.-step(.145,vSurface.x),detail=step(.5,uKind)*(1.-glass);
@@ -375,7 +388,17 @@ void main(){if(uReflectionPass>.5&&vWorld.y<.04)discard;
  bool ship=uKind>.5&&uKind<1.5;
  bool deckPlate=ship&&localN.y>.72&&n.y>.25&&vLocal.y>=1.64&&vLocal.y<2.10;
  bool steelHardware=(ship&&lowerHull<.5||uKind>4.5&&uKind<5.5)&&rough<.75&&glass<.5&&max(max(vColor.r,vColor.g),vColor.b)>.16;
- float deckWet=deckPlate?min(.76,max(uDeckWater.x,uDeckWater.y)*7.):0.;
+
+ float metalMap=0.,materialAO=1.;
+ if(uGraphicQuality>.5&&ship&&glass<.5&&vSurface.y>=0.&&vSurface.y<.1&&lowerHull<.5){
+  vec2 materialUV=uv*.63;vec3 tint=texture(uMarineAlbedo,materialUV).rgb;
+  vec4 orm=texture(uMarineORM,materialUV);
+  base*=mix(vec3(1.),tint,deckPlate?.31:.30);
+  rough=mix(rough,orm.g,.42);materialAO=mix(.72,1.,orm.r);
+  height+=(orm.a-.5)*.045;
+  metalMap=steelHardware?orm.b*.46*(1.-rust):0.;
+ }
+float deckWet=deckPlate?min(.76,max(uDeckWater.x,uDeckWater.y)*7.):0.;
  float rainWet=clamp(uWeather.z,0.,1.);
  float wet=clamp(max(deckWet,rainWet*.68)+(.48-macro)*.26,0.,.9)*detail;
  float sheenPatch=smoothstep(.30,.72,macro*.78+grain*.22);
@@ -433,17 +456,46 @@ void main(){if(uReflectionPass>.5&&vWorld.y<.04)discard;
  vec3 l=sunDir(),f0=mix(vec3(.045),base*.5,(1.-painted)*.3);
  if(crewMaterial)f0=vec3(crewCloth?.022:crewSkin?.032:.041);
  if(deckPlate||steelHardware)f0=mix(f0,vec3(.069,.076,.086),.53*(1.-rust));
+ f0=mix(f0,base,metalMap);base*=1.-metalMap*.55;
  f0=mix(f0,vec3(.024,.031,.041),glaze*.65);
  if(wetPavement>.001)f0=mix(f0,vec3(.056),wetPavement*.8);float shade=shadowAt(vShadow,uShadow),skyVisibility=.75+.25*n.y,contact=1.;
  if(uKind>.5&&uKind<1.5&&n.y>.5&&vLocal.y<2.){float cabin=length(max(abs(vLocal.xz-vec2(3.4,0.))-vec2(3.3,2.65),0.));contact=.5+.5*smoothstep(0.,1.6,cabin);}
  vec3 coolFill=mix(vec3(.009,.015,.028),vec3(.036,.054,.084),clamp(n.y*.5+.5,0.,1.));
  vec3 ambient=mix(coolFill,mix(vec3(.14,.21,.27),vec3(.43,.49,.5),n.y*.5+.5),uDaylight);
  ambient+=vec3(.023,.037,.061)*moonlight()*max(0.,dot(n,moonDir));
- vec3 c=base*ambient*contact*skyVisibility+brdf(base,f0,rough,n,v,l)*daylightTint()*shade*(1.-uWeather.w*.65)*uDaylight;
+ if(uGraphicQuality>.5)ambient+=vec3(.043,.057,.073)*(1.-uDaylight)*(.55+.45*skyVisibility);
+ vec3 c=base*ambient*contact*skyVisibility*materialAO+brdf(base,f0,rough,n,v,l)*daylightTint()*shade*(1.-uWeather.w*.65)*uDaylight;
  vec3 reflected=sky(reflect(-v,n));vec3 F=f0+(1.-f0)*pow(1.-max(.01,dot(n,v)),5.);float surfaceSheen=1.+(deckPlate?.28+wet*.38:steelHardware?.22:0.)+wetPavement*.85;
  // Generic hillside structures should stay matte against the terrain rather than reflect as bright slabs.
  float cityFacade=step(3.5,uKind)*step(uKind,4.5)*(1.-step(.03,abs(vSurface.y+.25)));
  c+=reflected*F*(1.-rough*.65)*contact*mix(1.,.08,lowerHull)*surfaceSheen*mix(1.,.20,cityFacade)*(crewMaterial?(crewCloth?.10:crewSkin?.19:.25):1.);
+ // Reflect real harbor geometry only on the physical service apron, not
+ // vertical walls, raised props, sloping shore or the independent deck camera.
+ if(uQuayReflectionReady>.5&&uReflectionPass<.5&&wetPavement>.15&&abs(vWorld.y-uPlanarHeight)<.14&&n.y>.86){
+  vec4 projected=uQuayReflectionVP*vec4(vWorld.x,uPlanarHeight,vWorld.z,1.);
+  vec2 st=projected.xy/max(.001,projected.w)*.5+.5;
+  float edge=smoothstep(0.,.05,min(min(st.x,st.y),min(1.-st.x,1.-st.y)));
+  vec2 perturb=vec2(noise(vWorld.xz*1.6)-.5,noise(vWorld.zx*1.9)-.5)*.013*(.6+uWeather.z);
+  vec2 coords=clamp(st+perturb,vec2(.002),vec2(.998));
+  vec4 reflectedObject=(texture(uQuayReflection,coords)*.50+texture(uQuayReflection,coords+vec2(.0025,0.))*.125+texture(uQuayReflection,coords-vec2(.0025,0.))*.125+texture(uQuayReflection,coords+vec2(0.,.0025))*.125+texture(uQuayReflection,coords-vec2(0.,.0025))*.125);
+  vec3 linearObject=reflectedObject.rgb/max(vec3(.10),1.-reflectedObject.rgb);
+  float puddle=smoothstep(.22,.74,wetPavement)*edge*reflectedObject.a;
+  float fres=pow(1.-max(.05,dot(n,v)),3.);
+  c=mix(c,linearObject,puddle*(.22+.35*fres));
+ }
+ // A wet horizontal working deck reflects actual onboard fittings, using
+ // a camera mirrored in the moving vessel plane. No reflection on vertical hull.
+ if(uDeckReflectionReady>.5&&uReflectionPass<.5&&deckPlate&&wet>.25){
+  vec4 projected=uDeckReflectionVP*vec4(vWorld,1.);
+  vec2 st=projected.xy/max(.001,projected.w)*.5+.5;
+  float edge=smoothstep(0.,.04,min(min(st.x,st.y),min(1.-st.x,1.-st.y)));
+  vec2 perturb=vec2(noise(vLocal.xz*4.6)-.5,noise(vLocal.zx*5.7)-.5)*.021;
+  vec2 coords=clamp(st+perturb,vec2(.004),vec2(.996));
+  vec4 o=texture(uDeckReflection,coords)*.50+texture(uDeckReflection,coords+vec2(.003,0.))*.25+texture(uDeckReflection,coords-vec2(.003,0.))*.25;
+  vec3 reflectedObject=o.rgb/max(vec3(.12),1.-o.rgb);
+  float mask=smoothstep(.25,.68,wet)*(.18+.40*pow(1.-clamp(dot(n,v),0.,1.),2.));
+  c=mix(c,reflectedObject,mask*o.a*edge);
+ }
  // Patchy clear coat: keep the paint and non-skid underneath, reflect light on top.
  float film=smoothstep(.18,.76,wet)*mix(.44,1.,sheenPatch);
  float coat=deckPlate?film:steelHardware?(.10+film*.56)*(1.-rust)*(1.-smoothstep(.38,.75,vSurface.x)):0.;
@@ -478,6 +530,14 @@ void main(){if(uReflectionPass>.5&&vWorld.y<.04)discard;
   float facing=max(0.,dot(n,v)),fresnel=.18+.72*pow(1.-facing,2.30);
   vec3 tint=vec3(.83,.94,1.);
   c=base*(ambient*.45+.035)+environment*tint*fresnel;
+  // Subdued instrument illumination, not floodlit outward-facing windows.
+  if(uGraphicQuality>.5&&uLights>.5){
+   float panel=smoothstep(.22,.70,noise(vLocal.xz*.78+vec2(4.,1.)));
+   float cabin=(1.-smoothstep(.10,.60,uDaylight))*panel;
+   float instrument=exp(-pow((vLocal.y-4.28)/.36,2.));
+   float paneReflection=smoothstep(.15,.80,abs(ray.y));
+   c+=vec3(.035,.045,.038)*cabin*instrument*(1.-fresnel)*(.3+.7*paneReflection);
+  }
   c+=vec3(.31,.38,.42)*pow(max(0.,dot(ray,uAtmosphere.xyz)),180.)*(1.-cloudCover())*.54*lightLevel;
  }
 

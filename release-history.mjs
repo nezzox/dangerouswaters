@@ -1,6 +1,21 @@
 // Published history. Add each new release here alongside release-notes.json.
 export const releases=[
 {
+ "version": "0.18.140",
+ "notes": {
+  "en": [
+   "More detailed Blender fittings across the fleet and physically based weathered material maps.",
+   "Cinematic lighting: wet deck and quay reflections, bloom, layered maritime haze, refined rain and color grading.",
+   "Classic, Enhanced and Cinematic presets. Desktop starts in Cinematic; touch devices start in Enhanced. Sailing physics, careers and multiplayer are unchanged."
+  ],
+  "sv": [
+   "Mer detaljerade Blendermodeller i hela flottan och PBR-material med väderpåverkan.",
+   "Filmisk grafik: reflektioner på våta däck och kajer, bloom, skiktad havsdimma, förbättrat regn och färgsättning.",
+   "Klassisk, Förbättrad och Filmisk grafik. Datorer börjar i Filmisk, pekskärmsenheter i Förbättrad. Båtfysik, sparfiler och multiplayer är oförändrade."
+  ]
+ }
+},
+{
  "version": "0.18.139",
  "notes": {
   "en": [

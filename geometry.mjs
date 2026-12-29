@@ -1,10 +1,12 @@
 import {buildDeckCrewModels} from './deck-crew-models.mjs';
+import {fleetDetails} from './fleet-detail-data.mjs?v=0.18.140';
+import {detailFamily,panelMounts,placePanel} from './fleet-detail-placement.mjs?v=0.18.140';
 import {positions as servicePositions,skin as serviceSkin} from './vessel-service-data.mjs';
 import {positions as sideplatePositions,skin as sideplateSkin} from './vessel-sideplate-data.mjs';
 import {positions as searchlightPositions,skin as searchlightSkin} from './vessel-searchlight-data.mjs';
 import {positions as worklightPositions,skin as worklightSkin} from './vessel-worklight-data.mjs';
 import {positions as iceboundPositions,skin as iceboundSkin} from './icebound-blender-data.mjs';
-import {positions as nordvindPositions,skin as nordvindSkin} from './nordvind-blender-data.mjs';
+import {positions as nordvindPositions,skin as nordvindSkin} from './nordvind-blender-data.mjs?v=0.18.140';
 import {cargoHatchAperture,cargoHatchLocal,HATCH_HALF,HATCH_DECK_Y,HATCH_LEAF_SIZE,HATCH_TRAVEL} from './cargo-hatch.mjs?v=0.18.132';
 import {deckSign,hullPaint,vesselExterior,workX,HIGHWATER_SEARCHLIGHT,fishingHullProfile,CATAMARAN_HULL_STATIONS,offshoreFittings,waterOpening,FULL_CIRCLE_CABIN_OUTLINE,isNightglass,NIGHTGLASS_LIFT,NIGHTGLASS_WORK,isSkybridge,isLongwake,LONGWAKE_GEAR,SKYBRIDGE_TOWERS,SKYBRIDGE_FEED,SKYBRIDGE_BAY,LANDING_RAMP_HALF_WIDTH,LANDING_RAMP_HINGE,isSplitBow,SPLIT_BOW} from './vessel-profile.mjs?v=0.18.132';
 import {bridgeHeights,exhaustOutlets,workLights} from './deck-effects.mjs?v=0.18.132';
@@ -64,7 +66,7 @@ function addDeckFlood(g,lamp,authored=false){
  const glass=face(.116,.155,.252);for(let i=0;i<4;i++)g.tri(origin,glass[(i+1)%4],glass[i],lens,.22,1.67);
  for(const offset of [-.17,0,.17])tube(corner(.147,-.157,offset),corner(.147,.157,offset),.013,steel,6);
 }
-function buildOffshoreBridge(g,profile,paint,authoredCabin=false,previewVisuals=false){
+function buildOffshoreBridge(g,profile,paint,authoredCabin=false,previewVisuals=false,design={}){
  const {box,tube,quad,ellipsoid}=g;
  const {family,electric,trim}=profile;
  const carrier=family===12;
@@ -128,6 +130,19 @@ function buildOffshoreBridge(g,profile,paint,authoredCabin=false,previewVisuals=
    for(let n=0;n<4;n++)tube(vertices[n],vertices[(n+1)%4],.021,dark,6);
   }
  }
+ }
+ if(previewVisuals){
+  // The lower wheelhouse is vertical and planar. Mount kits only where
+  // both lower and upper rings share the exact same support face.
+  for(const [side,i] of [1,5].entries()){
+   const z=base[i][2],left=Math.max(Math.min(skirt[i][0],skirt[i+1][0]),Math.min(base[i][0],base[i+1][0])),
+    right=Math.min(Math.max(skirt[i][0],skirt[i+1][0]),Math.max(base[i][0],base[i+1][0]));
+   // Icebound's authored inspection plates flank the middle bay; avoid
+   // covering those, the registration lettering or the grounding cable.
+   const lo=authoredCabin?2.54:left,hi=authoredCabin?4.25:right;
+   const a=z<0?[lo,z]:[hi,z],b=z<0?[hi,z]:[lo,z];
+   addFleetPanels(g,{family,powertrain:design.powertrain,a,b,bottom:authoredCabin?2.18:1.78,top:authoredCabin?3.17:3.65,side,icebound:authoredCabin,single:authoredCabin},trim);
+  }
  }
  if(stepped){
   for(const side of [-1,1]){
@@ -381,6 +396,14 @@ function buildFishingCabin(g,design,profile,previewVisuals=false){
   const j=(i+1)%lower.length,a=lower[i],b=lower[j],c=upper[j],d=upper[i];
   const rear=i===lower.length-1,bottom=rear?Math.max(sill,4.07+lift):sill;
   if(!rear)quad(point(a,floor),point(a,sill),point(b,sill),point(b,floor),house,.55);
+  if(previewVisuals&&!rear){
+   const dx=b[0]-a[0],dz=b[1]-a[1];
+   // Use actual side wall edges rather than a guessed wheelhouse box.
+   // Split and narrow cabins retain their original door and deck clearance.
+   if(Math.abs(dx)>=Math.abs(dz)*.90&&Math.hypot(dx,dz)>1.38){
+    addFleetPanels(g,{family:detailFamily(design),powertrain:design.powertrain,a,b,bottom:floor,top:sill,side:dx>0?0:1,single:fullBow||halfWidth<1.4||isSkybridge(design)||isNightglass(design)},trim);
+   }
+  }
   else if(bottom>3.96+lift)box(aft+.08,(bottom+3.96+lift)/2,z,.16,bottom-3.96-lift,halfWidth*2,house,.55);
   quad(point(a,bottom),point(d,top),point(c,top),point(b,bottom),house,.51);
   const panels=fullBow?(rear?5:[0,1,7,8].includes(i)?2:1):i===0||i===4?4:i===2?hullStyle==='island'?3:5:rear?3:1;
@@ -471,6 +494,13 @@ export function buildBlenderSiteMesh(group,scale,eastStretch=1){
  const g=geometry(),m=scale*1000;
  addBlenderBoat(g,group.positions,group.skin,([x,y,z])=>[x*m*eastStretch,y*m,z*m]);
  return g.array();
+}
+function addFleetPanels(g,face,trim){
+ for(const mount of panelMounts(face)){
+  const data=fleetDetails[mount.kind];
+  addBlenderBoat(g,data.positions,data.skin,p=>placePanel(mount,p),
+   color=>color[0]===.43&&color[1]===.48?color.map((v,i)=>.70*v+.30*trim[i]):color);
+ }
 }
 function addServiceModule(g,center,scale,trim){
  addBlenderBoat(g,servicePositions,serviceSkin,p=>p.map((axis,i)=>center[i]+axis*scale[i]),
@@ -670,7 +700,7 @@ export function buildVessel(potCount=8,design={},blenderNordvind=false,blenderIc
  if(fitted)buildFishingCabin(g,design,fitted,previewVisuals);
  else if(exterior){
   const bridgeStart=g.data.length;
-  buildOffshoreBridge(g,exterior,paint,blenderIcebound,previewVisuals);
+  buildOffshoreBridge(g,exterior,paint,blenderIcebound,previewVisuals,design);
   if(design.forwardWork){
    for(let i=bridgeStart;i<g.data.length;i+=11){
     g.data[i]=10.9-g.data[i]*.79;

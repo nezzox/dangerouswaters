@@ -295,6 +295,38 @@ for side in [-1,1]:
     tube("Wheelhouse storm grip",(4.98,3.54,side*2.675),(5.5,3.54,side*2.675),.028,6)
     for x in [5.0,5.48]:
         tube("Storm grip mounting foot",(x,3.54,side*2.628),(x,3.54,side*2.683),.036,6)
+# Weatherproof deckhouse fittings, all attached to the existing shell. Never
+# add anything in the crew doorway, pot rack or crane sweep.
+bevel_segments=1
+for side in [-1,1]:
+    z=side*2.658
+    box("Recessed air intake frame",(1.38,2.77,z),(.88,.52,.064),19,.040)
+    box("Dark intake well",(1.38,2.77,z+side*.038),(.78,.42,.015),5,.016)
+    for i in range(7):
+        box("Raised marine intake slat",(1.38,2.595+i*.052,z+side*.058),(.72,.023,.042),6)
+    for x in [1.01,1.75]:
+        for y in [2.57,2.96]:
+            tube("Vented grille captive bolt",(x,y,z+side*.028),(x,y,z+side*.077),.024,20,6)
+    # Fitted brackets and a conduit below the window belt.
+    path("Insulated hydraulic cable",[(.72,2.12,z),(.72,2.32,z+side*.042),
+         (3.98,2.32,z+side*.042),(4.15,2.45,z)],.024,19,8)
+    for x in [1.05,2.14,3.37,3.89]:
+        box("Cable strap",(x,2.32,z+side*.05),(.05,.098,.050),20)
+    # Visible reinforcement at the bow and drainage covers.
+    for x in [6.82,7.53,8.24]:
+        w=width(x)
+        box("Inset deck drain cover",(x,1.74,side*(w-.24)),(.26,.022,.13),19,.016)
+        for k in range(4):
+            box("Drain grille rib",(x-.085+k*.056,1.758,side*(w-.24)),(.015,.016,.105),20)
+    # Engine room vent on roof; keep rail, mast, raft, searchlights clear.
+    box("Weatherproof roof intake foundation",(1.55,6.11,side*1.78),(.76,.11,.44),19,.048)
+    box("Bevelled engine intake housing",(1.55,6.29,side*1.78),(.64,.31,.38),6,.052)
+    for i in range(5):
+        box("Roof vent grille",(1.55,6.18+i*.052,side*2.0),(.54,.022,.03),5)
+    for x in [1.30,1.80]:
+        tube("Roof intake mount screw",(x,6.16,side*1.94),(x,6.19,side*1.94),.023,20,6)
+bevel_segments=2
+
 # Name painted across the true transom: Blender's bundled Bfont is baked to triangles.
 def lettering(name,location,scale,matrix,mat):
     text=bpy.data.curves.new(name+" metal lettering","FONT")

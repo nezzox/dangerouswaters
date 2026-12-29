@@ -1,7 +1,9 @@
 // Three apparent depths, with stable individual trajectories. Speeds are screen-space.
 const wrap=(n,size)=>((n%size)+size)%size;
 const limit=n=>Math.max(0,Math.min(1,n||0));
-export function drawPrecipitation(ctx,w,t,width,height){
+const random=(n,seed)=>{let x=Math.imul(n+seed,0x45d9f3b);x=Math.imul((x>>>16)^x,0x45d9f3b);return ((x>>>16)^x)>>>0;};
+const rand=(n,seed)=>random(n,seed)/4294967296;
+export function drawPrecipitation(ctx,w,t,width,height,quality=0){
  const rain=limit(w.rain),snow=limit(w.snow);
  if(rain<.015&&snow<.015)return;
  const angle=(w.windDirection??250)*Math.PI/180,wind=Math.min(1.35,w.wind/42);
@@ -21,13 +23,13 @@ export function drawPrecipitation(ctx,w,t,width,height){
   const depth=.52+layer*.43;
   if(rain>=.015){
    const vx=across*360*depth,vy=(490+along*80)*depth;
-   ctx.strokeStyle=`rgba(175,206,223,${(.05+rain*.13)*(1+layer*.36)})`;
+   ctx.strokeStyle=`rgba(175,206,223,${(.05+rain*.13)*(1+layer*.36)*(quality&&layer===2?.77:1)})`;
    ctx.lineWidth=.38+layer*.27;ctx.lineCap='round';ctx.beginPath();
    for(let i=0,count=Math.ceil((.035+rain)*density*(240+layer*60));i<count;i++){
     const n=i+(layer+1)*347,variation=.72+(n%17)*.033;
-    const shutter=(.019+(n%7)*.0054)*(1+layer*.15);
-    const x=wrap(n*253.57+t*vx*variation,width+160)-80;
-    const y=wrap(n*331.31+t*vy*variation,height+160)-80;
+    const shutter=(.019+(n%7)*.0054)*(1+layer*.15)*(quality?.76+(n%11)*.047:1);
+    const x=wrap((quality?rand(n,593)*(width+160):n*253.57)+t*vx*variation,width+160)-80;
+    const y=wrap((quality?rand(n,1471)*(height+160):n*331.31)+t*vy*variation,height+160)-80;
     ctx.moveTo(x,y);ctx.lineTo(x+vx*shutter,y+vy*shutter);
    }
    ctx.stroke();
